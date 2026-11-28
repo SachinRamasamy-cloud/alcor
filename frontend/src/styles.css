@@ -69,6 +69,7 @@ main:focus { outline: none; box-shadow: none; }
 .site-header .sign-in:hover { background: #fff; color: #111; }
 .site-header .select-field-compact .select-trigger { color: #fff; border-radius: 999px; }
 .site-header .select-field-compact .select-trigger:hover, .site-header .select-field-compact .select-trigger[data-state=open] { background: #ffffff1a; border-color: #ffffff33; }
+.site-header .select-field-compact .select-trigger.select-trigger-icon { width: 44px; min-height: 44px; padding: 0; justify-content: center; gap: 0; border: 0; }
 .header-discovery { flex: none; margin-right: 5px; }
 .discovery-nav-control { display: flex; align-items: center; }
 .fly-target { position: relative; display: inline-flex; align-items: center; justify-content: center; }

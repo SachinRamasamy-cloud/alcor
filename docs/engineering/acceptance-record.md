@@ -486,3 +486,7 @@ Evidence: Get-Content/rg source inspection; installed TanStack infiniteQueryBeha
 ## 29 November 2026 — Recommendation heading and icon filters
 
 L2; implemented/source-reviewed only. RecommendationsPage now uses a centered responsive heading with compact borderless glass filter trigger and active-filter count; shared FavoriteFeedFilters is mounted inside the existing Modal with rounded soft controls and Done. Existing favorite/genre/window/Reset callbacks, URL/state guards, infinite feed and other shelf controls preserved. Get-Content/rg, scoped git diff and CSS cascade inspection executed; git diff --check passed. No tests/typecheck/lint/build/browser checks, staging, commit or release by this agent. Runtime layout, nested dropdown/focus handling, independent review and owner visual acceptance pending.
+
+## 29 November 2026 — Topbar Sparkle dropdown
+
+L1; implemented/source-reviewed only. Topbar discovery mode uses a white Sparkle icon in the existing circular 44px control; clicking/keyboard activation uses the same mode dropdown and selected radio item. Accessible name/current-mode description retained. Existing text controls elsewhere and all mode/query behavior preserved. Get-Content/rg, installed export inspection, scoped diff and git diff --check completed. No tests/build/typecheck/lint/browser checks or commit/release by this agent; runtime and owner visual acceptance pending.
