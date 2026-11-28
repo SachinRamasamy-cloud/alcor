@@ -52,7 +52,7 @@ function FeedShelf({kind,type,mode,filters,seeds=[],knownFavorites=[],version,fa
     context={media=><RecommendationContext item={items.find(item=>sameTitle(item.media,media))!} kind={kind} filters={filters} exposureContext={query.exposureContext}/>}/>
     {query.data?.limited&&<p className="coverage-note">{t('recommendations.limited')}</p>}</>
 }
-function PersonalFeeds({type,mode,showFavorites=true,showTaste=true,enabled=true}:{type:'anime'|'manga';mode:DiscoveryMode;showFavorites?:boolean;showTaste?:boolean;enabled?:boolean}){
+function PersonalFeeds({type,mode,showFavorites=true,showTaste=true,enabled=true,showFavoriteFilters=true}:{type:'anime'|'manga';mode:DiscoveryMode;showFavorites?:boolean;showTaste?:boolean;enabled?:boolean;showFavoriteFilters?:boolean}){
   const {userId}=useAuth(),{ready}=useBackend(),queries=useQueryClient(),preferences=usePreferences()
   const [selection,setSelection]=useState({cursor:'',source:'',genres:[] as string[]})
   const version=preferences.data?.version??0
@@ -76,7 +76,7 @@ function PersonalFeeds({type,mode,showFavorites=true,showTaste=true,enabled=true
   const favoriteFilters=recommendationFilters(preferences.data.data,type,mode,'favorites')
   if(selection.genres.length)favoriteFilters.set('genre_match','any')
   selection.genres.forEach(genre=>favoriteFilters.append('include_genres',genre))
-  const controls=<FavoriteFeedFilters pool={pool} source={source} genres={selection.genres}
+  const controls=showFavoriteFilters&&<FavoriteFeedFilters pool={pool} source={source} genres={selection.genres}
     onSource={source=>setSelection(previous=>({...previous,source}))} onGenres={genres=>setSelection(previous=>({...previous,genres}))}
     onNext={favorites.data.next_cursor?()=>setSelection(previous=>({...previous,cursor:favorites.data!.next_cursor!,source:''})):undefined}
     onFirst={selection.cursor?()=>setSelection(previous=>({...previous,cursor:'',source:''})):undefined}
@@ -89,7 +89,7 @@ function PersonalFeeds({type,mode,showFavorites=true,showTaste=true,enabled=true
     {showTaste&&taste.personal&&(baselineFavorites.data&&!baselineFavorites.error?<FeedShelf kind="taste" type={type} mode={mode} filters={taste.params} knownFavorites={baselineFavorites.data.data.filter(media=>canonical==null||canonical.includes(media.id))} version={version} favoriteVersion={baselineFavorites.data.preferences_version} title={t('dashboard.youMayLike')} enabled={enabled}/>:<section className="home-section"><h2>{t('dashboard.youMayLike')}</h2>{baselineFavorites.error?<ErrorState error={baselineFavorites.error} retry={()=>{void baselineFavorites.refetch()}}/>:<Loading variant="shelf"/>}</section>)}
   </>
 }
-export function PersonalShelves(props:{type:'anime'|'manga';mode:DiscoveryMode;showFavorites?:boolean;showTaste?:boolean;enabled?:boolean}){
+export function PersonalShelves(props:{type:'anime'|'manga';mode:DiscoveryMode;showFavorites?:boolean;showTaste?:boolean;enabled?:boolean;showFavoriteFilters?:boolean}){
   const {userId}=useAuth()
   return userId?<PersonalFeeds key={`${userId}:${props.type}`} {...props}/>:null
 }
@@ -98,7 +98,7 @@ function HomePersonal({mode}:{mode:DiscoveryMode}){
   const mediaTypes=preferences.data?.data.intelligence_profile?.media_types??[]
   const first=favorites.data?.data.find(media=>media.media_type==='anime')??favorites.data?.data[0]
   const type=first?.media_type??(mediaTypes.length&&!mediaTypes.includes('anime')?'manga':'anime')
-  return <PersonalShelves type={type} mode={mode}/>
+  return <PersonalShelves type={type} mode={mode} showFavoriteFilters={false}/>
 }
 export function HomePersonalShelves({mode,enabled}:{mode:DiscoveryMode;enabled:boolean}){
   const {userId}=useAuth()

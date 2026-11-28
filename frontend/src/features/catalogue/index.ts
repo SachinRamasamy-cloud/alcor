@@ -11,13 +11,13 @@ import { needsLocalFilters,supportsSavedFilters } from './custom-filters'
 export const homeOptions = { queryKey: ['public', 'anilist', 'home'], queryFn: ({signal}: {signal:AbortSignal}) => aniHome(signal), staleTime: 300000, retry: false as const }
 export const useHome = (enabled=true) => useQuery({...homeOptions,enabled})
 export const useBrowse=(type:'anime'|'manga')=>useQuery({queryKey:['public','anilist','browse',type],queryFn:({signal})=>aniBrowse(type,signal),staleTime:300000,retry:false})
-export function useCatalogue(path: string, params: URLSearchParams) {
+export function useCatalogue(path: string, params: URLSearchParams, enabled=true) {
   const {userId} = useAuth()
   const {ready} = useBackend()
   const mode = params.get('mode')
   const memory = params.get('memory') === 'true'
   const personal = memory || Boolean(userId && ready && ['hide_watched', 'new_to_me'].includes(mode ?? ''))
-  const query=useQuery({ queryKey: personal ? ['private', userId, 'anilist-catalogue', path, params.toString()] : ['public', 'anilist', path, params.toString()], queryFn: async ({signal}) => {
+  const query=useQuery({ enabled, queryKey: personal ? ['private', userId, 'anilist-catalogue', path, params.toString()] : ['public', 'anilist', path, params.toString()], queryFn: async ({signal}) => {
     if (memory) {
       if(!supportsSavedFilters(params))throw new ApiError(422,'UNSUPPORTED_FILTER')
       const query = new URLSearchParams(params)
@@ -37,4 +37,4 @@ export const useMedia = (mediaType: string, id: string) => useQuery({
 export const useEpisodes = (id: string, enabled: boolean) => useQuery({
   queryKey: ['public', 'episodes', id], queryFn: ({ signal }) => /^(anilist|mal)-/.test(id) ? aniZipEpisodes(id,signal) : api<EpisodePage>(`/anime/${id}/episodes`, { signal }), enabled, staleTime: 900000, retry:false,
 })
-export const useGenres = () => useQuery({ ...homeOptions, select: home => home.genres })
+export const useGenres = (enabled=true) => useQuery({ ...homeOptions, enabled, select: home => home.genres })

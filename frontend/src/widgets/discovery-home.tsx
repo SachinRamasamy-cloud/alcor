@@ -21,7 +21,7 @@ function SourceShelves({kind,keys,mode}:{kind:ShelfKind;keys:string[];mode:Disco
     if(source.isPending||visibility.pending)return <section className="home-section" key={key}><h2>{t(title)}</h2><Loading variant="shelf"/></section>
     if(source.error)return <section className="home-section" key={key}><h2>{t(title)}</h2><ErrorState error={source.error} retry={()=>{void source.refetch()}}/></section>
     return <section key={key}><DiscoveryNotice unavailable={visibility.unavailable} refetch={visibility.refetch}/>{visibility.refillError&&<ErrorState error={visibility.refillError} retry={()=>{void visibility.retryRefill()}}/>}
-      <BrowseShelf title={t(title)} items={visibility.shelves[key]??[]} to={discoveryLink(`/search?${params}`,mode)} emptyMessage={t(visibility.refilling?'discovery.refilling':visibility.exhausted.includes(key)?'discovery.shelfExhausted':'discovery.shelfEmpty')}/>
+      <BrowseShelf title={t(title)} items={visibility.shelves[key]??[]} pending={visibility.refilling} to={discoveryLink(`/search?${params}`,mode)} emptyMessage={t(visibility.exhausted.includes(key)?'discovery.shelfExhausted':'discovery.shelfEmpty')}/>
       {visibility.limited.includes(key)&&<p className="coverage-note">{t('discovery.shelfWindow')}</p>}
     </section>
   })}</>

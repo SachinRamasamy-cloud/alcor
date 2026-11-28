@@ -30,7 +30,7 @@ export function paramsFromQuery(query:Preset['query']){
   for(const [key,value] of Object.entries(query)){if(value===null||value===undefined||value===''||key==='cursor'||key==='page'||key==='media_type')continue;if(Array.isArray(value))value.forEach(v=>params.append(key,String(v)));else params.set(key,String(value))}
   return params
 }
-export function DiscoveryControls({params,onChange,items=[],mode,children,label=t('discovery.options')}:{params:URLSearchParams;onChange:(params:URLSearchParams)=>void;items?:Media[];mode?:DiscoveryMode;children?:ReactNode;label?:string}){
+export function DiscoveryControls({params,onChange,items=[],mode,children,label=t('discovery.options'),onOpen}:{params:URLSearchParams;onChange:(params:URLSearchParams)=>void;items?:Media[];mode?:DiscoveryMode;children?:ReactNode;label?:string;onOpen?:()=>void}){
   const {userId,requireSignIn}=useAuth()
   const multi=!supportsSavedFilters(params)
   const {ready}=useBackend()
@@ -54,7 +54,7 @@ export function DiscoveryControls({params,onChange,items=[],mode,children,label=
   const write=useMutation({mutationFn:({path,method,body}:{path:string;method:string;body?:unknown})=>api(path,{accountId:userId!,method,body:body===undefined?undefined:JSON.stringify(body)}),onSuccess:()=>{notify(t('discovery.presetSaved'));setDeleting(false)},onError:(error:Error)=>notify(error.message),onSettled:()=>{void queries.invalidateQueries({queryKey:['private',userId,'saved-filters']})}})
   const pick = () => { if(items.length){setOpen(false);setRandom(items[Math.floor(Math.random()*items.length)])} }
   function applyPreset(id:string){setSelected(id);const value=presets.data?.find(p=>p.id===id);if(!value)return;setName(value.name);const target=value.query.media_type?`/${value.query.media_type}`:'/discover';navigate(`${target}?${paramsFromQuery(value.query)}`)}
-  return <><button type="button" className="discovery-toggle icon-button" title={label} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}><SlidersHorizontal size={19}/></button><Modal open={open} onOpenChange={setOpen} title={label} className="discovery-dialog"><div className="discovery-controls">
+  return <><button type="button" className="discovery-toggle icon-button" title={label} aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={()=>{onOpen?.();setOpen(true)}}><SlidersHorizontal size={19}/></button><Modal open={open} onOpenChange={setOpen} title={label} className="discovery-dialog"><div className="discovery-controls">
     {children}
     <div className="discovery-mode-row"><label className="discovery-field"><span>{t('discovery.mode')}</span><select disabled={remember.isPending} value={mode??params.get('mode')??'all'} onChange={e=>selectMode(e.target.value as DiscoveryMode)}><option value="all">{t('discovery.all')}</option><option disabled={!userId||!ready} value="hide_watched">{t('discovery.hideWatched')}</option><option disabled={!userId||!ready} value="new_to_me">{t('discovery.newToMe')}</option></select></label><Button variant="secondary" disabled={!items.length} onClick={pick}>{t('discovery.randomScope')}</Button></div>
     {(!userId||!ready)&&params.get('mode')&&params.get('mode')!=='all'&&<div className="flex flex-wrap items-center gap-3 text-sm"><p>{t(userId?'discovery.backendFilter':'discovery.guestFilter')}</p><Button variant="secondary" onClick={()=>requireSignIn()}>{t('nav.signIn')}</Button></div>}

@@ -2,7 +2,7 @@ import {SelectMenu} from '../shared/ui/select-menu'
 import {useQueryClient} from '@tanstack/react-query'
 import { DiscoveryControls } from '../features/discovery'
 import { SpoilerText } from '../features/preferences'
-import { useEffect } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronRight, Star, ArrowUpRight } from 'lucide-react'
 import { useCatalogue, useEpisodes, useGenres, useHome, useMedia, SearchField } from '../features/catalogue'
@@ -64,7 +64,6 @@ function HomeShelves({mode}:{mode:DiscoveryMode}) {
   const anime=visibility.shelves.anime??[],manga=visibility.shelves.manga??[]
   return <><DiscoveryNotice unavailable={visibility.unavailable} refetch={visibility.refetch}/>
     <ContinueSections />
-    {visibility.refilling&&<p className="coverage-note" role="status">{t('discovery.refilling')}</p>}
     {visibility.refillError&&<ErrorState error={visibility.refillError} retry={()=>{void visibility.retryRefill()}}/>}
     {visibility.limited.length>0&&<p className="coverage-note">{t('discovery.shelfWindow')} <Link to={discoveryLink('/search',mode)}>{t('home.all')}</Link></p>}
     <HomePersonalShelves mode={mode} enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
@@ -76,7 +75,7 @@ function HomeShelves({mode}:{mode:DiscoveryMode}) {
   </>
 }
 
-export function CataloguePage() {
+export function CataloguePage({shelves}:{shelves?:ReactNode}) {
   const {userId}=useAuth(),{ready}=useBackend()
   const location = useLocation()
   const navigate=useNavigate()
@@ -86,12 +85,13 @@ export function CataloguePage() {
   const requestParams = new URLSearchParams(params)
   const mode=useDiscoveryMode(params,location.pathname==='/search')
   requestParams.set('mode',mode)
-  const catalogue = useCatalogue(type ? `/${type}` : '/search', requestParams)
-  const genres = useGenres()
+  const showingShelves=shelves!==undefined
+  const [filtersOpened,setFiltersOpened]=useState(false)
+  const catalogue = useCatalogue(type ? `/${type}` : '/search', requestParams,!showingShelves)
+  const genres = useGenres(!showingShelves||filtersOpened)
   function change(key: string, value: string) { setParams(previous => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); if (key !== 'cursor') {next.delete('cursor');next.delete('page')}; return next }) }
   function select(key:string,values:string[]){setParams(previous=>{const next=new URLSearchParams(previous);next.delete(key);if(key==='include_genres')next.delete('genre');values.forEach(value=>next.append(key,value));next.delete('page');next.delete('cursor');return next})}
   const options=(values:string[])=>values.map(value=>({value,label:value}))
-  const searchPage=location.pathname==='/search'
   const filters = <div className="filters-controls">
     <SelectMenu label={t('catalogue.genre')} placeholder={t('catalogue.allGenres')} options={options(genres.data??[])} values={[...params.getAll('include_genres'),...params.getAll('genre')]} onChange={values=>select('include_genres',values)}/>
     <SelectMenu label={t('catalogue.format')} placeholder={t('catalogue.allFormats')} options={options(type==='manga'?['Manga','Manhwa','Manhua','Light Novel']:type==='anime'?['TV','Movie','OVA','ONA','Special']:['TV','Movie','Manga','Manhwa','Manhua','Light Novel'])} values={params.getAll('format')} onChange={values=>select('format',values)}/>
@@ -103,13 +103,13 @@ export function CataloguePage() {
   const mediaTypes=<div className="catalogue-type-tabs" role="group" aria-label={t('catalogue.mediaType')}>{(['all','anime','manga'] as const).map(value=><button key={value} aria-pressed={value===(type??'all')} onClick={()=>{const next=new URLSearchParams(params);next.delete('type');next.delete('page');next.delete('cursor');if(value!=='all')next.set('type',value);if(location.pathname==='/anime'||location.pathname==='/manga')navigate(`/search?${next}`);else setParams(next)}}>{t(value==='all'?'catalogue.allMedia':value==='anime'?'nav.anime':'nav.manga')}</button>)}</div>
   const activeFilters=[...params].some(([key])=>!['page','cursor','q','type'].includes(key))&&<div className="active-filters" aria-label={t('catalogue.activeFilters')}>{[...params].filter(([key,value])=>!['page','cursor','q','type'].includes(key)&&value&&value!=='false'&&value!=='all').map(([key,value],index)=><button key={`${key}:${value}:${index}`} className="filter-chip" onClick={()=>{setParams(previous=>{const next=new URLSearchParams(previous);const remaining=next.getAll(key).filter(v=>v!==value);next.delete(key);remaining.forEach(v=>next.append(key,v));next.delete('page');next.delete('cursor');return next})}}>{filterLabel(key,value)}<span aria-hidden="true">&times;</span><span className="sr-only">{t('catalogue.removeFilter')}</span></button>)}</div>
   const resetFilters=[...params].some(([key])=>!['page','cursor','type'].includes(key))&&<button className="reset-button filter-reset" onClick={()=>setParams(type?{type}:{})}>{t('catalogue.reset')}</button>
-  return <div className={`shell page-body catalogue-page${searchPage?' search-page':''}`}><PageTitle title={t(titleKey)} /><div className="page-heading"><h1>{t(searchPage?'catalogue.searchSlogan':titleKey)}</h1></div>
-    <div className="search-panel"><div className="search-and-filters"><SearchField key={location.pathname} value={params.get('q')??''} onCommit={value=>change('q',value)} busy={catalogue.isFetching} debounceMs={searchPage?400:300} showSubmit={!searchPage} showHint={!searchPage}/>
-      {searchPage&&<DiscoveryControls params={params} mode={mode} onChange={setParams} items={catalogue.data?.data} label={t('catalogue.filters')}><section className="catalogue-basic-filters">{mediaTypes}{filters}{activeFilters}{resetFilters}</section></DiscoveryControls>}
-    </div>{!searchPage&&<>{mediaTypes}<div className="desktop-filters filters-toolbar">{filters}<DiscoveryControls params={params} mode={mode} onChange={setParams} items={catalogue.data?.data}/></div>{activeFilters}{resetFilters}</>}</div>
+  return <div className="shell page-body catalogue-page search-page"><PageTitle title={t(showingShelves&&type?type==='anime'?'nav.anime':'nav.manga':titleKey)} /><div className="page-heading"><h1>{t(location.pathname==='/search'?'catalogue.searchSlogan':type?type==='anime'?'nav.anime':'nav.manga':titleKey)}</h1></div>
+    <div className="search-panel"><div className="search-and-filters"><SearchField key={location.pathname} value={params.get('q')??''} onCommit={value=>change('q',value)} busy={catalogue.isFetching} label={t(type?type==='anime'?'browse.searchAnime':'browse.searchManga':'catalogue.searchPlaceholder')} debounceMs={400} showSubmit={false} showHint={false}/>
+      <DiscoveryControls params={params} mode={mode} onChange={setParams} items={catalogue.data?.data} label={t('catalogue.filters')} onOpen={()=>setFiltersOpened(true)}><section className="catalogue-basic-filters">{mediaTypes}{filters}{activeFilters}{resetFilters}</section></DiscoveryControls>
+    </div></div>
     {params.get('q') && <p className="results-label">{t('catalogue.resultsFor', { query: params.get('q')! })}</p>}
-    {catalogue.personalUnavailable&&<p role="status" className="coverage-note">{t('discovery.filterUnavailable')}</p>}
-    <InfinitePages key={JSON.stringify([userId,ready,location.pathname,requestParams.toString()])} initial={{page:Math.max(1,Number(params.get('page'))||1),cursor:params.get('cursor')??''}}>{(position,controls)=><CatalogueBatch path={type?`/${type}`:'/search'} params={requestParams} position={position} controls={controls} reset={()=>setParams(type?{type}:{})}/>}</InfinitePages>
+    {!showingShelves&&catalogue.personalUnavailable&&<p role="status" className="coverage-note">{t('discovery.filterUnavailable')}</p>}
+    {showingShelves?shelves:<InfinitePages key={JSON.stringify([userId,ready,location.pathname,requestParams.toString()])} initial={{page:Math.max(1,Number(params.get('page'))||1),cursor:params.get('cursor')??''}}>{(position,controls)=><CatalogueBatch path={type?`/${type}`:'/search'} params={requestParams} position={position} controls={controls} reset={()=>setParams(type?{type}:{})}/>}</InfinitePages>}
   </div>
 }
 

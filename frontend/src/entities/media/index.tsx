@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from 'react'
 import type { Media } from '../../shared/api/client'
 import { mediaPath } from '../../shared/api/anilist'
 import { t } from '../../shared/content'
+import {useMotionReduced} from '../../shared/motion'
 
 export function Poster({ media, priority = false }: { media: Media; priority?: boolean }) {
   const [failedSource,setFailedSource]=useState<string|null>(null)
@@ -14,13 +15,14 @@ export function Poster({ media, priority = false }: { media: Media; priority?: b
 }
 export function MediaCard({ media, actions, context }: { media: Media; actions?: ReactNode; context?:ReactNode }) {
   const titleId=useId()
-  return <article data-media-source="" className="media-card" aria-labelledby={titleId}><m.div className="poster-wrap" whileHover={{ scale: 1.02 }} transition={{ duration: .16 }}>
+  const reduced=useMotionReduced()
+  return <m.article layout={reduced?false:'position'} initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.22,ease:'easeOut'}} data-media-source="" className="media-card" aria-labelledby={titleId}><m.div className="poster-wrap" whileHover={reduced?undefined:{ scale: 1.02 }} transition={{ duration: .16 }}>
     <Link to={mediaPath(media)} aria-label={t('media.open', { title: media.title })}><Poster media={media} /></Link>
   </m.div><div className="card-body"><Link id={titleId} to={mediaPath(media)} className="card-title" title={media.title}>{media.title}</Link>
   </div>
     {context&&<div hidden>{context}</div>}
     {actions&&<div className="card-actions">{actions}</div>}
-  </article>
+  </m.article>
 }
 export function MediaGrid({ items, actions,context }: { items: Media[]; actions?: (media: Media) => ReactNode;context?:(media:Media)=>ReactNode }) {
   return <div className="media-grid">{items.map(media => <MediaCard key={media.id} media={media} actions={actions?.(media)} context={context?.(media)}/>)}</div>

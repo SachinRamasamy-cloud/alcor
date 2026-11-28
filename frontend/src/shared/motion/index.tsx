@@ -1,6 +1,6 @@
 import {createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react'
 import {createPortal} from 'react-dom'
-import {animate,m,useAnimationControls,useReducedMotion} from 'motion/react'
+import {animate,m,MotionConfigContext,useAnimationControls,useReducedMotion} from 'motion/react'
 import {useLocation} from 'react-router-dom'
 
 export type FlyTargetKey='wishlist'|'library'|'collection'|'favorite'
@@ -11,6 +11,11 @@ type Flight={nonce:number;target:FlyTargetKey;image:string;left:number;top:numbe
 const eventName='alcor:confirmed-save-motion'
 const tokens={flight:.6,pulse:.18,badge:1200,layer:90}
 const MotionContext=createContext<{register:(key:FlyTargetKey,node:HTMLElement|null)=>void;cue:Cue|null}>({register:()=>{},cue:null})
+
+export function useMotionReduced(){
+  const system=useReducedMotion(),config=useContext(MotionConfigContext)
+  return config.reducedMotion==='always'||config.reducedMotion!=='never'&&Boolean(system)
+}
 
 export function captureFlyOrigin(button:HTMLElement):FlyOrigin{
   return{button,poster:button.closest('[data-media-source]')?.querySelector('[data-media-poster]')??null,path:location.pathname+location.search}
