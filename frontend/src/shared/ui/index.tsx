@@ -1,10 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog'
+import * as Menu from '@radix-ui/react-dropdown-menu'
 import { m } from 'motion/react'
 import { X } from 'lucide-react'
 import { useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { t } from '../content'
 
-export function Button({ children, className = '', variant = 'primary', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' }) {
+export function Button({ children, className = '', variant = 'primary', menuItem = false, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost'; menuItem?: boolean }) {
+  if(menuItem)return <Menu.Item asChild disabled={props.disabled} onSelect={event=>event.preventDefault()}><button className={`select-option card-action-option ${className}`} {...props}>{children}</button></Menu.Item>
   return <m.span className="inline-flex" whileTap={{ scale: .97 }}><button className={`button button-${variant} ${className}`} {...props}>{children}</button></m.span>
 }
 

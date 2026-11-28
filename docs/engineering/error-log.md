@@ -218,3 +218,9 @@ Final checkpoint: E006–E010 and E012–E014 were resolved by the recorded pass
 REC-01: no .git/tests in archive; uv registry DNS failure; npm installation incomplete/engine mismatch; missing Ruff, frontend tooling, PG/Redis/Docker. No lockfile substitutions. Exact command failures and corrective changes are recorded in `recommendation-delivery-20261127.md` and its evidence directory. Full application verification remains blocked.
 
 Packaging check: first generated patch failed on an original file lacking a final newline. The patch generator was corrected to retain raw line endings and explicit no-final-newline markers; apply-check and byte-for-byte reconstruction are required before delivery.
+
+## 28 November 2026 — Card UI inspection
+
+- Read-only inspection passed Windows wildcard paths directly to rg, which reported invalid path syntax, and attempted to read a nonexistent complete.test.tsx. Correction: inspect concrete directories and use rg --files / --glob to locate actual tests. No source mutation resulted from these failed reads. No tests/build executed; runtime verification remains excluded by owner instruction.
+
+- Navbar Motion inspection first used an incorrect nested dependency path, then the default rg ignore rules omitted node_modules. Repeated the read with --no-ignore and the actual framer-motion/dist/es/render/dom/features-max.mjs; confirmed domMax includes layout. No failed test/build or dependency modification; animation rendering remains unverified by owner instruction.

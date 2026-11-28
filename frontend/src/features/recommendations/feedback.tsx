@@ -1,4 +1,5 @@
 import {useLayoutEffect,useRef} from 'react'
+import {EyeOff,RotateCcw} from 'lucide-react'
 import {useMutation,useQuery,useQueryClient,type QueryClient} from '@tanstack/react-query'
 import {api,ApiError,type Media} from '../../shared/api/client'
 import {sameTitle} from '../../shared/api/identity'
@@ -28,7 +29,7 @@ export function useDismissedRecommendations(cursor=''){
   const {userId}=useAuth(),{ready}=useBackend()
   return useQuery({queryKey:['private',userId,'dismissed-recommendations',cursor],enabled:Boolean(userId&&ready),queryFn:({signal})=>api<DismissedPage>(`/me/recommendation-feedback?${new URLSearchParams({limit:'24',...(cursor?{cursor}:{})})}`,{accountId:userId!,signal}),staleTime:30000,retry:false})
 }
-export function RecommendationFeedbackAction({media,context,version,onDone}:{media:Media;context:FeedbackContext;version?:number;onDone:()=>void}){
+export function RecommendationFeedbackAction({media,context,version,onDone,menuItem=false}:{media:Media;context:FeedbackContext;version?:number;onDone:()=>void;menuItem?:boolean}){
   const {userId}=useAuth(),{ready}=useBackend(),queries=useQueryClient(),notify=useFeedback(),account=useRef(userId)
   useLayoutEffect(()=>{account.current=userId;return()=>{account.current=null}},[userId])
   const anilist=Number(media.source_ids?.anilist??/^anilist-(\d+)$/.exec(media.id)?.[1])
@@ -42,5 +43,5 @@ export function RecommendationFeedbackAction({media,context,version,onDone}:{med
   if(!userId)return null
   if(version===undefined&&read.error)return <ErrorState error={read.error} retry={()=>{void read.refetch()}}/>
   const expected=version??read.data?.version,dismissed=context==='management'?false:!read.data?.dismissed
-  return <Button variant="secondary" disabled={!ready||expected===undefined||write.isPending} onClick={()=>{if(expected!==undefined)write.mutate({owner:userId,expected,dismissed})}}>{t(dismissed?'recommendations.dismiss':'recommendations.restore')}</Button>
+  return <Button menuItem={menuItem} variant="secondary" disabled={!ready||expected===undefined||write.isPending} onClick={()=>{if(expected!==undefined)write.mutate({owner:userId,expected,dismissed})}}>{menuItem&&(dismissed?<EyeOff size={16} aria-hidden="true"/>:<RotateCcw size={16} aria-hidden="true"/>)}{t(dismissed?'recommendations.dismiss':'recommendations.restore')}</Button>
 }

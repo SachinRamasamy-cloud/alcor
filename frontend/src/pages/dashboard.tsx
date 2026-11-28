@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight,Bookmark,BookOpen,SlidersHorizontal } from 'lucide-react'
+import { ArrowRight,Bookmark,BookOpen,ChevronRight,SlidersHorizontal } from 'lucide-react'
 import { useAuth } from '../shared/auth'
 import { useBackend } from '../shared/api/backend'
 import type { Media } from '../shared/api/client'
@@ -24,7 +24,7 @@ export function DashboardHeader({name,needsSetup}:{name?:string;needsSetup:boole
 }
 export function DashboardShelf({title,description,items,to,showSave=true}:{title:string;description?:string;items:Media[];to?:string;showSave?:boolean}){
   if(!items.length)return null
-  return <section className="home-section dashboard-shelf"><div className="section-heading"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{to&&<Link className="subtle-link" to={to}>{t('home.all')}<ArrowRight size={14}/></Link>}</div><div className="mobile-media-rail" role="region" aria-label={title} tabIndex={0}><MediaGrid items={items} actions={showSave?media=><CardActions media={media}/>:undefined} context={media=><CardStatus media={media}/>}/></div></section>
+  return <section className="home-section dashboard-shelf"><div className="section-heading"><div><h2>{to?<Link className="shelf-title-link" to={to}>{title}<ChevronRight size={20} aria-hidden="true"/></Link>:title}</h2>{description&&<p>{description}</p>}</div></div><div className="mobile-media-rail" role="region" aria-label={title} tabIndex={0}><MediaGrid items={items} actions={showSave?media=><CardActions media={media}/>:undefined} context={media=><CardStatus media={media}/>}/></div></section>
 }
 function GeneralSuggestions({setup}:{setup:SetupRead}){
   const taste=tasteParams(setup.preferences.data)

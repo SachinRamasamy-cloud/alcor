@@ -57,9 +57,9 @@ export function useFavoriteWrite(){
     onSettled:(_value,_error,variables)=>{const affected=new Set(['preferences','setup','favorite-membership','favorites','media-status','library','wishlist','statistics','history','recommendations','candidate-state']);void queries.invalidateQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===variables.owner&&affected.has(String(query.queryKey[2]))})},
   })
 }
-export function FavoriteButton({media}:{media:Media}){
+export function FavoriteButton({media,menuItem=false}:{media:Media;menuItem?:boolean}){
   const saved=useFavoriteMembership(media),write=useFavoriteWrite(),{ready}=useBackend(),{userId}=useAuth()
   const favorite=Boolean(saved.data?.data.length)
   const label=t(saved.error?'favorites.retry':saved.isPending?'favorites.checking':favorite?'favorites.remove':'favorites.add')
-  return <Button variant="secondary" disabled={!userId||!ready||saved.isPending||write.isPending} aria-pressed={saved.data?favorite:undefined} onClick={()=>{if(saved.error){void saved.refetch();return}if(saved.data&&userId)write.mutate({media,favorite:!favorite,version:saved.data.preferences_version,owner:userId})}}><Star size={16} fill={favorite?'currentColor':'none'}/>{label}</Button>
+  return <Button menuItem={menuItem} variant="secondary" disabled={!userId||!ready||saved.isPending||write.isPending} aria-pressed={saved.data?favorite:undefined} onClick={()=>{if(saved.error){void saved.refetch();return}if(saved.data&&userId)write.mutate({media,favorite:!favorite,version:saved.data.preferences_version,owner:userId})}}><Star size={16} aria-hidden="true" fill={favorite?'currentColor':'none'}/>{label}</Button>
 }

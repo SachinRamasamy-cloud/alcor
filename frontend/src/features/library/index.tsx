@@ -51,7 +51,7 @@ export function useLibraryWrite() {
     onSettled: () => { void queries.invalidateQueries({ queryKey: ['private', userId] }) },
   })
 }
-export function SaveButton({ media, kind = 'wishlist', compact = false,origin,onSaved }: { media: Media; kind?: 'wishlist' | 'library'; compact?: boolean;origin?:FlyOrigin;onSaved?:()=>void }) {
+export function SaveButton({ media, kind = 'wishlist', compact = false,origin,onSaved,menuItem=false }: { media: Media; kind?: 'wishlist' | 'library'; compact?: boolean;origin?:FlyOrigin;onSaved?:()=>void;menuItem?:boolean }) {
   const { userId, requireSignIn } = useAuth()
   const write = useLibraryWrite()
   const { ready } = useBackend()
@@ -66,5 +66,5 @@ export function SaveButton({ media, kind = 'wishlist', compact = false,origin,on
     else if(!already)write.mutate({ id: media.id, status: kind === 'wishlist' ? 'planned' : 'in_progress',version:entry?.version,origin:origin??captureFlyOrigin(event.currentTarget) },{onSuccess:()=>onSaved?.()})
   }
   if (compact) return <button className="card-save" aria-pressed={already} aria-label={already||saved.error?`${label}: ${media.title}`:t('media.wishlistLabel', { title: media.title })} title={userId && !ready ? t('backend.actionUnavailable') : label} disabled={disabled} onClick={save}><Bookmark size={17} fill={already?'currentColor':'none'} /></button>
-  return <Button variant={kind === 'wishlist' ? 'secondary' : 'primary'} aria-pressed={already} title={userId && !ready ? t('backend.actionUnavailable') : undefined} disabled={disabled} onClick={save}>{already?<Check size={16}/>:kind === 'wishlist' ? <Bookmark size={16} /> : <Plus size={16} />}{label}</Button>
+  return <Button menuItem={menuItem} variant={kind === 'wishlist' ? 'secondary' : 'primary'} aria-pressed={already} title={userId && !ready ? t('backend.actionUnavailable') : undefined} disabled={disabled} onClick={save}>{already?<Check size={16}/>:kind === 'wishlist' ? <Bookmark size={16} /> : <Plus size={16} />}{label}</Button>
 }

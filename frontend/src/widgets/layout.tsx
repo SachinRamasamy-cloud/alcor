@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useId, useRef, useState } from 'react'
+import { LayoutGroup, m, useReducedMotion } from 'motion/react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
-import { Menu, Search, X } from 'lucide-react'
+import { BookOpen, Compass, House, Library, Menu, Search, Tv, X } from 'lucide-react'
 import {FlyTarget} from '../shared/motion'
 import {WishlistTarget} from './wishlist-target'
 import {ProfileMenu} from './account-menu'
@@ -12,8 +13,9 @@ import { BackendNotice, useBackend } from '../shared/api/backend'
 import {DiscoveryModeControl} from '../features/catalogue/mode-control'
 import {useDiscoveryMode} from '../features/catalogue/policy'
 
-const links: [string, MessageKey][] = [['/', 'nav.home'], ['/anime', 'nav.anime'], ['/manga', 'nav.manga'], ['/discover', 'nav.discover'], ['/library', 'nav.library']]
+const links: [string, MessageKey, typeof House][] = [['/', 'nav.home',House], ['/anime', 'nav.anime',Tv], ['/manga', 'nav.manga',BookOpen], ['/discover', 'nav.discover',Compass], ['/library', 'nav.library',Library]]
 export function Layout() {
+  const navigationId=useId(),reducedMotion=useReducedMotion()
   const [menu, setMenu] = useState(false)
   const { requireSignIn, userId } = useAuth()
   const navigation=links
@@ -27,14 +29,14 @@ export function Layout() {
   useEffect(() => { main.current?.focus({ preventScroll: true }); window.scrollTo(0, 0) }, [location.pathname])
   return <><a className="skip-link" href="#main">{t('nav.skip')}</a>
     <header className="site-header"><div className="shell header-inner">
-      <Link to="/" className="wordmark" aria-label={t('brand')}><img src="/brand/alcor-mark.png" className="brand-mark" alt="" width={32} height={32}/>{t('brand')}</Link>
-      <nav className="desktop-nav" aria-label={t('nav.menu')}>{navigation.map(([to, key]) => <NavLink key={to} to={to} end={to === '/'}>{to==='/library'?<FlyTarget name="library">{t(key)}</FlyTarget>:t(key)}</NavLink>)}</nav>
+      <Link to="/" className="wordmark navbar-brand" aria-label={t('brand')}><img src="/brand/alcor-mark.png" className="brand-mark" alt="" width={44} height={44}/></Link>
+      <div className="header-options"><LayoutGroup id={`${navigationId}-desktop`}><nav className="desktop-nav" aria-label={t('nav.menu')}>{navigation.map(([to, key, Icon]) => <NavLink key={to} to={to} end={to === '/'}>{({isActive})=><>{isActive&&<m.span layoutId="active-tab" className="nav-active-background" aria-hidden="true" initial={false} transition={{duration:reducedMotion?0:.24,ease:'easeInOut'}}/>}<span className="nav-label"><Icon className="nav-icon" size={18} aria-hidden="true"/>{to==='/library'?<FlyTarget name="library">{t(key)}</FlyTarget>:t(key)}</span></>}</NavLink>)}</nav></LayoutGroup>
       <div className="header-actions">{discoveryPage&&<div className="header-discovery"><DiscoveryModeControl mode={mode} compact/></div>}<Link to={location.pathname.startsWith('/anime')?'/search?type=anime':location.pathname.startsWith('/manga')?'/search?type=manga':'/search'} className="icon-button" aria-label={t('nav.search')}><Search size={19} /></Link>
         <WishlistTarget/>
         {userId?<ProfileMenu/>:<Button variant="secondary" className="sign-in" onClick={() => requireSignIn()}>{t('nav.signIn')}</Button>}
         <button ref={menuToggle} className="icon-button mobile-toggle" aria-label={t(menu ? 'nav.close' : 'nav.menu')} aria-expanded={menu} aria-controls="mobile-nav" onClick={() => setMenu(!menu)}>{menu ? <X size={21} /> : <Menu size={21} />}</button>
-      </div></div>
-      {menu && <nav id="mobile-nav" className="mobile-nav shell" aria-label={t('nav.menu')}>{navigation.map(([to, key]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenu(false)}>{t(key)}</NavLink>)}{discoveryPage&&<div className="mobile-discovery"><span>{t('discovery.mode')}</span><DiscoveryModeControl mode={mode} compact onSelected={()=>{setMenu(false);menuToggle.current?.focus()}}/></div>}</nav>}
+      </div></div></div>
+      {menu && <LayoutGroup id={`${navigationId}-mobile`}><nav id="mobile-nav" className="mobile-nav shell" aria-label={t('nav.menu')}>{navigation.map(([to, key]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenu(false)}>{({isActive})=><>{isActive&&<m.span layoutId="active-tab" className="nav-active-background" aria-hidden="true" initial={false} transition={{duration:reducedMotion?0:.24,ease:'easeInOut'}}/>}<span className="nav-label">{t(key)}</span></>}</NavLink>)}{discoveryPage&&<div className="mobile-discovery"><span>{t('discovery.mode')}</span><DiscoveryModeControl mode={mode} compact onSelected={()=>{setMenu(false);menuToggle.current?.focus()}}/></div>}</nav></LayoutGroup>}
     </header>
     <BackendNotice />
     <main id="main" ref={main} tabIndex={-1}>{privatePage && userId && !ready ? <RouteSkeleton /> : <Suspense fallback={<RouteSkeleton />}><Outlet /></Suspense>}</main>

@@ -185,3 +185,97 @@ Scope: existing source transport/adapters and filter helpers, recommendations fe
 ## 27 November 2026 — REC-01 recommendation update
 
 REC-01: source-grounded recommendation/data/cache work order implemented against the exported 27 November archive. L2/L4 scope, no remote operations. See `recommendation-engine-20261127.md` and delivery evidence; stages 1–3 code present, stage 4 opt-in only, stage 5 blocked, release pending.
+
+## 28 November 2026 — Title-only media card information
+
+L1 cosmetic change explicitly requested by the owner. Scope: shared MediaCard and matching loading cards. Show cover and title; remove score, format/year, unit count, genres and visible contextual status/reason text. Preserve navigation, accessible title, artwork fallback, supplied action controls and mounted context effects (including optional exposure observation of the enclosing card). No API, data, scientific or dependency changes. Plan: simplify shared markup and matching skeleton, then inspect the source diff. Acceptance: all shared media cards display only title information beneath their covers. Tests/build explicitly excluded by owner; existing tests asserting removed metadata/status are unchanged and need later reconciliation with this approved display contract. Status: implemented, source diff reviewed; runtime verification, visual acceptance and release pending. No verified-feature commit claimed.
+
+## 28 November 2026 — Card More action dropdown
+
+L2 UI interaction change authorized by the owner's screenshot/request. Replace the shared CardActions management dialog with an anchored, portalled Radix dropdown using the installed dependency and an icon per action. Preserve identity resolution, readiness/authentication gates, owned/versioned mutations, completion confirmation, collection/personal editing and navigation. Scope: shared Button menu-item rendering, library action presentations and existing favorite/feedback/completion components, dropdown styling. Plan: reuse existing mutation components as accessible menu items; keep secondary confirmation/editing dialogs; inspect the complete diff. Acceptance: More opens a collision-aware icon dropdown; keyboard navigation, Escape/outside dismissal and focus return use Radix; existing action policies remain unchanged. Tests/build excluded by owner's continuing instruction; no dependencies, backend changes, protected-test edits or release. Implementation and source review to be recorded after editing; runtime verification and owner acceptance pending.
+
+Result: implemented for the shared catalogue/discovery/hero CardActions trigger. Source diff inspected with `git diff` and targeted source reads; removed an unused import and kept dropdown stacking below confirmation dialogs and the More trigger visible while open. No tests, build, browser validation or commit executed. Independent review, runtime acceptance and release remain pending. Separate library/collection management dialogs are outside this screenshot's shared action flow and remain unchanged. Existing dialog-presentation tests have not been edited or executed.
+
+## 28 November 2026 — Direct Mark watched action
+
+L2 interaction change explicitly authorized by the owner: remove the card dropdown's redundant completion confirmation; keep one Mark watched/Mark read action and show an animated success popup after a committed changed result. Scope: CompleteTitle menu presentation, shared feedback popup, localized success copy and styling. Preserve non-menu confirmation, canonical identity, captured account/session/version, completion eligibility, exact unknown history/dates and confirmed cache publication. Reuse existing API writes and Motion; respect system/account reduced motion and prevent repeat submissions while saving. No backend, dependency, protected-test or scientific changes. Plan: pass captured completion inputs directly to the existing mutation, add a success check animation to the surviving shared toast, inspect the diff. Acceptance: one menu selection saves; errors/no-ops never celebrate; server-confirmed success says Marked as watched/read with a check; non-menu behavior remains. Owner excludes tests/build; runtime and visual acceptance remain pending.
+
+Result: implemented; inspected scoped `git diff` plus completion, cache publication, preference and feedback source. Menu completion directly submits captured account/session/version; the pending flag/ref blocks repeated clicks. Successful changed publication shows the localized shared popup with a drawn checkmark; it survives card removal and uses static feedback under reduced motion. Other completion entry points retain their existing confirmation. No tests/build/browser checks executed; existing confirmation-oriented card tests were located in actions.test.tsx and left unchanged. Implementation is unverified at runtime; independent review, visual acceptance and release remain pending. Existing staged changes were preserved; no staging or commit performed.
+
+## 28 November 2026 — Dark right-aligned navbar
+
+L1 presentation change authorized by the owner's reference image. Scope: Layout header markup and scoped CSS. Keep the existing ALCOR mark at left; group existing navigation/actions in a rounded black bar at right, with white text/icons and a white active tab. Preserve actual routes, account/sign-in, wishlist motion/count, discovery filters, accessible names, focus and responsive menu. Plan: reuse existing assets and controls, style desktop/mobile states, inspect diff. No new dependency, backend, scientific or test changes. Owner's no-test/no-build instruction remains in force; rendered acceptance and release pending.
+
+Result: implemented in widgets/layout.tsx and styles.css; inspected `git diff -- frontend/src/widgets/layout.tsx frontend/src/styles.css` and the relevant layout, account, wishlist, discovery-control and responsive source. Existing logo is white on dark; active route has its icon and a white pill; mobile menu shares the dark theme and 44px action targets. No tests/build/browser rendering executed, no verified-feature commit created, existing staged changes preserved. Runtime/visual acceptance and release remain pending.
+
+## 28 November 2026 — Card action overlay
+
+L1 presentation change requested with a poster-overlay reference. Scope: shared card action styling and CardActions composition. Replace standalone circular buttons with a single translucent dark overlay at the poster's upper right, white icons, a More dropdown trigger and existing compact bookmark shortcut. Keep controls visible, 44px targets, labels, focus, pending/readiness/auth rules and existing mutation handlers; preserve hero controls. Match the loading placeholder shape. No share behavior, backend, dependencies or protected-test changes. Plan: reuse SaveButton, restyle the common overlay, inspect source diff; tests/build remain excluded by owner. Runtime/visual acceptance pending.
+
+Result: implemented; inspected `git diff -- frontend/src/features/library/actions.tsx` and targeted CSS/source reads. Shared cards now use a visible grouped dark overlay with transparent icon buttons; signed-in catalogue cards expose More and bookmark together. Existing actions/guest authentication and hero presentation remain. No tests/build/browser rendering, staging, commit or release performed; visual acceptance pending.
+
+## 28 November 2026 — Light header with animated option selection
+
+L1 presentation adjustment explicitly authorized by owner. Scope: Layout navigation markup and header CSS. Restore white full-width header and dark logo; retain black only behind the options. Use installed motion/react (Framer Motion) shared layout indicators for smooth active-tab movement, including browser route changes; preserve routes, controls, focus, responsive navigation and inherited reduced-motion policy. Plan: add scoped LayoutGroup/shared layout backgrounds, adjust light/dark regions, inspect source diff. No dependency, API, scientific or protected-test changes. Owner excludes tests/build; runtime and visual acceptance pending.
+
+Necessary supporting scope: switch the existing App LazyMotion feature bundle from domAnimation to domMax to enable layout projection; installed framer-motion features-max.mjs confirms domMax includes layout. No package/version change. Result: implemented and source diff reviewed, scoped desktop/mobile layout IDs avoid cross-menu sharing; active highlight uses a 240ms Motion transition. Full header/logo are light/dark respectively; option backgrounds remain black. Commands: scoped `git diff`, `Get-Content` and `rg` source reads only. No tests/build/browser validation, staging, commit or release performed. Rendered acceptance and independent review remain pending.
+
+## 28 November 2026 — Smaller hover-only card overlay
+
+L1 CSS adjustment requested by owner screenshot. Scope: shared card overlay and matching skeleton styles. On hover-capable fine pointers, reduce controls from 44px to 32px and show the overlay only on card hover, keyboard focus or an open dropdown. Keep touch controls visible with 44px targets. Preserve action behavior, card geometry and navbar. Plan: adjust scoped CSS and inspect source diff; no tests/build per owner. Runtime/visual acceptance pending.
+
+Result: implemented; targeted CSS source and diff summary inspected. Desktop two-action overlay is now 68×36px instead of 94×48px; icons are 16px. No tests/build/browser rendering, staging or commit executed; owner visual acceptance pending.
+
+## 28 November 2026 — Glass navbar options
+
+L1 CSS-only presentation adjustment. Owner explicitly requests glass styling, authorizing this scoped exception to the master plan's original no-glassmorphism visual rule. Apply translucent dark glass, backdrop blur, fine highlights and soft shadow to desktop/mobile option groups; preserve the light header, white option text, Motion active indicator and existing behaviors. Use an opaque fallback where backdrop filtering is unsupported. Plan: update scoped CSS and inspect source; no tests/build, dependencies or protected-test changes. Runtime/visual acceptance pending.
+
+Result: implemented and CSS source inspected via Get-Content/rg. Backdrop support selects 22px blur and translucent dark options with a translucent white header; unsupported browsers retain solid surfaces. Existing Motion markup and card controls unchanged. No tests/build/browser rendering, staging or commit executed; visual acceptance and release pending.
+
+## 28 November 2026 — Smaller anime and manga cards
+
+L1 CSS sizing adjustment requested by owner. Scope: shared grids, browse/mobile rails and card text padding. Reduce desktop cards with seven columns (six at medium desktop, five on tablets); use four/three/two columns as narrower widths allow. Reduce horizontal shelf widths and gaps while retaining poster aspect ratio, readable titles, actions, focus and touch targets. No metadata, tracking, provider, navbar or dependency changes. Plan: update existing responsive rules and inspect source. No tests/build per owner; visual acceptance pending.
+
+Result: implemented; inspected responsive selectors and diff summary with rg/git diff --numstat. Desktop shelf cards now cap at 176px instead of 214px; mobile rail cards cap at 160px instead of 220px. Shared grids use denser columns and smaller gaps/padding. No tests/build/browser rendering, staging or commit executed; visual acceptance and release pending.
+
+## 28 November 2026 — Remove card title hover underline
+
+L1 cosmetic change requested by owner. Scope: remove the shared card-title hover underline rule; preserve link navigation and keyboard focus. Plan/evidence: inspect selector with rg, remove the rule and inspect edited source. No tests/build per owner; visual acceptance pending.
+
+## 28 November 2026 — Shorter navbar
+
+L1 CSS adjustment requested by owner. Scope: reduce header minimum height from 96px to 72px (64px on mobile), vertical padding from 14px to 8px and option padding from 6px to 4px. Reduce desktop tabs from 48px to 44px; preserve 44px action targets, glass styling, Motion and navigation behavior. Plan/evidence: inspect existing selectors with rg, update scoped sizing and inspect edited source. No tests/build per owner; runtime/visual acceptance pending.
+
+## 28 November 2026 — Footer-black navbar options
+
+L1 color adjustment requested by owner screenshot. Match desktop/mobile navbar options to the existing footer background #101110, replacing translucent grey. Preserve light header, controls, white text and active-tab Motion. Plan/evidence: inspect footer/options colors, update shared CSS and inspect edited source. No tests/build per owner; visual acceptance pending.
+
+## 28 November 2026 — Shelf heading View all placement
+
+L1 layout change requested by owner. Remove browse shelf previous/next buttons and their scroll handler; move View all beside the section title with a right chevron. Apply the same heading arrangement to public/dashboard shelves. Preserve link destinations, filters, card actions, horizontal scrolling and keyboard-accessible regions. Plan: inspect shared shelf and related headings, update markup/CSS, inspect diff. No tests/build per owner; visual acceptance pending.
+
+Result: implemented; scoped git diff and heading selectors inspected. BrowseShelf no longer renders arrow buttons; public/dashboard shelf headings place View all and a decorative right chevron directly beside their title with wrapping on narrow screens. No tests/build/browser rendering, staging, commit or release performed; visual acceptance pending.
+
+## 28 November 2026 — Clickable shelf titles
+
+L1 navigation presentation change requested by owner. Remove separate View all links from shared browse/public/dashboard shelf headings and link their titles to the exact existing destinations. Dashboard headings without a destination stay plain text. Preserve headings, descriptions, filters, keyboard focus and card behavior; remove unused chevron imports/styles. Plan: inspect affected headings, update links and inspect source diff. No tests/build per owner; visual acceptance pending.
+
+## 28 November 2026 — Chevron beside linked shelf titles
+
+L1 cosmetic change requested by owner. Add a decorative right chevron inside every existing shared/public/dashboard shelf-title link; preserve destinations and accessible title names. Plain headings remain unchanged. Inspect markup/CSS; no tests/build per owner. Visual acceptance pending.
+
+## 28 November 2026 — Image-only card frame
+
+L1 cosmetic change requested by owner. Remove the shared outer media-card border/background; keep a rounded frame around the poster only, with the title rendered as unboxed text below. Scope: shared CSS, mobile title padding and loading poster frame. Preserve image/title links, artwork ratio, hover actions, keyboard focus and Motion. Plan: inspect media/skeleton markup, restyle frame/title, inspect edited source. No tests/build per owner; visual acceptance pending.
+
+Result: implemented; inspected updated selectors with Get-Content/rg. Border and clipping now belong to the poster wrapper; the title has top spacing without a surrounding panel or horizontal inset. No tests/build/browser rendering, staging, commit or release performed; visual acceptance pending.
+
+## 28 November 2026 — Remove dropdown item black outline
+
+L1 cosmetic change requested by owner screenshot. Scope: override the global black focus outline only for card-action dropdown items, retaining a grey focus/highlight background and all other keyboard indicators. Inspect focus/highlight selectors, update scoped CSS and inspect source. No tests/build per owner; visual acceptance pending.
+
+## 28 November 2026 — Shorter details banner with white fade
+
+L1 cosmetic change requested by owner; clarification explicitly selects the large anime/manga banner and a 90%-white bottom stop (10% transparent). Scope: shared details banner CSS. Reduce desktop banner height 280px to 220px and mobile 170px to 140px; reduce Back-button top inset; fade artwork from transparent at top to 90% white at bottom. Preserve navbar, poster, content, metadata, links, tracking and responsive layout. Plan: inspect banner/source selectors, update CSS and inspect edited source. No tests/build per owner; runtime/visual acceptance pending.
+
+Result: implemented; targeted rg/source inspection confirms shared banner heights, 16px top inset and transparent-to-90%-white gradient. No tests/build/browser rendering, staging, commit or release performed; visual acceptance pending.

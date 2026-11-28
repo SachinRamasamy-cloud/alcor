@@ -3,7 +3,7 @@ import { BackendProvider } from '../shared/api/backend'
 import { Component, lazy, type ReactNode } from 'react'
 import { BrowserRouter,Route, Routes } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { LazyMotion, MotionConfig, domAnimation } from 'motion/react'
+import { LazyMotion, MotionConfig, domMax } from 'motion/react'
 import { AuthProvider,useAuth } from '../shared/auth'
 import { FeedbackProvider } from '../shared/feedback'
 import {createAppQueryClient} from '../shared/api/query-client'
@@ -39,7 +39,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 function Index(){return <Home/>}
 function AccountMotion({children}:{children:ReactNode}){const{userId}=useAuth();return <FlyToTargetProvider scopeKey={userId??'guest'}>{children}</FlyToTargetProvider>}
 export function App() {
-  return <Boundary><QueryClientProvider client={queryClient}><LazyMotion features={domAnimation}><MotionConfig reducedMotion="user"><BrowserRouter><FeedbackProvider><BackendProvider><AuthProvider><PreferenceEffects><AccountMotion><Routes><Route element={<Layout />}>
+  return <Boundary><QueryClientProvider client={queryClient}><LazyMotion features={domMax}><MotionConfig reducedMotion="user"><BrowserRouter><FeedbackProvider><BackendProvider><AuthProvider><PreferenceEffects><AccountMotion><Routes><Route element={<Layout />}>
     <Route index element={<Index />} /><Route path="dashboard" element={<Dashboard/>}/>{['anime','manga'].map(path=><Route key={path} path={path} element={<Browse/>}/>)}{['search', 'discover'].map(path => <Route key={path} path={path} element={<Catalogue />} />)}
     <Route path="anime/:id" element={<Details />} /><Route path="manga/:id" element={<Details />} />
     <Route path="auth/complete" element={<Complete/>}/><Route path="auth/password" element={<Password/>}/>

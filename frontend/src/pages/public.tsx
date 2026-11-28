@@ -4,7 +4,7 @@ import { DiscoveryControls } from '../features/discovery'
 import { SpoilerText } from '../features/preferences'
 import { useEffect } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Star, ArrowUpRight } from 'lucide-react'
+import { ArrowRight, ChevronRight, Star, ArrowUpRight } from 'lucide-react'
 import { useCatalogue, useEpisodes, useGenres, useHome, useMedia, SearchField } from '../features/catalogue'
 import { ContinueSections } from '../widgets/continue'
 import { EpisodeList } from '../features/catalogue/episode-list'
@@ -34,7 +34,7 @@ function PageTitle({ title }: { title: string }) {
 function WishlistAction({ media }: { media: Media }) { return <CardActions media={media}/> }
 function Section({ title, to, items }: { title: MessageKey; to: string; items: Media[] }) {
   if (!items.length) return null
-  return <section className="home-section"><div className="section-heading"><h2>{t(title)}</h2><Link className="subtle-link" to={to}>{t('home.all')}<ArrowRight size={14} /></Link></div><div className="mobile-media-rail" role="region" aria-label={t(title)} tabIndex={0}><MediaGrid items={items} actions={media => <WishlistAction media={media} />} context={media=><CardStatus media={media}/>} /></div></section>
+  return <section className="home-section"><div className="section-heading"><h2><Link className="shelf-title-link" to={to}>{t(title)}<ChevronRight size={20} aria-hidden="true"/></Link></h2></div><div className="mobile-media-rail" role="region" aria-label={t(title)} tabIndex={0}><MediaGrid items={items} actions={media => <WishlistAction media={media} />} context={media=><CardStatus media={media}/>} /></div></section>
 }
 function filterLabel(key:string,value:string):string {
   if(key==='has_score')return t('discovery.ratedOnly')
