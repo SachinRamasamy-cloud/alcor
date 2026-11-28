@@ -406,6 +406,18 @@ main:focus { outline: none; }
 .search-submit { display: inline-flex; align-items: center; justify-content: center; gap: 9px; align-self: stretch; padding-inline: 22px; background: #171717; color: white; margin: 5px; border-radius: 5px; font-size: 12px; }
 .search-field .search-submit svg { color: white; }
 .search-clear { flex: 0 0 40px; }
+.search-page .page-heading { justify-content: center; text-align: center; }
+.search-page .page-heading h1 { font-size: clamp(28px, 3.5vw, 42px); letter-spacing: -1.2px; }
+.search-page .search-and-filters { max-width: 800px; margin-inline: auto; align-items: center; gap: 4px; padding: 0 8px 0 0; border: 1px solid #ffffffcc; border-radius: 999px; background: linear-gradient(115deg,#f2f5f3e6,#f6f7fae6 55%,#eff3f1e6); box-shadow: inset 0 1px 0 #fff, 0 8px 30px #0000000a; -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
+.search-page .search-input-group { flex: 1; }
+.search-page .search-field { border: 0; border-radius: 999px; background: transparent; box-shadow: none; }
+.search-page .search-field input { background: transparent; }
+.search-page .search-and-filters > .discovery-toggle { flex: none; width: 44px; height: 44px; border-radius: 999px; border-color: #d9dfdb; background: #ffffff80; }
+.search-page .search-and-filters > .discovery-toggle:hover { background: #fff; }
+.search-page .search-and-filters > .discovery-toggle[aria-expanded=true] { background: #171717; color: #fff; }
+.discovery-dialog .catalogue-basic-filters .catalogue-type-tabs { margin: 0 0 20px; }
+.discovery-dialog .catalogue-basic-filters .filters-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+@media(max-width:539px) { .discovery-dialog .catalogue-basic-filters .filters-controls { grid-template-columns: 1fr; } }
 .catalogue-page .desktop-filters { display: block; border-bottom: 0; padding-bottom: 0; margin: 22px 0; }
 .catalogue-page .filters-controls { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); align-items: end; gap: 16px; }
 .catalogue-page .filters-controls label { font-size: 12px; color: #444; min-width: 0; }
@@ -522,7 +534,6 @@ main:focus { outline: none; }
 .detail-section-nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .details-page .episode-section { border-top: 0; margin-top: 28px; padding-top: 0; scroll-margin-top: 105px; }
 .personal-media-section { scroll-margin-top: 105px; }
-.episode-attribution { font-size: 10px; color: #626262; }
 .episode-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-block: 20px; }
 .episode-types { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 4px; border: 1px solid #e1e4dc; background: #f5f7f2; border-radius: 7px; }
 .episode-types button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 38px; padding: 8px 13px; border-radius: 5px; font-size: 12px; }

@@ -287,3 +287,19 @@ L1 cosmetic change requested by owner screenshot. Remove the 5px white border fr
 ## 28 November 2026 — Rounded episode expansion button
 
 L1 cosmetic change requested by owner screenshot. Give the Show more/fewer episodes button a pill radius matching the navbar; add a decorative down/up chevron reflecting expansion. Preserve existing toggle, pagination, labels and aria-expanded/controls. Inspect episode-list source/styles, update scoped markup/CSS and inspect source. No tests/build per owner; visual acceptance pending.
+
+## 28 November 2026 — Remove inline episode source label
+
+L1 cosmetic change requested by owner screenshot. Remove the visible Episode details from AniZip label from the details episode heading and its unused CSS rule. Preserve source data, the Data sources explanation, episode retrieval and error handling. Located with rg; inspect edited heading. No tests/build per owner; visual acceptance pending.
+
+## 28 November 2026 — Centered search introduction and glass search bar
+
+L1 presentation change requested by owner, including a scoped exception to original no-slogan/no-glass visual guidance. Scope: /search introduction and search-field CSS, localized heading. Center the heading and hint, use Find your next story as the heading, and style the centered search field with light frosted glass and a rounded submit button. Keep explicit accessible search labels, placeholder, document title, debounce/IME/submit, query/filter/pagination contracts and other search fields unchanged. Plan: inspect CataloguePage/SearchField, add route-scoped styling and localized heading, inspect source. No tests/build per owner; rendered editorial/visual acceptance pending.
+
+Result: implemented; inspected scoped git diff and search-page selectors with rg. Search-field behavior/component remains unchanged; only /search receives the new heading and glass presentation. No tests/build/browser rendering, staging, commit or release performed; visual/editorial acceptance pending.
+
+## 28 November 2026 — Automatic search and consolidated filters
+
+L2 UI interaction change authorized by owner. Scope: /search SearchField presentation and configurable debounce, CataloguePage filter placement, an optional basic-filter slot in existing DiscoveryControls dialog and scoped CSS. On /search hide submit/helper text, debounce typing by 400ms, preserve immediate Enter/clear, composition and Back/Forward synchronization. Put media type, six primary filters, active chips/reset and existing advanced/mode/preset controls in the same Filters dialog reached beside the search input. Keep other SearchField usages at their existing defaults and other catalogue layouts unchanged. Preserve URL query/pagination resets and authentication/readiness boundaries; no data/API/dependency changes. Plan: inspect source/tests, extend shared presentation options, compose existing filters into existing modal, inspect diff. Acceptance: one visible filter trigger; all controls remain reachable; 400ms typing timer; no submit/helper text on /search. Owner excludes tests/build; protected tests unchanged, runtime/independent review pending.
+
+Result: implemented; reviewed scoped git diff and source for SearchField, CataloguePage, DiscoveryControls and CSS. Existing 300ms default tests inspected and left unchanged; /search opts into 400ms. The filter trigger is a sibling of the search form so modal Apply events cannot submit the search form. Hidden busy status remains accessible; all visible helper text/submit and filter rows are removed from /search. No tests/build/browser checks, staging, commit or release performed. New layout/timing workflow and nested dropdown interaction remain unverified at runtime; independent/visual acceptance pending.
