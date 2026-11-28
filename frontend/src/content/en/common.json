@@ -81,6 +81,8 @@
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.loading": "Loading\u2026",
+  "common.loadMore": "Load more",
+  "tracking.selectionLimit": "Select up to {count} episodes or chapters at a time.",
   "media.manageLabel": "Manage {title}",
   "media.cardActions": "Manage this title",
   "library.markWatched": "Mark watched",

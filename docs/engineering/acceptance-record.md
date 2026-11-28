@@ -459,3 +459,13 @@ New API is running locally after owner-reported 502 recovery (E164); direct/prox
 ## 27 November 2026 — REC-01 recommendation update
 
 REC-01 evidence: 75 backend tests passed (3 PostgreSQL tests skipped), 41 core tests passed, 26 adapter tests passed. OpenAPI old routes/schemas unchanged. Four real TanStack tests added but not executed; no full frontend build, real PG/RLS or release acceptance. See the dated delivery report; historical acceptance records do not prove this change.
+
+## 28 November 2026 — Infinite lists and loading/spacing corrections
+
+Risk L2; authorized by owner's request for infinite scrolling on all pages and subsequent screenshots. Working-tree implementation only; no new commit or release. Contract/scope: dated infinite-scrolling work order in work-orders.md, existing cursor/offset/query and owner boundaries, backend ProgressWrite 100-key maximum.
+
+Changes: new shared infinite-list.tsx batch/observer and live-query/dedup presentation; migrated public catalogue/search, recommendations, favorites/dismissals, library/wishlist, collections/items, history, episode expansion and tracking units. Existing provider/read bounds retained. Appended network batches show existing skeletons, with a keyboard Load more fallback and error Retry; empty/duplicate batches require deliberate continuation. Manual continuation transfers focus into the new batch. Shared grid flattening avoids gaps at batch boundaries. Removed search-heading top margin and noninteractive main focus shadow; sticky header is opaque white. Card-menu loading now uses six skeleton rows and prioritizes saved-status errors before pending identity state.
+
+Evidence executed: Get-Content/rg source and backend/schema inspection; scoped git diff and git diff --stat/status; git diff --check completed with exit 0 (Git also notes existing error-log CRLF normalization). No tests, typecheck, lint, build, browser rendering, live provider requests or private writes executed, per owner's standing direction. Existing protected tests unchanged. No dependencies or backend/schema changes.
+
+Status: implemented; source reviewed only. Automated verification, scroll/observer geometry, keyboard/reduced-motion behavior, mutation/cache continuity and cross-account browser validation remain unexecuted. Legacy numbered-pagination component/export remains unused by application screens for compatibility; prior pagination-oriented tests do not validate the new flow. Deep recommendation cursors remain session-bound and may require the existing restart after context invalidation. Long feeds retain mounted batches and are not virtualized. Independent engineering review and owner visual acceptance pending; not verified, validated or released.

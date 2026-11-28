@@ -6,7 +6,9 @@ import type { components } from '../shared/api/schema'
 import { useAuth } from '../shared/auth'
 import { useFeedback } from '../shared/feedback'
 import { t,type MessageKey } from '../shared/content'
-import { Button, ErrorState, Loading, Pagination } from '../shared/ui'
+import { Button, ErrorState, InfiniteBatch, InfinitePages, Loading } from '../shared/ui'
+import {nextPosition,type InfiniteControls,type PagePosition} from '../shared/ui/infinite-list'
+import {useBackend} from '../shared/api/backend'
 import { PersonalNav } from '../widgets/personal-nav'
 
 const actions:Record<string,MessageKey>={
@@ -17,13 +19,19 @@ const actions:Record<string,MessageKey>={
 function Guest(){const {requireSignIn}=useAuth();return <div className="state-box"><p>{t('auth.library')}</p><Button onClick={()=>requireSignIn()}>{t('nav.signIn')}</Button></div>}
 export function HistoryPage(){
   const {userId}=useAuth()
-  const [params,setParams]=useSearchParams()
+  const [params]=useSearchParams(),{ready}=useBackend()
   const preferences=usePreferences()
   const queries=useQueryClient(),notify=useFeedback()
-  const history=useQuery({queryKey:['private',userId,'history',params.toString()],enabled:Boolean(userId),queryFn:({signal})=>api<components['schemas']['HistoryPage']>(`/me/history?${params.has('cursor')?params:new URLSearchParams({...Object.fromEntries(params),page:params.get('page')??'1'})}`,{signal,accountId:userId!})})
   const undo=useMutation({mutationFn:({id,version}:{id:string;version:number})=>api(`/me/actions/${id}/undo`,{method:'POST',accountId:userId!,body:JSON.stringify({expected_version:version})}),onSuccess:()=>notify(t('reports.undoSuccess')),onError:(error:Error)=>notify(error.message),onSettled:()=>{void queries.invalidateQueries({queryKey:['private',userId]})}})
   const date=(value:string)=>new Intl.DateTimeFormat('en',{dateStyle:'medium',timeStyle:'short',timeZone:preferences.data?.data.timezone??'UTC'}).format(new Date(value))
-  return <div className="shell page-body personal-page"><PersonalNav/><div className="page-heading"><h1>{t('reports.history')}</h1></div>{!userId?<Guest/>:history.isPending?<Loading variant="history"/>:history.error?<ErrorState error={history.error} retry={()=>{void history.refetch()}}/>:<><p className="mb-5 text-xs text-muted">{t('reports.recordedDates')}</p>{!history.data.data.length?<p>{t('reports.noHistory')}</p>:<ol className="divide-y divide-line">{history.data.data.map(item=><li key={item.id} className="flex flex-wrap items-center gap-4 py-5"><div className="mr-auto"><p className="text-sm font-medium">{t(actions[item.action]??'reports.activity')}</p>{item.title&&<p className="mt-2 text-sm text-muted">{item.title}</p>}<time className="mt-2 block text-xs text-muted" dateTime={item.occurred_at}>{date(item.occurred_at)}</time></div>{item.undone?<span className="text-xs text-muted">{t('reports.undone')}</span>:item.can_undo&&item.expected_version!==null&&<Button variant="secondary" disabled={undo.isPending} onClick={()=>undo.mutate({id:item.id,version:item.expected_version!})}>{t('reports.undo')}</Button>}</li>)}</ol>}<Pagination page={history.data.page??1} totalPages={history.data.total_pages??1} onChange={page=>setParams(previous=>{const next=new URLSearchParams(previous);next.delete('cursor');next.set('page',String(page));return next})}/></>}</div>
+  return <div className="shell page-body personal-page"><PersonalNav/><div className="page-heading"><h1>{t('reports.history')}</h1></div>{!userId?<Guest/>:<><p className="mb-5 text-xs text-muted">{t('reports.recordedDates')}</p><InfinitePages layout="list" key={JSON.stringify([userId,ready,params.toString()])} initial={{page:Number(params.get('page'))||1,cursor:params.get('cursor')??''}}>{(position,controls)=><HistoryBatch params={params} position={position} controls={controls} date={date} busy={undo.isPending} onUndo={(id,version)=>undo.mutate({id,version})}/>}</InfinitePages></>}</div>
+}
+function HistoryBatch({params,position,controls,date,busy,onUndo}:{params:URLSearchParams;position:PagePosition;controls:InfiniteControls<PagePosition>;date:(value:string)=>string;busy:boolean;onUndo:(id:string,version:number)=>void}){
+  const {userId}=useAuth(),request=new URLSearchParams(params)
+  request.delete('cursor');request.delete('page');if(position.cursor)request.set('cursor',position.cursor);else request.set('page',String(position.page))
+  const query=useQuery({queryKey:['private',userId,'history',request.toString()],enabled:Boolean(userId),queryFn:({signal})=>api<components['schemas']['HistoryPage']>(`/me/history?${request}`,{signal,accountId:userId!}),retry:false})
+  return <InfiniteBatch items={query.data?.data} pending={query.isPending} fetching={query.isFetching} error={query.error} retry={()=>{void query.refetch()}} next={query.data?nextPosition(query.data,position):null} controls={controls} identity={item=>item.id} variant="history" empty={<p>{t('reports.noHistory')}</p>}>
+    {items=><ol className="divide-y divide-line">{items.map(item=><li key={item.id} className="flex flex-wrap items-center gap-4 py-5"><div className="mr-auto"><p className="text-sm font-medium">{t(actions[item.action]??'reports.activity')}</p>{item.title&&<p className="mt-2 text-sm text-muted">{item.title}</p>}<time className="mt-2 block text-xs text-muted" dateTime={item.occurred_at}>{date(item.occurred_at)}</time></div>{item.undone?<span className="text-xs text-muted">{t('reports.undone')}</span>:item.can_undo&&item.expected_version!==null&&<Button variant="secondary" disabled={busy} onClick={()=>onUndo(item.id,item.expected_version!)}>{t('reports.undo')}</Button>}</li>)}</ol>}</InfiniteBatch>
 }
 export function StatisticsPage(){
   const {userId}=useAuth()

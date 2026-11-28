@@ -14,23 +14,25 @@ import {FavoriteFeedFilters} from '../features/recommendations/filters'
 import type {FeedKind} from '../features/recommendations/feed'
 import {useDiscoveryMode,type DiscoveryMode} from '../features/catalogue/policy'
 import {DiscoveryNotice} from '../features/catalogue/visibility'
-import {useCataloguePagination} from '../features/catalogue/pagination'
 import {tasteParams} from '../features/discovery/taste'
 import {MediaGrid} from '../entities/media'
-import {Button,ErrorState,Loading,Pagination} from '../shared/ui'
+import {Button,ErrorState,InfiniteBatch,InfinitePages,Loading} from '../shared/ui'
+import {mediaIdentity,type InfiniteControls} from '../shared/ui/infinite-list'
 import {t} from '../shared/content'
 
-function FeedResults({kind,type,mode,filters,seeds,knownFavorites,version,favoriteVersion,favoriteCursor,restart}:{kind:FeedKind;type:'anime'|'manga';mode:DiscoveryMode;filters:URLSearchParams;seeds:Media[];knownFavorites:Media[];version:number;favoriteVersion:number;favoriteCursor:string;restart:()=>void}){
-  const [params]=useSearchParams()
-  const query=useRecommendationFeed({kind,type,mode,filters,seeds,knownFavorites,preferenceVersion:version,favoriteVersion,favoriteCursor,token:params.get('cursor')??''})
-  const pagination=useCataloguePagination(query.data?.nextCursor,query.data?.hasMore??false,mode,true)
-  if(Number(params.get('page')??1)>1&&!params.get('cursor'))return <><ErrorState error={new ApiError(422,'INVALID_CURSOR')}/><Button onClick={restart}>{t('recommendations.restart')}</Button></>
+type FeedProps={kind:FeedKind;type:'anime'|'manga';mode:DiscoveryMode;filters:URLSearchParams;seeds:Media[];knownFavorites:Media[];version:number;favoriteVersion:number;favoriteCursor:string;restart:()=>void}
+function FeedResults(props:FeedProps){
+  const [params]=useSearchParams(),{userId}=useAuth(),{ready}=useBackend()
+  if(Number(params.get('page')??1)>1&&!params.get('cursor'))return <><ErrorState error={new ApiError(422,'INVALID_CURSOR')}/><Button onClick={props.restart}>{t('recommendations.restart')}</Button></>
+  return <InfinitePages key={JSON.stringify([userId,ready,params.toString(),props.version,props.favoriteVersion,props.filters.toString(),props.seeds.map(seed=>seed.id)])} initial={params.get('cursor')??''}>{(token,controls)=><FeedBatch {...props} token={token} controls={controls}/>}</InfinitePages>
+}
+function FeedBatch({kind,type,mode,filters,seeds,knownFavorites,version,favoriteVersion,favoriteCursor,restart,token,controls}:FeedProps&{token:string;controls:InfiniteControls<string>}){
+  const query=useRecommendationFeed({kind,type,mode,filters,seeds,knownFavorites,preferenceVersion:version,favoriteVersion,favoriteCursor,token})
   if(query.personalUnavailable)return <DiscoveryNotice unavailable refetch={query.refetch}/>
-  if(query.isPending)return <Loading variant="catalogue"/>
-  if(query.error)return <><ErrorState error={query.error} retry={()=>{void query.refetch()}}/><Button onClick={restart}>{t('recommendations.restart')}</Button></>
-  return <>{query.data.items.length?<MediaGrid items={query.data.items.map(item=>item.media)} actions={media=><CardActions media={media} recommendationContext={kind}/>} context={media=><RecommendationContext item={query.data.items.find(item=>item.media.id===media.id)!} kind={kind} filters={filters} exposureContext={query.exposureContext}/>}/>:<p className="coverage-note">{t('recommendations.empty')}</p>}
-    {query.data.limited&&<p className="coverage-note">{t('recommendations.limited')}</p>}
-    <Pagination page={pagination.page} hasNext={query.data.hasMore} availablePages={pagination.availablePages} busy={query.isFetching} onChange={pagination.change}/>
+  return <><InfiniteBatch items={query.data?.items} pending={query.isPending} fetching={query.isFetching} error={query.error} retry={()=>{void query.refetch()}} next={query.data?.hasMore?query.data.nextCursor:null} controls={controls} identity={item=>mediaIdentity(item.media)} empty={<p className="coverage-note">{t('recommendations.empty')}</p>}>
+    {items=><MediaGrid items={items.map(item=>item.media)} actions={media=><CardActions media={media} recommendationContext={kind}/>} context={media=><RecommendationContext item={items.find(item=>item.media.id===media.id)!} kind={kind} filters={filters} exposureContext={query.exposureContext}/>}/>}</InfiniteBatch>
+    {query.data?.limited&&<p className="coverage-note">{t('recommendations.limited')}</p>}
+    {query.error&&<Button onClick={restart}>{t('recommendations.restart')}</Button>}
   </>
 }
 export function RecommendationsPage(){

@@ -5,17 +5,20 @@ import type { components } from '../../shared/api/schema'
 import { useAuth } from '../../shared/auth'
 import { useFeedback } from '../../shared/feedback'
 import { t } from '../../shared/content'
-import { Button, ErrorState, Loading, Modal, Pagination } from '../../shared/ui'
+import { Button, ErrorState, InfiniteBatch, InfinitePages, Loading, Modal } from '../../shared/ui'
+import type {InfiniteControls} from '../../shared/ui/infinite-list'
 import {completionUnavailable} from '../library/completion-policy'
 
 type Session = components['schemas']['SessionRead']
+// Matches ProgressWrite.keys max_length in the backend tracking schema.
+const selectionLimit=100
 type Index = { id: string; media_id: string; kind: 'initial' | 'repeat'; active: boolean; version: number }
 export function Tracker({ media }: { media: Media }) {
   const { userId, requireSignIn } = useAuth()
   const queries = useQueryClient()
   const notify = useFeedback()
   const [selected, setSelected] = useState('')
-  const [offset, setOffset] = useState(0)
+  const offset=0
   const [labels, setLabels] = useState('')
   const [skipCounts, setSkipCounts] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -37,25 +40,25 @@ export function Tracker({ media }: { media: Media }) {
   function start(repeat=false) {
     const manual = labels.split(/[\n,]/).map(s=>s.trim()).filter(Boolean)
     write.mutate({path:`/me/${route}`,body:{media_id:media.id,request_id:crypto.randomUUID(),repeat,skip_counts:skipCounts,manual_labels:manual}})
-    setOffset(0)
   }
-  function mark(keys:string[],state:string) {
-    if (!session.data) return
-    write.mutate({path:`/me/${route}/${id}/${unit}/bulk`,body:{expected_version:session.data.version,keys,state}})
+  function mark(keys:string[],state:string,version=session.data?.version) {
+    if (version===undefined) return
+    write.mutate({path:`/me/${route}/${id}/${unit}/bulk`,body:{expected_version:version,keys,state}})
   }
+  function selectUnit(key:string,value:boolean){setChecked(previous=>!value?previous.filter(item=>item!==key):previous.includes(key)||previous.length>=selectionLimit?previous:[...previous,key])}
   const manualForm = <div className="my-5 rounded border border-line p-4"><label className="block text-sm">{t('tracking.manualLabels')}<textarea className="mt-2 block min-h-20 w-full rounded border border-line p-3" value={labels} onChange={e=>setLabels(e.target.value)} /></label><p className="mt-2 text-xs text-muted">{t('tracking.manualHelp')}</p><label className="my-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={skipCounts} onChange={e=>setSkipCounts(e.target.checked)} />{t('tracking.skipPolicy')}</label></div>
   if (!userId) return <div className="mt-6"><Button variant="secondary" onClick={()=>requireSignIn('progress')}>{t('tracking.track')}</Button></div>
   return <section className="mt-8 border-t border-line pt-6"><h2 className="text-xl font-medium">{t('tracking.progress')}</h2>
     {index.isPending ? <Loading variant="tracking"/> : index.error ? <ErrorState error={index.error} retry={()=>{void index.refetch()}}/> : <>
-      {index.data.length>0 && <label className="my-4 block text-sm">{t('tracking.session')}<select className="ml-3 min-h-11 rounded border border-line px-3" value={id} onChange={e=>{setSelected(e.target.value);setOffset(0);setChecked([])}}>{index.data.map((s,i)=><option key={s.id} value={s.id}>{t(s.kind==='repeat'?'tracking.repeat':'tracking.initial')} {i+1}{s.active?` · ${t('tracking.active')}`:''}</option>)}</select></label>}
+      {index.data.length>0 && <label className="my-4 block text-sm">{t('tracking.session')}<select className="ml-3 min-h-11 rounded border border-line px-3" value={id} onChange={e=>{setSelected(e.target.value);setChecked([])}}>{index.data.map((s,i)=><option key={s.id} value={s.id}>{t(s.kind==='repeat'?'tracking.repeat':'tracking.initial')} {i+1}{s.active?` · ${t('tracking.active')}`:''}</option>)}</select></label>}
       {!id ? <>{manualForm}<Button disabled={write.isPending} onClick={()=>start()}>{t('tracking.start')}</Button></> : session.isPending ? <Loading variant="tracking"/> : session.error ? <ErrorState error={session.error} retry={()=>{void session.refetch()}}/> : <>
         <p className="my-4 text-sm" role="status">{t('tracking.counts',{done:session.data.summary.done,skipped:session.data.summary.skipped,remaining:session.data.summary.remaining})}</p>
         {!session.data.coverage_complete && <p className="my-3 text-xs text-muted">{t('tracking.unknownCoverage')}</p>}
         {session.data.summary.caught_up && <p>{t('tracking.caughtUp')}</p>}
         {session.data.active && session.data.summary.next_key && <Button disabled={write.isPending} variant="secondary" onClick={()=>mark([session.data.summary.next_key!],done)}>{t('tracking.next',{label:session.data.summary.next_key})}</Button>}
-        <ul className="my-5 divide-y divide-line">{session.data.units.map(u=><li key={u.key} className="flex flex-wrap items-center gap-3 py-3 text-sm"><label className="flex min-h-11 items-center gap-3"><input aria-label={t('tracking.select',{label:u.label})} type="checkbox" disabled={!session.data.active||!u.released} checked={checked.includes(u.key)} onChange={e=>setChecked(e.target.checked?[...checked,u.key]:checked.filter(k=>k!==u.key))}/><span>{u.label}</span></label><span className="mr-auto">{u.title}</span><span className="text-xs text-muted">{t(`tracking.${u.state}`)}</span><Button variant="ghost" aria-label={t('personal.unitDetailsLabel',{label:u.label})} onClick={()=>setDetails({key:u.key,rating:u.rating??null,notes:u.notes??'',version:session.data.version})}>{t('personal.unitDetails')}</Button>{session.data.active&&u.released&&<><Button variant="ghost" disabled={write.isPending} onClick={()=>mark([u.key],done)}>{t(media.media_type==='anime'?'tracking.markWatched':'tracking.markRead')}</Button><Button variant="ghost" disabled={write.isPending} onClick={()=>mark([u.key],'skipped')}>{t('tracking.skip')}</Button><Button variant="ghost" disabled={write.isPending||u.state==='unresolved'} onClick={()=>mark([u.key],'unresolved')}>{t('tracking.unmark')}</Button></>}</li>)}</ul>
+        <InfinitePages layout="list" key={`${userId}:${media.id}:${id}`} initial={0}>{(batchOffset,controls)=><TrackingBatch id={id} route={route} unit={unit} offset={batchOffset} controls={controls} checked={checked} onSelect={selectUnit} onDetails={setDetails} onMark={mark} busy={write.isPending} done={done} mediaType={media.media_type}/>}</InfinitePages>
+        {checked.length>=selectionLimit&&<p role="status" className="text-sm text-muted">{t('tracking.selectionLimit',{count:selectionLimit})}</p>}
         {checked.length>0&&<div className="my-4 flex flex-wrap gap-3"><Button disabled={write.isPending} onClick={()=>mark(checked,done)}>{t('tracking.markSelected')}</Button><Button disabled={write.isPending} variant="secondary" onClick={()=>mark(checked,'skipped')}>{t('tracking.skipSelected')}</Button></div>}
-        <Pagination page={Math.floor(offset/100)+1} totalPages={Math.max(1,Math.ceil((session.data.total_units??session.data.units.length)/100))} onChange={page=>{setOffset((page-1)*100);setChecked([])}}/>
         {session.data.active&&completionUnavailable(session.data.media)&&<p className="my-3 text-sm text-muted">{t('tracking.completionUnavailable')}</p>}
         {session.data.active ? <><Button variant="secondary" disabled={write.isPending||completionUnavailable(session.data.media)} onClick={()=>setConfirm(true)}>{t('tracking.complete')}</Button>{manualForm}<Button variant="secondary" disabled={write.isPending||!labels.trim()} onClick={()=>write.mutate({path:`/me/media/${media.id}/manual-${unit}`,body:{media_id:media.id,session_id:id,request_id:crypto.randomUUID(),expected_version:session.data.version,manual_labels:labels.split(/[\n,]/).map(s=>s.trim()).filter(Boolean)}})}>{t('tracking.addManual')}</Button></> : <>{manualForm}<Button disabled={write.isPending} onClick={()=>start(true)}>{t(media.media_type==='anime'?'tracking.rewatch':'tracking.reread')}</Button></>}
         <Modal open={Boolean(details)} onOpenChange={open=>{if(!open)setDetails(null)}} title={t('personal.unitDetails')}>
@@ -65,4 +68,14 @@ export function Tracker({ media }: { media: Media }) {
       </>}
     </>}
   </section>
+}
+
+function TrackingBatch({id,route,unit,offset,controls,checked,onSelect,onDetails,onMark,busy,done,mediaType}:{
+  id:string;route:string;unit:string;offset:number;controls:InfiniteControls<number>;checked:string[];onSelect:(key:string,value:boolean)=>void;
+  onDetails:(value:{key:string;rating:number|null;notes:string;version:number})=>void;onMark:(keys:string[],state:string,version:number)=>void;busy:boolean;done:string;mediaType:Media['media_type'];
+}){
+  const {userId}=useAuth()
+  const query=useQuery({queryKey:['private',userId,'session',id,offset],enabled:Boolean(userId&&id),queryFn:({signal})=>api<Session>(`/me/${route}/${id}/${unit}?offset=${offset}`,{signal,accountId:userId!}),retry:false}),data=query.data
+  return <InfiniteBatch items={data?.units} pending={query.isPending} fetching={query.isFetching} error={query.error} retry={()=>{void query.refetch()}} next={data?.next_offset!=null&&data.next_offset>offset?data.next_offset:null} controls={controls} identity={item=>item.key} variant="tracking">
+    {items=><ul className="my-5 divide-y divide-line">{items.map(item=><li key={item.key} className="flex flex-wrap items-center gap-3 py-3 text-sm"><label className="flex min-h-11 items-center gap-3"><input aria-label={t('tracking.select',{label:item.label})} type="checkbox" disabled={!data!.active||!item.released} checked={checked.includes(item.key)} onChange={event=>onSelect(item.key,event.target.checked)}/><span>{item.label}</span></label><span className="mr-auto">{item.title}</span><span className="text-xs text-muted">{t(`tracking.${item.state}`)}</span><Button variant="ghost" aria-label={t('personal.unitDetailsLabel',{label:item.label})} onClick={()=>onDetails({key:item.key,rating:item.rating??null,notes:item.notes??'',version:data!.version})}>{t('personal.unitDetails')}</Button>{data!.active&&item.released&&<><Button variant="ghost" disabled={busy} onClick={()=>onMark([item.key],done,data!.version)}>{t(mediaType==='anime'?'tracking.markWatched':'tracking.markRead')}</Button><Button variant="ghost" disabled={busy} onClick={()=>onMark([item.key],'skipped',data!.version)}>{t('tracking.skip')}</Button><Button variant="ghost" disabled={busy||item.state==='unresolved'} onClick={()=>onMark([item.key],'unresolved',data!.version)}>{t('tracking.unmark')}</Button></>}</li>)}</ul>}</InfiniteBatch>
 }

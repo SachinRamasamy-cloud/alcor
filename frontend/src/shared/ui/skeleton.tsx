@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import { t } from '../content'
 
-export type SkeletonKind = 'browse' | 'home' | 'catalogue' | 'details' | 'library' | 'wishlist' | 'collections' | 'collection-detail' | 'history' | 'statistics' | 'profile' | 'settings' | 'setup' | 'dashboard' | 'shelf' | 'tracking' | 'episodes' | 'info' | 'panel'
+export type SkeletonKind = 'browse' | 'home' | 'catalogue' | 'details' | 'library' | 'wishlist' | 'collections' | 'collection-detail' | 'history' | 'statistics' | 'profile' | 'settings' | 'setup' | 'dashboard' | 'shelf' | 'tracking' | 'episodes' | 'info' | 'panel' | 'card-menu'
 const Block = ({ className = '' }: { className?: string }) => <div className={`skeleton-block ${className}`} />
 function Lines({ count = 3 }: { count?: number }) { return <div className="skeleton-lines">{Array.from({ length: count }, (_, i) => <Block key={i} className={i === count - 1 ? 'skeleton-short' : ''} />)}</div> }
 function Cards({ mobileScroll = false,count=12 }: { mobileScroll?: boolean;count?:number }) {
@@ -13,6 +13,7 @@ function Detail() {
 }
 
 export function Loading({ variant = 'panel', page = false,count=12 }: { variant?: SkeletonKind; page?: boolean;count?:number }) {
+  if(variant==='card-menu')return <div role="status" aria-label={t('common.loading')} aria-busy="true" className="skeleton-region skeleton-card-menu"><div aria-hidden="true">{Array.from({length:6},(_,index)=><div className="skeleton-menu-row" key={index}><Block className="skeleton-menu-icon"/><Block className="skeleton-menu-label"/></div>)}</div></div>
   if(variant==='browse')return <div role="status" aria-label={t('common.loading')} aria-busy="true" className="shell page-body skeleton-region skeleton-browse"><div aria-hidden="true"><header className="browse-heading"><div><Block className="skeleton-short"/><Block className="skeleton-title"/><Lines count={1}/></div><Block className="skeleton-input skeleton-short"/></header>{[1,2,3,4,5].map(shelf=><section key={shelf} className="home-section"><Block className="skeleton-heading"/><div className="browse-rail"><Cards count={12}/></div></section>)}</div></div>
   if(variant==='shelf')return <div role="status" aria-label={t('common.loading')} aria-busy="true" className="skeleton-region skeleton-shelf"><div aria-hidden="true"><Cards mobileScroll count={count}/></div></div>
   if(variant==='dashboard')return <div role="status" aria-label={t('common.loading')} aria-busy="true" className={`${page?'shell page-body ':''}skeleton-region skeleton-dashboard`}><div aria-hidden="true"><header className="dashboard-heading"><div><Block className="skeleton-short"/><Block className="skeleton-title"/><Lines count={2}/></div><Block className="skeleton-input skeleton-short"/></header><div className="dashboard-shortcuts">{[1,2,3].map(item=><Block key={item}/>)}</div>{[1,2].map(shelf=><section key={shelf} className="home-section"><Block className="skeleton-heading"/><div className="mobile-media-rail"><Cards/></div></section>)}</div></div>

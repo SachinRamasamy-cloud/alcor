@@ -15,8 +15,10 @@ import {CardActions,CardStatus} from '../features/library/actions'
 import { MediaGrid, Poster } from '../entities/media'
 import type { Media } from '../shared/api/client'
 import { t, formatDate, unitCount, type MessageKey } from '../shared/content'
-import { useCataloguePagination } from '../features/catalogue/pagination'
-import { Button, ErrorState, Loading, Pagination } from '../shared/ui'
+import { Button, ErrorState, InfiniteBatch, InfinitePages, Loading } from '../shared/ui'
+import {mediaIdentity,type InfiniteControls,type PagePosition} from '../shared/ui/infinite-list'
+import {useAuth} from '../shared/auth'
+import {useBackend} from '../shared/api/backend'
 import {discoveryLink,DiscoveryNotice} from '../features/catalogue/visibility'
 import {useDiscoveryShelves} from '../features/catalogue/shelf-refill'
 import {useDiscoveryMode} from '../features/catalogue/policy'
@@ -75,6 +77,7 @@ function HomeShelves({mode}:{mode:DiscoveryMode}) {
 }
 
 export function CataloguePage() {
+  const {userId}=useAuth(),{ready}=useBackend()
   const location = useLocation()
   const navigate=useNavigate()
   const [params, setParams] = useSearchParams()
@@ -85,7 +88,6 @@ export function CataloguePage() {
   requestParams.set('mode',mode)
   const catalogue = useCatalogue(type ? `/${type}` : '/search', requestParams)
   const genres = useGenres()
-  const pagination = useCataloguePagination(catalogue.data?.next_cursor, catalogue.data?.has_more ?? false,mode)
   function change(key: string, value: string) { setParams(previous => { const next = new URLSearchParams(previous); if (value) next.set(key, value); else next.delete(key); if (key !== 'cursor') {next.delete('cursor');next.delete('page')}; return next }) }
   function select(key:string,values:string[]){setParams(previous=>{const next=new URLSearchParams(previous);next.delete(key);if(key==='include_genres')next.delete('genre');values.forEach(value=>next.append(key,value));next.delete('page');next.delete('cursor');return next})}
   const options=(values:string[])=>values.map(value=>({value,label:value}))
@@ -107,8 +109,19 @@ export function CataloguePage() {
     </div>{!searchPage&&<>{mediaTypes}<div className="desktop-filters filters-toolbar">{filters}<DiscoveryControls params={params} mode={mode} onChange={setParams} items={catalogue.data?.data}/></div>{activeFilters}{resetFilters}</>}</div>
     {params.get('q') && <p className="results-label">{t('catalogue.resultsFor', { query: params.get('q')! })}</p>}
     {catalogue.personalUnavailable&&<p role="status" className="coverage-note">{t('discovery.filterUnavailable')}</p>}
-    {catalogue.isPending ? <Loading variant="catalogue" /> : catalogue.error ? <ErrorState error={catalogue.error} retry={() => { void catalogue.refetch() }} /> : catalogue.data.data.length ? <>{catalogue.data.source==='Saved library'&&<p className="coverage-note">{t('catalogue.savedCoverage')}</p>}<MediaGrid items={catalogue.data.data} actions={media => <WishlistAction media={media} />} context={media=><CardStatus media={media}/>} /><Pagination page={pagination.page} totalPages={pagination.personal?null:catalogue.data.total_pages} hasNext={catalogue.data.has_more} availablePages={pagination.availablePages} busy={catalogue.isFetching} onChange={pagination.change}/></> : <div className="state-box"><h2>{t(catalogue.data.has_more?'catalogue.batchEmpty':'catalogue.noResults')}</h2><p>{t(catalogue.data.has_more?'catalogue.batchEmptyBody':'catalogue.noResultsBody')}</p>{catalogue.data.has_more&&<Pagination page={pagination.page} hasNext availablePages={pagination.availablePages} onChange={pagination.change}/>}<Button variant="secondary" onClick={() => setParams(type?{type}:{})}>{t('catalogue.reset')}</Button></div>}
+    <InfinitePages key={JSON.stringify([userId,ready,location.pathname,requestParams.toString()])} initial={{page:Math.max(1,Number(params.get('page'))||1),cursor:params.get('cursor')??''}}>{(position,controls)=><CatalogueBatch path={type?`/${type}`:'/search'} params={requestParams} position={position} controls={controls} reset={()=>setParams(type?{type}:{})}/>}</InfinitePages>
   </div>
+}
+
+function CatalogueBatch({path,params,position,controls,reset}:{path:string;params:URLSearchParams;position:PagePosition;controls:InfiniteControls<PagePosition>;reset:()=>void}){
+  const request=new URLSearchParams(params);if(controls.index>0){request.set('page',String(position.page));request.delete('cursor');if(position.cursor)request.set('cursor',position.cursor)}
+  if(request.get('memory')==='true'&&request.has('cursor'))request.delete('page')
+  const query=useCatalogue(path,request),data=query.data
+  if(query.personalUnavailable)return null
+  const next=data?.has_more&&data.next_cursor&&data.next_cursor!==position.cursor?{page:position.page+1,cursor:data.next_cursor}:null
+  return <>{controls.index===0&&data?.source==='Saved library'&&<p className="coverage-note">{t('catalogue.savedCoverage')}</p>}<InfiniteBatch items={data?.data} pending={query.isPending} fetching={query.isFetching} error={query.error} retry={()=>{void query.refetch()}} next={next} controls={controls} identity={mediaIdentity}
+    empty={<div className="state-box"><h2>{t('catalogue.noResults')}</h2><p>{t('catalogue.noResultsBody')}</p><Button variant="secondary" onClick={reset}>{t('catalogue.reset')}</Button></div>}>
+    {items=><MediaGrid items={items} actions={media=><WishlistAction media={media}/>} context={media=><CardStatus media={media}/>}/>}</InfiniteBatch></>
 }
 
 export function DetailsPage() {

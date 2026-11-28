@@ -14,7 +14,7 @@ import {mediaPath} from '../../shared/api/anilist'
 import {useAuth} from '../../shared/auth'
 import {useBackend} from '../../shared/api/backend'
 import {t} from '../../shared/content'
-import {Button,ErrorState,Modal} from '../../shared/ui'
+import {Button,ErrorState,Loading,Modal} from '../../shared/ui'
 import {captureFlyOrigin,type FlyOrigin} from '../../shared/motion'
 import {libraryStatusLabel} from './labels'
 import {FavoriteButton} from './favorites'
@@ -61,8 +61,8 @@ function ResolvedManagement({media,close,origin,...recommendation}:{media:Media;
   const {userId}=useAuth()
   const saved=useSavedEntry(media)
   const resolved=useQuery({queryKey:['private',userId,'source-identity',media.id],enabled:!saved.isPending&&!saved.error,queryFn:()=>saved.data?Promise.resolve(saved.data.media):resolveMedia(media,userId!),retry:false,staleTime:Infinity})
-  if(resolved.isPending||saved.isPending)return <p role="status" className="p-3 text-sm text-muted">{t('common.loading')}</p>
-  if(resolved.error||saved.error)return <ErrorState error={resolved.error??saved.error} retry={()=>{void resolved.refetch();void saved.refetch()}}/>
+  if(resolved.error||saved.error)return <ErrorState error={saved.error??resolved.error} retry={()=>{if(saved.error)void saved.refetch();else void resolved.refetch()}}/>
+  if(resolved.isPending||saved.isPending)return <Loading variant="card-menu"/>
   return <Management media={resolved.data} entry={saved.data??null} origin={origin} close={close} {...recommendation}/>
 }
 function SignedInActions({media,presentation='card',...recommendation}:{media:Media;presentation?:'card'|'hero'}&RecommendationAction){

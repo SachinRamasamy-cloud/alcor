@@ -9,7 +9,8 @@ import { resolveMediaId } from '../shared/api/identity'
 import { useLibrary, useLibraryWrite, type Entry } from '../features/library'
 import { MediaCard } from '../entities/media'
 import { t } from '../shared/content'
-import { Button, ErrorState, Loading, Modal, Pagination } from '../shared/ui'
+import { Button, ErrorState, InfiniteBatch, InfinitePages, Loading, Modal } from '../shared/ui'
+import {mediaIdentity,nextPosition,type InfiniteControls,type PagePosition} from '../shared/ui/infinite-list'
 import { useBackend } from '../shared/api/backend'
 import { MoreHorizontal } from 'lucide-react'
 import {flyToTarget} from '../shared/motion'
@@ -19,7 +20,7 @@ import {libraryStatusLabel} from '../features/library/labels'
 import type {components} from '../shared/api/schema'
 import {SearchField} from '../features/catalogue/search-field'
 import {SelectMenu} from '../shared/ui/select-menu'
-import {hasLibraryFilters} from '../features/library/query'
+import {hasLibraryFilters,type LibraryReadFilters} from '../features/library/query'
 
 export async function finishSignedIn(userId:string,fallback='/dashboard') {
   const pending=readPending(true)
@@ -104,6 +105,7 @@ export function LibraryPage() {
   return <LibraryContent key={userId??'guest'}/>
 }
 function LibraryContent() {
+  const {ready}=useBackend()
   const wishlist = useLocation().pathname === '/wishlist'
   const { userId, loading, requireSignIn } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -123,8 +125,15 @@ function LibraryContent() {
         <SelectMenu label={t('catalogue.mediaType')} placeholder={t('library.allTypes')} multiple={false} values={[filters.media_type]} options={[{value:'',label:t('library.allTypes')},{value:'anime',label:t('nav.anime')},{value:'manga',label:t('nav.manga')}]} onChange={values=>filter('media_type',values[0]??'')}/>
         <SelectMenu label={t('library.sort')} placeholder={t('library.defaultOrder')} multiple={false} values={[filters.sort]} options={(['id','title','saved','completion_recorded','rating','recorded_units'] as const).map(value=>({value,label:t(value==='id'?'library.defaultOrder':value==='title'?'library.titleOrder':value==='saved'?'library.savedOrder':value==='completion_recorded'?'library.completionOrder':value==='rating'?'library.ratingOrder':'library.unitsOrder')}))} onChange={values=>filter('sort',values[0]??'id')}/>
       </div>
-      {entries.isPending||hasLibraryFilters(filters)&&entries.isFetching ? <Loading variant={wishlist?"wishlist":"library"} /> : entries.error ? <ErrorState error={entries.error} retry={() => { void entries.refetch() }} /> : entries.data.data.length === 0 ? <div className="state-box"><h2>{t(entries.data.total>0?'library.pageEmpty':filtered?'library.noMatches':wishlist?'wishlist.empty':'library.empty')}</h2><p>{t(filtered?'library.noMatchesBody':wishlist?'wishlist.emptyBody':'library.emptyBody')}</p>{filtered||entries.data.total>0?<Button variant="secondary" onClick={()=>setParams(previous=>{if(!entries.data.total)return {};const next=new URLSearchParams(previous);next.delete('page');next.delete('cursor');return next})}>{t(entries.data.total>0?'pagination.first':'catalogue.clear')}</Button>:<Link className="button button-secondary" to="/anime">{t('catalogue.anime')}</Link>}</div> : <><LibraryGrid entries={entries.data.data} onManage={entry=>{setManage(entry);setRemoving(false)}}/><Pagination page={entries.data.page??1} totalPages={entries.data.total_pages??Math.max(1,Math.ceil(entries.data.total/24))} onChange={page=>setParams(previous=>{const next=new URLSearchParams(previous);next.delete('cursor');next.set('page',String(page));return next})}/></>}
+      <InfinitePages key={JSON.stringify([userId,ready,wishlist,params.toString()])} initial={{page:Number(params.get('page'))||1,cursor:params.get('cursor')??''}}>{(position,controls)=><LibraryBatch wishlist={wishlist} status={params.get('status')??''} filters={filters} filtered={filtered} position={position} controls={controls} onManage={entry=>{setManage(entry);setRemoving(false)}} reset={()=>setParams(previous=>{if(!entries.data?.total)return {};const next=new URLSearchParams(previous);next.delete('page');next.delete('cursor');return next})}/>}</InfinitePages>
     </>}
     <Modal open={Boolean(manage)} onOpenChange={open => { if (!open) setManage(null) }} title={removing?t(wishlist?'wishlist.confirmRemove':'library.confirmRemove'):manage?.media.title??t('nav.library')} description={removing?(wishlist?manage?.media.title:t('library.removeHelp')):manage?libraryStatusLabel(manage):undefined}><div className="personal-dialog-actions">{removing?<><Button variant="secondary" onClick={() => setRemoving(false)}>{t('common.cancel')}</Button><Button disabled={write.isPending} onClick={() => { if (manage) write.mutate({ id: manage.media.id, version: manage.version, remove: true, removeLibrary: !wishlist }, { onSuccess: () => setManage(null) }) }}>{t('common.remove')}</Button></>:<>{manage?.status==='planned'&&<Button disabled={write.isPending} onClick={()=>write.mutate({id:manage.media.id,status:'in_progress',version:manage.version},{onSuccess:()=>setManage(null)})}>{t(manage.media.media_type==='anime'?'library.startWatching':'library.startReading')}</Button>}{manage&&['planned','in_progress'].includes(manage.status)&&<CompleteTitle key={manage.media.id} entry={manage} onComplete={()=>setManage(null)}/>}{manage&&<StatusActions entry={manage} close={()=>setManage(null)}/>}<Button variant="secondary" onClick={()=>setRemoving(true)}>{t('common.remove')}</Button></>}</div></Modal>
   </div>
+}
+function LibraryBatch({wishlist,status,filters,filtered,position,controls,onManage,reset}:{wishlist:boolean;status:string;filters:LibraryReadFilters;filtered:boolean;position:PagePosition;controls:InfiniteControls<PagePosition>;onManage:(entry:Entry)=>void;reset:()=>void}){
+  const query=useLibrary(wishlist,position.cursor,status,position.page,filters),data=query.data
+  const next=data?nextPosition({...data,total_pages:data.total_pages??Math.max(1,Math.ceil(data.total/24))},position):null
+  return <InfiniteBatch items={data?.data} pending={query.isPending} fetching={query.isFetching} error={query.error} retry={()=>{void query.refetch()}} next={next} controls={controls} identity={entry=>mediaIdentity(entry.media)} variant={wishlist?'wishlist':'library'}
+    empty={<div className="state-box"><h2>{t(data&&data.total>0?'library.pageEmpty':filtered?'library.noMatches':wishlist?'wishlist.empty':'library.empty')}</h2><p>{t(filtered?'library.noMatchesBody':wishlist?'wishlist.emptyBody':'library.emptyBody')}</p>{filtered||Boolean(data?.total)?<Button variant="secondary" onClick={reset}>{t(data?.total?'pagination.first':'catalogue.clear')}</Button>:<Link className="button button-secondary" to="/anime">{t('catalogue.anime')}</Link>}</div>}>
+    {items=><LibraryGrid entries={items} onManage={onManage}/>}</InfiniteBatch>
 }

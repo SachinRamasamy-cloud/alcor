@@ -2,17 +2,17 @@ import { useId, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { EpisodePage } from '../../shared/api/client'
 import { t } from '../../shared/content'
-import { Button, Pagination } from '../../shared/ui'
+import { Button, InfiniteMore } from '../../shared/ui'
 import { SpoilerText } from '../preferences'
 
 export function EpisodeList({episodes}:{episodes:EpisodePage['data']}) {
-  const [page,setPage]=useState(1),[extras,setExtras]=useState(false),[expanded,setExpanded]=useState(false)
+  const [limit,setLimit]=useState(24),[extras,setExtras]=useState(false),[expanded,setExpanded]=useState(false)
   const listId=useId(),preview=useRef<HTMLDivElement>(null)
   const regular=episodes.filter(ep=>ep.kind!=='extra'),extra=episodes.filter(ep=>ep.kind==='extra')
   const visible=extras?extra:regular
-  const pageEpisodes=visible.slice((page-1)*24,page*24),items=expanded?pageEpisodes:pageEpisodes.slice(0,6)
-  function selectExtras(value:boolean){setExtras(value);setPage(1);setExpanded(false)}
-  function toggle(){if(expanded){setPage(1);preview.current?.closest('section')?.scrollIntoView({block:'start',behavior:'instant'})}setExpanded(value=>!value)}
+  const items=visible.slice(0,expanded?limit:6)
+  function selectExtras(value:boolean){setExtras(value);setLimit(24);setExpanded(false)}
+  function toggle(){if(expanded){setLimit(24);preview.current?.closest('section')?.scrollIntoView({block:'start',behavior:'instant'})}setExpanded(value=>!value)}
   return <><div className="episode-toolbar"><div className="episode-types" role="group" aria-label={t('media.episodeType')}>
     <button aria-pressed={!extras} onClick={()=>selectExtras(false)}>{t('media.episodes')}<span>{regular.length}</span></button>
     {extra.length>0&&<button aria-pressed={extras} onClick={()=>selectExtras(true)}>{t('media.extras')}<span>{extra.length}</span></button>}
@@ -22,5 +22,5 @@ export function EpisodeList({episodes}:{episodes:EpisodePage['data']}) {
       {ep.synopsis&&<SpoilerText><details className="episode-overview"><summary>{t('media.overview')}</summary><p>{ep.synopsis}</p></details></SpoilerText>}
     </div>
   </li>)}</ol></div>{visible.length>3&&<div className={`episode-preview-actions${!expanded&&visible.length<=6?' mobile-only':''}`}><Button variant="secondary" aria-expanded={expanded} aria-controls={listId} onClick={toggle}>{t(expanded?'media.showFewerEpisodes':'media.showMoreEpisodes')}{expanded?<ChevronUp size={17} aria-hidden="true"/>:<ChevronDown size={17} aria-hidden="true"/>}</Button></div>}
-  {expanded&&<Pagination page={page} totalPages={Math.max(1,Math.ceil(visible.length/24))} onChange={setPage}/>}</>
+  {expanded&&limit<visible.length&&<InfiniteMore key={`${extras}:${limit}`} onLoad={()=>setLimit(value=>value+24)}/>}</>
 }
