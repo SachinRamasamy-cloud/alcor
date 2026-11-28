@@ -72,6 +72,7 @@ main:focus { outline: none; box-shadow: none; }
 .site-header .select-field-compact .select-trigger.select-trigger-icon { width: 44px; min-height: 44px; padding: 0; justify-content: center; gap: 0; border: 0; }
 .header-discovery { flex: none; margin-right: 5px; }
 .discovery-nav-control { display: flex; align-items: center; }
+.discovery-brand-icon { display: block; width: 24px; height: 24px; flex: none; object-fit: contain; filter: brightness(0) invert(1); }
 .fly-target { position: relative; display: inline-flex; align-items: center; justify-content: center; }
 .wishlist-count, .fly-delta { position: absolute; top: -10px; right: -12px; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #171717; border: 1px solid #fff; color: #fff; font-size: 9px; font-weight: 600; line-height: 16px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .fly-delta { top: -16px; right: -16px; min-width: 24px; height: 20px; font-size: 10px; }

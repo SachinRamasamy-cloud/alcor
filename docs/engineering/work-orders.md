@@ -355,3 +355,13 @@ Result: implemented; scoped source/CSS cascade review and git diff --check compl
 ## 29 November 2026 — Sparkle discovery-mode trigger
 
 L1 presentation change authorized by owner. Replace only the desktop topbar discovery-mode text/chevron with the existing Lucide Sparkle icon, retaining the same Radix dropdown, selected mode, authentication visibility, URL mode updates and page/cursor resets. Add optional icon presentation to SelectMenu/DiscoveryModeControl; defaults and mobile menu labels stay intact. Keep the Discovery mode accessible label, current selection as a screen-reader description/hover title and a 44px circular target. Source and existing mode tests inspected, installed Sparkle export confirmed, scoped git diff reviewed and git diff --check passed (exit 0). No tests/typecheck/lint/build/browser checks, staging, commit or release by this agent. Rendered/keyboard/owner acceptance pending.
+
+## 29 November 2026 — Filled topbar Sparkle
+
+L1 cosmetic adjustment authorized by owner. Fill the existing Sparkle path with currentColor so it is solid white in the topbar, retaining its outline, size, accessible description and dropdown behavior. Inspected mode-control.tsx and inherited white header color; added fill only. Source diff inspection and git diff --check completed. No tests/build/browser checks, staging, commit or release by this agent; visual acceptance pending.
+
+## 29 November 2026 — Match discovery icon to ALCOR logo
+
+L1 cosmetic change authorized by owner screenshot. Reuse the same /brand/alcor-mark.png as the navbar logo for the discovery dropdown icon, rendered at 24px in white using the existing brand inversion treatment. Remove the generic Sparkle import; preserve the 44px target, accessible mode label/current selection and dropdown behavior. Inspect source/brand asset references, update only icon markup/style and review diff. No tests/build/browser checks per standing direction; visual acceptance pending.
+
+Result: implemented; source references confirm the navbar and dropdown use the identical brand asset. Scoped git diff and git diff --check passed. No tests/typecheck/lint/build/browser checks, staging, commit or release by this agent; rendered visual acceptance pending.
