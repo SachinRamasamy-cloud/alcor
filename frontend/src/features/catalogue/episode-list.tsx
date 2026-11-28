@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { EpisodePage } from '../../shared/api/client'
 import { t } from '../../shared/content'
 import { Button, Pagination } from '../../shared/ui'
@@ -20,6 +21,6 @@ export function EpisodeList({episodes}:{episodes:EpisodePage['data']}) {
     <div className="episode-copy"><div className="episode-kicker"><span>{extras?ep.label:t('media.episodeLabel',{number:ep.label})}</span>{ep.runtime_minutes!=null&&<span>{t('media.minutes',{count:ep.runtime_minutes})}</span>}{ep.air_date&&<time dateTime={ep.air_date}>{ep.air_date}</time>}</div><h3>{ep.title??t('media.episodeLabel',{number:ep.label})}</h3>
       {ep.synopsis&&<SpoilerText><details className="episode-overview"><summary>{t('media.overview')}</summary><p>{ep.synopsis}</p></details></SpoilerText>}
     </div>
-  </li>)}</ol></div>{visible.length>3&&<div className={`episode-preview-actions${!expanded&&visible.length<=6?' mobile-only':''}`}><Button variant="secondary" aria-expanded={expanded} aria-controls={listId} onClick={toggle}>{t(expanded?'media.showFewerEpisodes':'media.showMoreEpisodes')}</Button></div>}
+  </li>)}</ol></div>{visible.length>3&&<div className={`episode-preview-actions${!expanded&&visible.length<=6?' mobile-only':''}`}><Button variant="secondary" aria-expanded={expanded} aria-controls={listId} onClick={toggle}>{t(expanded?'media.showFewerEpisodes':'media.showMoreEpisodes')}{expanded?<ChevronUp size={17} aria-hidden="true"/>:<ChevronDown size={17} aria-hidden="true"/>}</Button></div>}
   {expanded&&<Pagination page={page} totalPages={Math.max(1,Math.ceil(visible.length/24))} onChange={setPage}/>}</>
 }

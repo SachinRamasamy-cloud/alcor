@@ -279,3 +279,11 @@ L1 cosmetic change requested by owner screenshot. Scope: override the global bla
 L1 cosmetic change requested by owner; clarification explicitly selects the large anime/manga banner and a 90%-white bottom stop (10% transparent). Scope: shared details banner CSS. Reduce desktop banner height 280px to 220px and mobile 170px to 140px; reduce Back-button top inset; fade artwork from transparent at top to 90% white at bottom. Preserve navbar, poster, content, metadata, links, tracking and responsive layout. Plan: inspect banner/source selectors, update CSS and inspect edited source. No tests/build per owner; runtime/visual acceptance pending.
 
 Result: implemented; targeted rg/source inspection confirms shared banner heights, 16px top inset and transparent-to-90%-white gradient. No tests/build/browser rendering, staging, commit or release performed; visual acceptance pending.
+
+## 28 November 2026 — Remove white details poster frame
+
+L1 cosmetic change requested by owner screenshot. Remove the 5px white border from the details poster, preserving rounded corners, shadow and responsive sizing. Inspected detail-poster selectors with rg and updated the single applicable CSS rule. No tests/build per owner; runtime/visual acceptance pending. No staging, commit or release performed.
+
+## 28 November 2026 — Rounded episode expansion button
+
+L1 cosmetic change requested by owner screenshot. Give the Show more/fewer episodes button a pill radius matching the navbar; add a decorative down/up chevron reflecting expansion. Preserve existing toggle, pagination, labels and aria-expanded/controls. Inspect episode-list source/styles, update scoped markup/CSS and inspect source. No tests/build per owner; visual acceptance pending.
