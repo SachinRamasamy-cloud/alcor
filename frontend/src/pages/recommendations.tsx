@@ -1,4 +1,5 @@
-import {useEffect,useLayoutEffect,useRef} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {SlidersHorizontal} from 'lucide-react'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {useSearchParams} from 'react-router-dom'
 import {useAuth} from '../shared/auth'
@@ -16,7 +17,7 @@ import {useDiscoveryMode,type DiscoveryMode} from '../features/catalogue/policy'
 import {DiscoveryNotice} from '../features/catalogue/visibility'
 import {tasteParams} from '../features/discovery/taste'
 import {MediaGrid} from '../entities/media'
-import {Button,ErrorState,InfiniteMore,Loading} from '../shared/ui'
+import {Button,ErrorState,InfiniteMore,Loading,Modal} from '../shared/ui'
 import {mediaIdentity} from '../shared/ui/infinite-list'
 import {t} from '../shared/content'
 
@@ -54,6 +55,7 @@ function FeedList({kind,type,mode,filters,seeds,knownFavorites,version,favoriteV
 }
 export function RecommendationsPage(){
   const [params,setParams]=useSearchParams(),{userId,requireSignIn}=useAuth(),{ready}=useBackend(),preferences=usePreferences()
+  const [filtersOpen,setFiltersOpen]=useState(false)
   const queries=useQueryClient()
   const favoriteCursor=params.get('favorites_cursor')??'',favorites=useFavorites(favoriteCursor)
   const mode=useDiscoveryMode(params),type=params.get('type')==='manga'?'manga':'anime',kind=params.get('kind') as FeedKind
@@ -112,5 +114,8 @@ export function RecommendationsPage(){
     else if(kind==='taste'&&preferences.data&&!tasteParams(preferences.data.data,type,mode).personal)body=<p className="coverage-note">{t('recommendations.noTaste')}</p>
     else body=<FeedResults kind={kind} type={type} mode={mode} filters={filters} seeds={seeds} knownFavorites={known} version={version} favoriteVersion={selected.data?.preferences_version??favorites.data?.preferences_version??0} favoriteCursor={favoriteCursor} restart={()=>restart()}/>
   }
-  return <div className="shell page-body"><div className="page-heading"><h1>{title}</h1></div>{controls}{body}{kind==='favorites'&&userId&&favoriteCursor&&!controls&&favorites.error&&<Button variant="secondary" onClick={()=>favoriteWindow('')}>{t('recommendations.firstFavorites')}</Button>}</div>
+  const filterCount=requested.length+new Set([...params.getAll('include_genres'),...params.getAll('genre')]).size
+  return <div className="shell page-body recommendations-page"><div className="page-heading recommendations-heading"><h1>{title}</h1>{controls&&<button type="button" className="icon-button recommendation-filter-toggle" aria-label={t('catalogue.filters')} title={t('catalogue.filters')} aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(true)}><SlidersHorizontal size={20} aria-hidden="true"/>{filterCount>0&&<span className="recommendation-filter-count" aria-hidden="true">{filterCount}</span>}</button>}</div>
+    {controls&&<Modal open={filtersOpen} onOpenChange={setFiltersOpen} title={t('recommendations.filters')} className="discovery-dialog recommendation-filter-dialog">{controls}<div className="recommendation-dialog-actions"><Button onClick={()=>setFiltersOpen(false)}>{t('common.done')}</Button></div></Modal>}
+    {body}{kind==='favorites'&&userId&&favoriteCursor&&!controls&&favorites.error&&<Button variant="secondary" onClick={()=>favoriteWindow('')}>{t('recommendations.firstFavorites')}</Button>}</div>
 }
