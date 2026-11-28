@@ -9,8 +9,17 @@ from app.core.auth import current_user
 from app.core.errors import AppError
 from app.integrations.metadata.schemas import CataloguePage, CatalogueQuery, Media
 from app.modules.catalogue.service import eligible_items, select_page
+from app.modules.discovery.exposures import (
+    ExposureBatch,
+    ExposurePolicy,
+    ExposureResult,
+    exposure_policy,
+    record_exposures,
+)
 from app.modules.discovery.schemas import (
     CandidateFeedback,
+    CandidateStateRequest,
+    CandidateStateResponse,
     FeedbackMutation,
     FeedbackPage,
     FeedbackWrite,
@@ -45,6 +54,25 @@ class CandidateBatch(BaseModel):
 
 class FeedbackBatch(BaseModel):
     candidates: list[CandidateReference] = Field(max_length=100)
+
+
+@router.get("/me/recommendation-exposure-policy", response_model=ExposurePolicy)
+async def read_exposure_policy(request: Request, user: User):
+    return exposure_policy(request.app.state.settings)
+
+
+@router.post("/me/recommendation-exposures", response_model=ExposureResult)
+async def exposure_write(request: Request, user: User, body: ExposureBatch):
+    return await record_exposures(request.app.state.database, user, body, request.app.state.settings)
+
+
+@router.post("/me/candidate-state", response_model=CandidateStateResponse)
+async def candidate_state(request: Request, user: User, body: CandidateStateRequest):
+    from app.modules.discovery.candidates import read_candidate_state
+
+    return await read_candidate_state(
+        request.app.state.database, user, body.candidates, body.mode, body.recommendation
+    )
 
 
 @router.post("/me/recommendation-feedback/read", response_model=list[CandidateFeedback])

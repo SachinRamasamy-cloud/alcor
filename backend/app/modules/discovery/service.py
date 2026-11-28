@@ -1,4 +1,3 @@
-import json
 from uuid import uuid4
 
 from sqlalchemy import text
@@ -6,7 +5,8 @@ from sqlalchemy import text
 from app.core.errors import AppError
 from app.integrations.metadata.schemas import Media
 from app.modules.catalogue.service import eligible_items, select_page
-from app.modules.discovery.feedback import MATCH_CANDIDATES
+from app.modules.discovery.candidates import legacy_candidates, read_candidate_state
+from app.modules.discovery.policy import exclusion_reasons
 from app.modules.discovery.schemas import FilterRead, PersonalPage
 from app.modules.preferences import public as preference_state
 from app.modules.preferences.schemas import Preferences
@@ -17,75 +17,10 @@ class DiscoveryService:
         self.database, self.provider = database, provider
 
     async def exclusions(self, user, body):
-        candidates = [
-            dict(
-                anilist_id=str(c.anilist_id),
-                mal_id=str(c.mal_id) if c.mal_id else None,
-                media_type=c.media_type,
-            )
-            for c in body.candidates
-        ]
-        async with self.database.transaction(user) as session:
-            pref = await session.scalar(
-                text("SELECT payload FROM personal.user_preferences WHERE user_id=:user"),
-                {"user": user},
-            )
-            planned = (
-                Preferences.model_validate(pref).include_planned
-                if pref
-                else Preferences().include_planned
-            )
-            rows = (
-                (
-                    await session.execute(
-                        text("""
-              SELECT i.anilist_id,e.status,e.ever_completed,e.deleted_at
-              FROM jsonb_to_recordset(CAST(:candidates AS jsonb)) AS i(anilist_id text,mal_id text,media_type text)
-              JOIN catalogue.media m ON m.media_type=i.media_type AND (
-                m.external_id='anilist:'||i.anilist_id OR m.external_id=i.mal_id OR m.id IN (
-                  SELECT s.media_id FROM catalogue.source_ids s WHERE s.media_type=i.media_type AND
-                  ((s.namespace='anilist' AND s.external_id=i.anilist_id) OR (s.namespace='mal' AND s.external_id=i.mal_id))))
-              JOIN personal.library_entries e ON e.media_id=m.id AND e.user_id=:user
-            """),
-                        {"candidates": json.dumps(candidates), "user": user},
-                    )
-                )
-                .mappings()
-                .all()
-            )
-            excluded = {
-                int(r["anilist_id"])
-                for r in rows
-                if body.mode != "all"
-                and (
-                    r["ever_completed"]
-                    or (
-                        body.mode == "new_to_me"
-                        and (
-                            r["status"]
-                            in {"in_progress", "completed", "on_hold", "dropped", "not_interested"}
-                            or (
-                                not planned and r["status"] == "planned" and r["deleted_at"] is None
-                            )
-                        )
-                    )
-                )
-            }
-            if body.recommendation:
-                dismissed = (
-                    (
-                        await session.execute(
-                            text(f"""SELECT i.anilist_id {MATCH_CANDIDATES}
-                    JOIN personal.recommendation_feedback f ON f.media_id=m.id AND f.user_id=:user AND f.dismissed
-                """),
-                            {"user": user, "candidates": json.dumps(candidates)},
-                        )
-                    )
-                    .scalars()
-                    .all()
-                )
-                excluded.update(int(value) for value in dismissed)
-            return sorted(excluded)
+        state = await read_candidate_state(
+            self.database, user, legacy_candidates(body.candidates), body.mode, body.recommendation
+        )
+        return [int(item.external_id) for item in state.items if not item.include]
 
     async def discover(self, user, query):
         items = [] if query.memory else await self.provider.catalogue()
@@ -127,18 +62,13 @@ class DiscoveryService:
                 if query.include_planned is not None
                 else preferences.include_planned
             )
-            excluded = set()
-            if query.mode == "hide_watched":
-                excluded = {r["media_id"] for r in rows if r["ever_completed"]}
-            elif query.mode == "new_to_me":
-                excluded = {
-                    r["media_id"]
-                    for r in rows
-                    if r["ever_completed"]
-                    or r["status"]
-                    in {"in_progress", "completed", "on_hold", "dropped", "not_interested"}
-                    or (not planned and r["status"] == "planned" and r["deleted_at"] is None)
-                }
+            excluded = {
+                r["media_id"] for r in rows
+                if exclusion_reasons(mode=query.mode, status=r["status"],
+                                     ever_completed=r["ever_completed"],
+                                     removed=r["deleted_at"] is not None,
+                                     include_planned=planned)
+            }
             search_context = query.q if query.memory else ""
             if query.memory and query.q:
                 # Search private notes only inside this private, no-store response.

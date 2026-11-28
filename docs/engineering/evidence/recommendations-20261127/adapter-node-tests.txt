@@ -1,0 +1,168 @@
+Adapter transpiler: TypeScript 5.8.3; not a full application typecheck
+TAP version 13
+# Adapter transpiler: TypeScript 5.8.3; not a full application typecheck
+# Subtest: candidate transport batches 205 references into 100/100/5 without writes
+ok 1 - candidate transport batches 205 references into 100/100/5 without writes
+  ---
+  duration_ms: 22.361042
+  type: 'test'
+  ...
+# Subtest: conflicting preference snapshots across chunks abort the composite read
+ok 2 - conflicting preference snapshots across chunks abort the composite read
+  ---
+  duration_ms: 2.036806
+  type: 'test'
+  ...
+# Subtest: unknown, completed and dismissed API states are validated without false history
+ok 3 - unknown, completed and dismissed API states are validated without false history
+  ---
+  duration_ms: 0.544048
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items = []}
+ok 4 - malformed personal state fails closed: x => {x.items = []}
+  ---
+  duration_ms: 0.703756
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.preferences_version = -1}
+ok 5 - malformed personal state fails closed: x => {x.preferences_version = -1}
+  ---
+  duration_ms: 0.185886
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].source_key = 'anilist:manga:1'}
+ok 6 - malformed personal state fails closed: x => {x.items[0].source_key = 'anilist:manga:1'}
+  ---
+  duration_ms: 0.164575
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].include = 'yes'}
+ok 7 - malformed personal state fails closed: x => {x.items[0].include = 'yes'}
+  ---
+  duration_ms: 0.304773
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].reasons = ['fake']}
+ok 8 - malformed personal state fails closed: x => {x.items[0].reasons = ['fake']}
+  ---
+  duration_ms: 0.279185
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].ever_completed = false}
+ok 9 - malformed personal state fails closed: x => {x.items[0].ever_completed = false}
+  ---
+  duration_ms: 0.347506
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].library_version = 1}
+ok 10 - malformed personal state fails closed: x => {x.items[0].library_version = 1}
+  ---
+  duration_ms: 0.390981
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].removed = true}
+ok 11 - malformed personal state fails closed: x => {x.items[0].removed = true}
+  ---
+  duration_ms: 0.258524
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].canonical_id = 'not-a-uuid'}
+ok 12 - malformed personal state fails closed: x => {x.items[0].canonical_id = 'not-a-uuid'}
+  ---
+  duration_ms: 0.292734
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].feedback_context = 'bad'}
+ok 13 - malformed personal state fails closed: x => {x.items[0].feedback_context = 'bad'}
+  ---
+  duration_ms: 0.192917
+  type: 'test'
+  ...
+# Subtest: malformed personal state fails closed: x => {x.items[0].external_id = null}
+ok 14 - malformed personal state fails closed: x => {x.items[0].external_id = null}
+  ---
+  duration_ms: 0.326085
+  type: 'test'
+  ...
+# Subtest: typed candidate references do not collapse anime and manga
+ok 15 - typed candidate references do not collapse anime and manga
+  ---
+  duration_ms: 0.601534
+  type: 'test'
+  ...
+# Subtest: empty state and empty source window issue no personal request
+ok 16 - empty state and empty source window issue no personal request
+  ---
+  duration_ms: 1.578085
+  type: 'test'
+  ...
+# Subtest: read failure never relaxes exclusions or uses legacy fallback
+ok 17 - read failure never relaxes exclusions or uses legacy fallback
+  ---
+  duration_ms: 1.337837
+  type: 'test'
+  ...
+# Subtest: actual asynchronous feed preserves unread offset and rechecks current history
+ok 18 - actual asynchronous feed preserves unread offset and rechecks current history
+  ---
+  duration_ms: 3.193935
+  type: 'test'
+  ...
+# Subtest: all-filtered provider windows stop at the three-window budget with continuation
+ok 19 - all-filtered provider windows stop at the three-window budget with continuation
+  ---
+  duration_ms: 0.572421
+  type: 'test'
+  ...
+# Subtest: malformed source window produces a controlled source error before state lookup
+ok 20 - malformed source window produces a controlled source error before state lookup
+  ---
+  duration_ms: 0.742513
+  type: 'test'
+  ...
+# Subtest: explicit rollout rollback sends same-number anime/manga to separate legacy batches
+ok 21 - explicit rollout rollback sends same-number anime/manga to separate legacy batches
+  ---
+  duration_ms: 1.875386
+  type: 'test'
+  ...
+# Subtest: existing personal-page adapter consumes typed exclusions correctly
+ok 22 - existing personal-page adapter consumes typed exclusions correctly
+  ---
+  duration_ms: 0.809222
+  type: 'test'
+  ...
+# Subtest: account changes during request reject late successful state
+ok 23 - account changes during request reject late successful state
+  ---
+  duration_ms: 1.293252
+  type: 'test'
+  ...
+# Subtest: account changes during response JSON parsing reject late errors too
+ok 24 - account changes during response JSON parsing reject late errors too
+  ---
+  duration_ms: 0.787079
+  type: 'test'
+  ...
+# Subtest: exposure queue sends only actual queued observations once per title/context/day
+ok 25 - exposure queue sends only actual queued observations once per title/context/day
+  ---
+  duration_ms: 3.127747
+  type: 'test'
+  ...
+# Subtest: exposure queue batches at 100 and drops pending work on account switch
+ok 26 - exposure queue batches at 100 and drops pending work on account switch
+  ---
+  duration_ms: 22.366159
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 623.031012

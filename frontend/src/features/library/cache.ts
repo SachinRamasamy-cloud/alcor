@@ -2,6 +2,7 @@ import type {QueryClient} from '@tanstack/react-query'
 import type {components} from '../../shared/api/schema'
 import type {CataloguePage} from '../../shared/api/client'
 import {sameTitle} from '../../shared/api/identity'
+import {sourceKey} from '../../core/recommendations/identity'
 import type {ShelfPools} from '../catalogue/shelf-refill'
 import type {FeedPage} from '../recommendations/feed'
 import {hasLibraryFilters,type LibraryReadFilters} from './query'
@@ -27,14 +28,15 @@ export function publishLibraryEntry(queries:QueryClient,owner:string,serverEntry
   const previous=previousStatus??listQueries.flatMap(query=>(query.state.data as LibraryPage|undefined)?.data??[]).find(item=>sameTitle(item.media,entry.media))
   if(previous&&previous.version>entry.version)return false
   const known=previousStatus!==undefined||Boolean(previous)
-  const relevant=new Set(['media-status','discovery-exclusions','anilist-catalogue','shelf-refill','recommendations','library','wishlist'])
+  const relevant=new Set(['candidate-state','media-status','discovery-exclusions','anilist-catalogue','shelf-refill','recommendations','library','wishlist'])
   void queries.cancelQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&relevant.has(String(query.queryKey[2]))})
   queries.setQueriesData<Entry|null>({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&query.queryKey[2]==='media-status'&&query.queryKey[3]===entry.media.media_type&&aliases.includes(String(query.queryKey[4]))},entry.deleted_at?null:entry)
   queries.setQueriesData<Entry[]>({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&query.queryKey[2]==='media-status'&&aliases.includes(String(query.queryKey[3]))},previous=>previous?entry.deleted_at?previous.filter(item=>!sameTitle(item.media,entry.media)):[...previous.filter(item=>!sameTitle(item.media,entry.media)),entry]:previous)
   const includePlanned=queries.getQueryData<PreferencesRead>([...scope,'preferences'])?.data.include_planned??true
   const anilist=Number(entry.media.source_ids?.anilist??/^anilist-(\d+)$/.exec(aliases.find(id=>/^anilist-\d+$/.test(id))??'')?.[1])
   if(anilist)for(const query of queries.getQueryCache().findAll({queryKey:[...scope,'discovery-exclusions']})){
-    queries.setQueryData<number[]>(query.queryKey,previous=>previous?excludesEntry(entry,String(query.queryKey[3]),includePlanned)?[...new Set([...previous,anilist])]:previous.filter(id=>id!==anilist):previous)
+    const key=sourceKey('anilist',entry.media.media_type,String(anilist))
+    queries.setQueryData<string[]>(query.queryKey,previous=>previous?excludesEntry(entry,String(query.queryKey[3]),includePlanned)?[...new Set([...previous,key])]:previous.filter(id=>id!==key):previous)
   }
   for(const query of queries.getQueryCache().findAll({queryKey:[...scope,'anilist-catalogue']})){
     const mode=new URLSearchParams(String(query.queryKey[4])).get('mode')??'all'
@@ -66,5 +68,8 @@ export function publishLibraryEntry(queries:QueryClient,owner:string,serverEntry
     })
   }
   queries.removeQueries({queryKey:[...scope,'page-cursors']})
+  queries.removeQueries({queryKey:[...scope,'recommendation-cursors']})
+  void queries.invalidateQueries({queryKey:[...scope,'candidate-state']})
+  void queries.invalidateQueries({queryKey:[...scope,'recommendations']})
   return true
 }

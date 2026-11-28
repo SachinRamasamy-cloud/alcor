@@ -1,3 +1,8 @@
+import {useLayoutEffect,useRef} from 'react'
+import {ALGORITHM_VERSION} from '../../core/recommendations/contracts'
+import {contextFingerprint,normalizeFilters} from '../../core/recommendations/context'
+import {candidateReferences,readCandidateState} from './candidate-state'
+import {storeContinuation,type Continuation} from './cursor-cache'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {useAuth} from '../../shared/auth'
 import {useBackend} from '../../shared/api/backend'
@@ -5,22 +10,25 @@ import {ApiError,type Media} from '../../shared/api/client'
 import {aniCatalogue,aniRecommendations,mergeRecommendationWindows,type RecommendationWindow} from '../../shared/api/anilist'
 import {sourceFilterParams} from '../catalogue/custom-filters'
 import type {DiscoveryMode} from '../catalogue/policy'
-import {loadFeed,type FeedCursor,type FeedKind,type FeedPage} from './feed'
+import {loadFeed,type FeedKind,type FeedPage} from './feed'
 
-type Continuation={context:string;cursor:FeedCursor}
 export type RecommendationPage=FeedPage&{nextCursor:string|null}
 export function useRecommendationFeed({kind,type,mode,filters,seeds=[],knownFavorites=[],preferenceVersion=0,favoriteVersion=0,favoriteCursor='',enabled=true,token=''}:{
   kind:FeedKind;type:'anime'|'manga';mode:DiscoveryMode;filters:URLSearchParams;seeds?:Media[];knownFavorites?:Media[];
   preferenceVersion?:number;favoriteVersion?:number;favoriteCursor?:string;enabled?:boolean;token?:string;
 }){
   const {userId}=useAuth(),{ready}=useBackend(),queries=useQueryClient()
-  const normalized=new URLSearchParams(filters);normalized.sort()
-  const context={kind,type,mode,filters:normalized.toString(),seeds:seeds.map(seed=>seed.id),preferenceVersion,favoriteVersion,favoriteCursor}
-  const fingerprint=JSON.stringify(context),scope=userId?['private',userId]:['public','guest']
+  const account=useRef(userId)
+  useLayoutEffect(()=>{account.current=userId;return()=>{account.current=null}},[userId])
+  const normalized=new URLSearchParams(normalizeFilters(filters))
+  const context={algorithm:ALGORITHM_VERSION,kind,type,mode,filters:normalized.toString(),seeds:seeds.map(seed=>seed.id),preferenceVersion,favoriteVersion,favoriteCursor}
+  const fingerprint=contextFingerprint({owner:userId,...context,filters:normalized}),scope=userId?['private',userId]:['public','guest']
   const available=userId?ready:kind==='similar'
   const query=useQuery({queryKey:[...scope,'recommendations',kind,context,token],enabled:enabled&&available,
     queryFn:async({signal}):Promise<RecommendationPage>=>{
       if(!available)throw new ApiError(503,'BACKEND_WAKING')
+      const assertOwner=()=>{signal.throwIfAborted();if(account.current!==userId)throw new ApiError(401,'UNAUTHORIZED')}
+      assertOwner()
       const continuation=token?queries.getQueryData<Continuation>([...scope,'recommendation-cursors',token]):undefined
       if(token&&(!continuation||continuation.context!==fingerprint))throw new ApiError(422,'INVALID_CURSOR')
       const source=async(page:number,activeSeeds?:number[])=>{
@@ -42,11 +50,28 @@ export function useRecommendationFeed({kind,type,mode,filters,seeds=[],knownFavo
         }
         return mergeRecommendationWindows(ids.map(id=>queries.getQueryData<RecommendationWindow>(key(id))!))
       }
-      const result=await loadFeed({source,filters:normalized,mode,owner:userId,signal,cursor:continuation?.cursor,knownFavorites:[...knownFavorites,...seeds],recommendation:true})
-      signal.throwIfAborted()
+      const result=await loadFeed({source,filters:normalized,mode,owner:userId,signal,cursor:continuation?.cursor,knownFavorites:[...knownFavorites,...seeds],recommendation:true,
+        readState:async(items,selectedMode,owner,_readSignal,recommendation)=>{
+          assertOwner()
+          const refs=candidateReferences(items)
+          const state=await queries.fetchQuery({queryKey:['private',owner,'candidate-state',selectedMode,kind,preferenceVersion,refs],staleTime:30000,retry:false,
+            queryFn:({signal:stateSignal})=>readCandidateState(items,selectedMode,owner,stateSignal,recommendation,kind)})
+          assertOwner()
+          if(state.preferences_version!==preferenceVersion)throw new ApiError(409,'RECOMMENDATION_CONTEXT_CHANGED')
+          for(const item of state.items){
+            const media=items.find(media=>media.media_type===item.media_type&&media.source_ids?.anilist===item.external_id)
+            if(media){
+              const feedbackKey=['private',owner,'recommendation-feedback',media.id]
+              const previous=queries.getQueryData<{version:number}>(feedbackKey)
+              if(!previous||previous.version<=item.feedback_version)queries.setQueryData(feedbackKey,{media_id:item.canonical_id,dismissed:item.dismissed,version:item.feedback_version,updated_at:item.feedback_updated_at,context:item.feedback_context})
+            }
+          }
+          return state
+        }})
+      assertOwner()
       const nextCursor=result.next?crypto.randomUUID():null
-      if(nextCursor)queries.setQueryData<Continuation>([...scope,'recommendation-cursors',nextCursor],{context:fingerprint,cursor:result.next!})
+      if(nextCursor)storeContinuation(queries,scope,nextCursor,{context:fingerprint,cursor:result.next!})
       return {...result,nextCursor}
     },staleTime:30000,retry:false})
-  return {...query,personalUnavailable:enabled&&!available}
+  return {...query,personalUnavailable:enabled&&!available,exposureContext:fingerprint}
 }

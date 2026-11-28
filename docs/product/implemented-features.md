@@ -49,3 +49,8 @@ Remaining-plan REM-03: independent favourites/Similar source-edge feeds and expl
 Remaining-plan REM-04a: recommendation-only dismissal/restore now has owned versioned APIs, real activity provenance, existing-dialog controls and a dismissed-titles page. Personal feeds apply dismissal before pagination in all modes; ordinary catalogue and consumption history remain accessible/unchanged. Local DB/UI/browser evidence is recorded; exposure collection, human acceptance and live runtime reload remain pending.
 
 Remaining-plan REM-05a: owned saved-title/original/alias search and deterministic saved/title/recorded-completion/rating/recorded-unit sorting use existing grid and toolbar primitives, with count/page filters applied in PostgreSQL. Missing historical/session metrics remain unknown. Query-context confirmation rejects old runtimes that ignored new filters; custom caches invalidate rather than guess placement/counts. Focused local DB/UI/browser checks passed; bulk/list/selection and Foundation release remain outstanding.
+
+
+## 27 November 2026 — REC-01 recommendation update
+
+Recommendation/data/cache code addition (REC-01): typed batch state, shared sparse-history policy, pure TS core and bounded cache integration; conditional client-exposure storage disabled by default. Focused tests passed; full stack validation pending. No persistent recommendation snapshots, learned scoring or production authorization claimed.

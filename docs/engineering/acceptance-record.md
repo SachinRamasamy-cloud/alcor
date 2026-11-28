@@ -454,3 +454,8 @@ Current toolbar/SearchField/SelectMenu controls preserve filters across changes 
 Independent new local DB cases first failed on missing q/sort interface, then focused query/library/pagination run passed 8 tests. Scoped Ruff passed (one import fix); existing library/numbered-page assertions retained. Frontend query/cache/account run passed 22 tests/3 files, including context mismatch and URL/filter preservation. Type check and scoped library/account/client ESLint passed. Browser saved search/sort/no-matches cases passed initially at 375/1440px with no private writes/provider calls, overflow or Axe violations. Visual review found mobile toolbar overlap despite passing those checks (E165); corrected responsive wrapper and added a non-overlap assertion. Final affected 375px case passed with that stronger assertion and screenshot inspected. Existing stylesheet and card geometry unchanged. No full suite or asset build repeated.
 
 New API is running locally after owner-reported 502 recovery (E164); direct/proxied readiness returned 200 and existing browser reads succeeded. These read checks are not a live owner search/write, cross-device acceptance or release claim. REM-05 selection/bulk/list and broader Foundation remain open. Human review and release pending.
+
+
+## 27 November 2026 — REC-01 recommendation update
+
+REC-01 evidence: 75 backend tests passed (3 PostgreSQL tests skipped), 41 core tests passed, 26 adapter tests passed. OpenAPI old routes/schemas unchanged. Four real TanStack tests added but not executed; no full frontend build, real PG/RLS or release acceptance. See the dated delivery report; historical acceptance records do not prove this change.

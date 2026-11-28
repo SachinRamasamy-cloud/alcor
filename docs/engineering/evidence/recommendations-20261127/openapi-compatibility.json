@@ -1,0 +1,10 @@
+{
+  "added_paths": [
+    "/api/v1/me/candidate-state",
+    "/api/v1/me/recommendation-exposure-policy",
+    "/api/v1/me/recommendation-exposures"
+  ],
+  "removed_paths": [],
+  "changed_existing_paths": [],
+  "changed_existing_schemas": []
+}

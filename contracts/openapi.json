@@ -228,6 +228,257 @@
         "title": "CandidateReference",
         "type": "object"
       },
+      "CandidateState": {
+        "properties": {
+          "canonical_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Id"
+          },
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "boolean"
+          },
+          "ever_completed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ever Completed"
+          },
+          "external_id": {
+            "title": "External Id",
+            "type": "string"
+          },
+          "feedback_context": {
+            "anyOf": [
+              {
+                "enum": [
+                  "favorites",
+                  "taste",
+                  "similar",
+                  "management"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Context"
+          },
+          "feedback_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback Updated At"
+          },
+          "feedback_version": {
+            "title": "Feedback Version",
+            "type": "integer"
+          },
+          "include": {
+            "title": "Include",
+            "type": "boolean"
+          },
+          "library_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "planned",
+                  "in_progress",
+                  "completed",
+                  "on_hold",
+                  "dropped",
+                  "not_interested"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Library Status"
+          },
+          "library_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Library Version"
+          },
+          "media_type": {
+            "enum": [
+              "anime",
+              "manga"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          },
+          "namespace": {
+            "const": "anilist",
+            "default": "anilist",
+            "title": "Namespace",
+            "type": "string"
+          },
+          "personal_history": {
+            "enum": [
+              "recorded",
+              "unrecorded"
+            ],
+            "title": "Personal History",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "enum": [
+                "EVER_COMPLETED",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "ON_HOLD",
+                "DROPPED",
+                "NOT_INTERESTED",
+                "PLANNED_EXCLUDED",
+                "RECOMMENDATION_DISMISSED"
+              ],
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "boolean"
+          },
+          "resolution": {
+            "enum": [
+              "known",
+              "unrecorded"
+            ],
+            "title": "Resolution",
+            "type": "string"
+          },
+          "source_key": {
+            "title": "Source Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_key",
+          "media_type",
+          "external_id",
+          "resolution",
+          "canonical_id",
+          "personal_history",
+          "library_status",
+          "ever_completed",
+          "library_version",
+          "removed",
+          "dismissed",
+          "feedback_version",
+          "include",
+          "reasons"
+        ],
+        "title": "CandidateState",
+        "type": "object"
+      },
+      "CandidateStateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCandidate"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Candidates",
+            "type": "array"
+          },
+          "mode": {
+            "default": "new_to_me",
+            "enum": [
+              "all",
+              "hide_watched",
+              "new_to_me"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "recommendation": {
+            "default": false,
+            "title": "Recommendation",
+            "type": "boolean"
+          },
+          "recommendation_context": {
+            "anyOf": [
+              {
+                "enum": [
+                  "favorites",
+                  "taste",
+                  "similar"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation Context"
+          }
+        },
+        "required": [
+          "candidates"
+        ],
+        "title": "CandidateStateRequest",
+        "type": "object"
+      },
+      "CandidateStateResponse": {
+        "properties": {
+          "include_planned": {
+            "title": "Include Planned",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateState"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "preferences_version": {
+            "title": "Preferences Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "preferences_version",
+          "include_planned"
+        ],
+        "title": "CandidateStateResponse",
+        "type": "object"
+      },
       "CataloguePage": {
         "properties": {
           "data": {
@@ -648,6 +899,157 @@
           }
         },
         "title": "EpisodePage",
+        "type": "object"
+      },
+      "ExposureBatch": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ExposureEvent"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "title": "ExposureBatch",
+        "type": "object"
+      },
+      "ExposureEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "context_hash": {
+            "maxLength": 64,
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Context Hash",
+            "type": "string"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "external_id": {
+            "maxLength": 10,
+            "pattern": "^[1-9][0-9]{0,9}$",
+            "title": "External Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "favorites",
+              "taste",
+              "similar"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mal_id": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "pattern": "^[1-9][0-9]{0,9}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mal Id"
+          },
+          "media_type": {
+            "enum": [
+              "anime",
+              "manga"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          },
+          "namespace": {
+            "const": "anilist",
+            "default": "anilist",
+            "title": "Namespace",
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_type",
+          "external_id",
+          "event_id",
+          "kind",
+          "context_hash",
+          "observed_at"
+        ],
+        "title": "ExposureEvent",
+        "type": "object"
+      },
+      "ExposurePolicy": {
+        "properties": {
+          "day_policy": {
+            "anyOf": [
+              {
+                "const": "utc",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Policy"
+          },
+          "dwell_ms": {
+            "default": 1000,
+            "title": "Dwell Ms",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "retention_days": {
+            "default": 90,
+            "title": "Retention Days",
+            "type": "integer"
+          },
+          "visible_ratio": {
+            "default": 0.5,
+            "title": "Visible Ratio",
+            "type": "number"
+          }
+        },
+        "required": [
+          "enabled",
+          "day_policy"
+        ],
+        "title": "ExposurePolicy",
+        "type": "object"
+      },
+      "ExposureResult": {
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted",
+          "unchanged"
+        ],
+        "title": "ExposureResult",
         "type": "object"
       },
       "FavoriteMutation": {
@@ -2927,6 +3329,50 @@
         "title": "Source",
         "type": "object"
       },
+      "SourceCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "external_id": {
+            "maxLength": 10,
+            "pattern": "^[1-9][0-9]{0,9}$",
+            "title": "External Id",
+            "type": "string"
+          },
+          "mal_id": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "pattern": "^[1-9][0-9]{0,9}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mal Id"
+          },
+          "media_type": {
+            "enum": [
+              "anime",
+              "manga"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          },
+          "namespace": {
+            "const": "anilist",
+            "default": "anilist",
+            "title": "Namespace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_type",
+          "external_id"
+        ],
+        "title": "SourceCandidate",
+        "type": "object"
+      },
       "SourceReference": {
         "properties": {
           "anilist_id": {
@@ -4849,6 +5295,47 @@
         "summary": "Undo",
         "tags": [
           "reporting"
+        ]
+      }
+    },
+    "/api/v1/me/candidate-state": {
+      "post": {
+        "operationId": "candidate_state_api_v1_me_candidate_state_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateStateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Candidate State",
+        "tags": [
+          "discovery"
         ]
       }
     },
@@ -6907,6 +7394,68 @@
         "summary": "Complete Reading-Sessions",
         "tags": [
           "tracking"
+        ]
+      }
+    },
+    "/api/v1/me/recommendation-exposure-policy": {
+      "get": {
+        "operationId": "read_exposure_policy_api_v1_me_recommendation_exposure_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposurePolicy"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Exposure Policy",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/me/recommendation-exposures": {
+      "post": {
+        "operationId": "exposure_write_api_v1_me_recommendation_exposures_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExposureBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExposureResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exposure Write",
+        "tags": [
+          "discovery"
         ]
       }
     },

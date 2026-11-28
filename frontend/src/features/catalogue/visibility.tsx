@@ -1,5 +1,6 @@
 import {useQuery} from '@tanstack/react-query'
 import type {Media} from '../../shared/api/client'
+import {providerKey} from '../../core/recommendations/identity'
 import {sameTitle} from '../../shared/api/identity'
 import {useAuth} from '../../shared/auth'
 import {useBackend} from '../../shared/api/backend'
@@ -13,8 +14,8 @@ export function discoveryLink(to:string,mode:DiscoveryMode){
   params.set('mode',mode)
   return `${path}?${params}`
 }
-export function visibleTitles(items:Media[],excluded:number[]):Media[]{
-  return items.filter((item,index)=>!excluded.includes(Number(item.source_ids?.anilist))&&!items.slice(0,index).some(previous=>sameTitle(previous,item)))
+export function visibleTitles(items:Media[],excluded:string[]):Media[]{
+  return items.filter((item,index)=>!excluded.includes(providerKey(item))&&!items.slice(0,index).some(previous=>sameTitle(previous,item)))
 }
 // Public candidates stay public. Only the read-only eligibility overlay is private.
 export function useDiscoveryVisibility(items:Media[],mode:DiscoveryMode){

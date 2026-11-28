@@ -83,3 +83,13 @@ Implementation references: [Supabase PKCE](https://supabase.com/docs/guides/auth
 `/dashboard` is the default account landing page. It combines continue queues, favorites, wishlist and explicit-filter suggestions. Strict genre exclusions override likes; publication/episode limits apply only with known metadata, and saved history filtering uses the existing account exclusion endpoint. No preference evidence means a general discovery label. The weighted scoring proposal, learned narratives and APEA remain deferred; story traits and soft dislikes are stored as explicit answers without invented ranking weights.
 
 The setup/dashboard HTML files under `frontend/tests/e2e/` are component-preview fixtures for browser QA. They are not production routes, account sessions or authentication bypasses. Live account workflow acceptance still needs actual Supabase configuration.
+
+
+## Recommendation update, 27 November 2026
+
+The delivered archive adds optional head `009_recommendation_exposures`; it has NOT been
+applied to any database in this execution. Core/candidate reads remain compatible with 008.
+See `../../UPDATE_README.md` and `recommendation-delivery-20261127.md` for current configuration,
+locked-toolchain checks, explicit local integration-test URL and remaining release gates.
+Offline-focused checks: `npm run test:core` and `npm run test:adapters` from frontend.
+These do not replace pinned application typechecks, browser checks or real PostgreSQL tests.

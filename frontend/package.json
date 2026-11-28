@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "contracts": "openapi-typescript ../contracts/openapi.json -o src/shared/api/schema.d.ts"
+    "contracts": "openapi-typescript ../contracts/openapi.json -o src/shared/api/schema.d.ts",
+    "test:core": "node ../scripts/test_recommendation_core.mjs",
+    "test:adapters": "node ../scripts/test_recommendation_adapters.cjs"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.0",

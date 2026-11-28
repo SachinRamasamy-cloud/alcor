@@ -1,0 +1,257 @@
+Compiler: tsc
+TAP version 13
+# Subtest: independent five-title oracle consumes authoritative eligibility
+ok 1 - independent five-title oracle consumes authoritative eligibility
+  ---
+  duration_ms: 2.677509
+  type: 'test'
+  ...
+# Subtest: known canonical aliases deduplicate even when provider keys differ
+ok 2 - known canonical aliases deduplicate even when provider keys differ
+  ---
+  duration_ms: 0.335478
+  type: 'test'
+  ...
+# Subtest: missing state fails closed rather than claiming unrecorded
+ok 3 - missing state fails closed rather than claiming unrecorded
+  ---
+  duration_ms: 0.418952
+  type: 'test'
+  ...
+# Subtest: duplicate private state fails closed
+ok 4 - duplicate private state fails closed
+  ---
+  duration_ms: 0.147499
+  type: 'test'
+  ...
+# Subtest: media namespaces never merge anime and manga numeric identities
+ok 5 - media namespaces never merge anime and manga numeric identities
+  ---
+  duration_ms: 0.219126
+  type: 'test'
+  ...
+# Subtest: safe MAL aliases match without title-string inference
+ok 6 - safe MAL aliases match without title-string inference
+  ---
+  duration_ms: 0.82108
+  type: 'test'
+  ...
+# Subtest: invalid source identity 0
+ok 7 - invalid source identity 0
+  ---
+  duration_ms: 0.184775
+  type: 'test'
+  ...
+# Subtest: invalid source identity -1
+ok 8 - invalid source identity -1
+  ---
+  duration_ms: 0.102653
+  type: 'test'
+  ...
+# Subtest: invalid source identity 01
+ok 9 - invalid source identity 01
+  ---
+  duration_ms: 0.247067
+  type: 'test'
+  ...
+# Subtest: invalid source identity 1.5
+ok 10 - invalid source identity 1.5
+  ---
+  duration_ms: 0.266827
+  type: 'test'
+  ...
+# Subtest: invalid source identity 2147483648
+ok 11 - invalid source identity 2147483648
+  ---
+  duration_ms: 0.165295
+  type: 'test'
+  ...
+# Subtest: round robin preserves provider order and all originating evidence
+ok 12 - round robin preserves provider order and all originating evidence
+  ---
+  duration_ms: 0.658898
+  type: 'test'
+  ...
+# Subtest: bridge aliases coalesce into the earliest group
+ok 13 - bridge aliases coalesce into the earliest group
+  ---
+  duration_ms: 0.267017
+  type: 'test'
+  ...
+# Subtest: conflicting canonical IDs cannot merge via a shared alias
+ok 14 - conflicting canonical IDs cannot merge via a shared alias
+  ---
+  duration_ms: 0.200207
+  type: 'test'
+  ...
+# Subtest: seeds cannot recommend themselves
+ok 15 - seeds cannot recommend themselves
+  ---
+  duration_ms: 0.177524
+  type: 'test'
+  ...
+# Subtest: strict exclusions beat positive genre selection
+ok 16 - strict exclusions beat positive genre selection
+  ---
+  duration_ms: 0.105267
+  type: 'test'
+  ...
+# Subtest: unknown numeric metadata is not zero
+ok 17 - unknown numeric metadata is not zero
+  ---
+  duration_ms: 0.196742
+  type: 'test'
+  ...
+# Subtest: bad numeric bound units_max:
+ok 18 - bad numeric bound units_max:
+  ---
+  duration_ms: 0.153619
+  type: 'test'
+  ...
+# Subtest: bad numeric bound units_max:oops
+ok 19 - bad numeric bound units_max:oops
+  ---
+  duration_ms: 0.058927
+  type: 'test'
+  ...
+# Subtest: bad numeric bound score_max:Infinity
+ok 20 - bad numeric bound score_max:Infinity
+  ---
+  duration_ms: 0.052708
+  type: 'test'
+  ...
+# Subtest: OR within fields, AND across fields, Unicode normalization
+ok 21 - OR within fields, AND across fields, Unicode normalization
+  ---
+  duration_ms: 0.319304
+  type: 'test'
+  ...
+# Subtest: page boundary preserves every unread candidate exactly once
+ok 22 - page boundary preserves every unread candidate exactly once
+  ---
+  duration_ms: 0.556627
+  type: 'test'
+  ...
+# Subtest: zero eligible first window does not falsely exhaust upstream
+ok 23 - zero eligible first window does not falsely exhaust upstream
+  ---
+  duration_ms: 0.305033
+  type: 'test'
+  ...
+# Subtest: three source windows stop honestly without watched fallback
+ok 24 - three source windows stop honestly without watched fallback
+  ---
+  duration_ms: 0.783554
+  type: 'test'
+  ...
+# Subtest: source exhausted with no eligible content has no continuation
+ok 25 - source exhausted with no eligible content has no continuation
+  ---
+  duration_ms: 0.131004
+  type: 'test'
+  ...
+# Subtest: deduplication persists across source pages
+ok 26 - deduplication persists across source pages
+  ---
+  duration_ms: 0.300236
+  type: 'test'
+  ...
+# Subtest: unread cached window is rechecked against current personal state
+ok 27 - unread cached window is rechecked against current personal state
+  ---
+  duration_ms: 0.412983
+  type: 'test'
+  ...
+# Subtest: invalid cursor {"page":0}
+ok 28 - invalid cursor {"page":0}
+  ---
+  duration_ms: 0.180908
+  type: 'test'
+  ...
+# Subtest: invalid cursor {"page":10001}
+ok 29 - invalid cursor {"page":10001}
+  ---
+  duration_ms: 0.120469
+  type: 'test'
+  ...
+# Subtest: invalid cursor {"offset":73}
+ok 30 - invalid cursor {"offset":73}
+  ---
+  duration_ms: 0.055873
+  type: 'test'
+  ...
+# Subtest: invalid cursor {"offset":1}
+ok 31 - invalid cursor {"offset":1}
+  ---
+  duration_ms: 0.050425
+  type: 'test'
+  ...
+# Subtest: invalid cursor {"algorithm":"old"}
+ok 32 - invalid cursor {"algorithm":"old"}
+  ---
+  duration_ms: 0.166017
+  type: 'test'
+  ...
+# Subtest: invalid cursor {"seen":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ok 33 - invalid cursor {"seen":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  ---
+  duration_ms: 0.068161
+  type: 'test'
+  ...
+# Subtest: invalid cursor {"seen":["x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","
+ok 34 - invalid cursor {"seen":["x","x","x","x","x","x","x","x","x","x","x","x","x","x","x","
+  ---
+  duration_ms: 0.045648
+  type: 'test'
+  ...
+# Subtest: invalid cursor {"activeSeeds":[1,1]}
+ok 35 - invalid cursor {"activeSeeds":[1,1]}
+  ---
+  duration_ms: 0.042333
+  type: 'test'
+  ...
+# Subtest: source windows have an enforced size and scan budget
+ok 36 - source windows have an enforced size and scan budget
+  ---
+  duration_ms: 0.214168
+  type: 'test'
+  ...
+# Subtest: context is stable for equivalent filter order but account/version isolated
+ok 37 - context is stable for equivalent filter order but account/version isolated
+  ---
+  duration_ms: 0.486613
+  type: 'test'
+  ...
+# Subtest: invalid context seed budget is rejected
+ok 38 - invalid context seed budget is rejected
+  ---
+  duration_ms: 0.104505
+  type: 'test'
+  ...
+# Subtest: only >=50% continuously visible for 1000ms is an impression
+ok 39 - only >=50% continuously visible for 1000ms is an impression
+  ---
+  duration_ms: 0.128631
+  type: 'test'
+  ...
+# Subtest: hidden tab and interrupted visibility reset the continuous dwell
+ok 40 - hidden tab and interrupted visibility reset the continuous dwell
+  ---
+  duration_ms: 0.079519
+  type: 'test'
+  ...
+# Subtest: visibility invalid measurements and clock reset do not qualify
+ok 41 - visibility invalid measurements and clock reset do not qualify
+  ---
+  duration_ms: 0.077876
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.347188

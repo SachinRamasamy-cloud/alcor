@@ -43,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (currentId.current !== next) {
         void queries.cancelQueries({ queryKey: ['private'] })
         queries.removeQueries({ queryKey: ['private'] })
+        window.dispatchEvent(new Event('alcor:account-changed'))
         if (currentId.current !== null || next === null) clearPending()
       }
       currentId.current = next
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   async function signOut() {
     clearPending()
+    window.dispatchEvent(new Event('alcor:account-changed'))
     await queries.cancelQueries({ queryKey: ['private'] })
     queries.removeQueries({ queryKey: ['private'] })
     await authClient?.auth.signOut()

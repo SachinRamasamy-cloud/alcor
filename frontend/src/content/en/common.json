@@ -581,5 +581,6 @@
   "recommendations.filters": "Favourite recommendation filters",
   "recommendations.basedOn": "Based on",
   "recommendations.mixFavorites": "Mix favourites",
-  "recommendations.firstFavorites": "First favourites"
+  "recommendations.firstFavorites": "First favourites",
+  "errors.identity": "Couldn't verify this title. Refresh and try again."
 }

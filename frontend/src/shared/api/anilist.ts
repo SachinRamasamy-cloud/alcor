@@ -1,5 +1,6 @@
+import {mergeRecommendationWindows} from '../../core/recommendations/merge'
+import type {RecommendationItem as CoreItem, RecommendationWindow as CoreWindow} from '../../core/recommendations/contracts'
 import { ApiError, type CataloguePage, type HomeResponse, type Media } from './client'
-import {sameTitle} from './identity'
 
 export const ANILIST_ENDPOINT = 'https://graphql.anilist.co'
 const fields = `id idMal type title { romaji english native } synonyms description(asHtml: false)
@@ -172,20 +173,10 @@ export async function aniShelfWindow(kind:ShelfKind,page:number,signal?:AbortSig
   }))
 }
 
-export type RecommendationOrigin={anilistId:number;title:string}
-export type RecommendationItem={media:Media;origins:RecommendationOrigin[];ratings:Record<string,number|null>}
-export type RecommendationWindow={items:RecommendationItem[];hasMore:boolean;nextSeeds?:number[];seedWindows?:Record<string,RecommendationWindow>}
-export function mergeRecommendationWindows(windows:RecommendationWindow[]):RecommendationWindow{
-  const lists=windows.map(window=>window.items),items:RecommendationItem[]=[],byId=new Map<string,RecommendationItem>()
-  // Clone merged evidence: cached public single-seed responses must stay independent.
-  for(let offset=0;offset<Math.max(0,...lists.map(list=>list.length));offset++)for(const list of lists){
-    const item=list[offset];if(!item)continue
-    const known=byId.get(item.media.id)??items.find(previous=>sameTitle(previous.media,item.media))
-    if(known){for(const origin of item.origins)if(!known.origins.some(value=>value.anilistId===origin.anilistId))known.origins.push(origin);Object.assign(known.ratings,item.ratings)}
-    else{const copy={...item,origins:[...item.origins],ratings:{...item.ratings}};byId.set(item.media.id,copy);items.push(copy)}
-  }
-  return {items,hasMore:windows.some(window=>window.hasMore),...(windows.every(window=>window.nextSeeds!==undefined)?{nextSeeds:windows.flatMap(window=>window.nextSeeds!)}:{})}
-}
+export type {RecommendationOrigin} from '../../core/recommendations/contracts'
+export type RecommendationItem = CoreItem<Media>
+export type RecommendationWindow = CoreWindow<Media>
+export {mergeRecommendationWindows}
 export async function aniRecommendations(seeds:number[],type:'anime'|'manga',page:number,signal?:AbortSignal):Promise<RecommendationWindow>{
   if(!seeds.length||seeds.length>3||new Set(seeds).size!==seeds.length||seeds.some(id=>!Number.isSafeInteger(id)||id<1||id>2147483647)||!Number.isSafeInteger(page)||page<1||page>10000)throw new ApiError(422,'INVALID_REQUEST')
   const declarations=['$page: Int',...seeds.map((_,i)=>`$seed${i}: Int`)]

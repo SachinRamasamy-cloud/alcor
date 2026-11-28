@@ -1,3 +1,4 @@
+import {RecommendationExposure} from './exposures'
 import {useEffect,useState,type ReactNode} from 'react'
 import {useQueryClient} from '@tanstack/react-query'
 import {Link} from 'react-router-dom'
@@ -36,9 +37,9 @@ export function recommendationReason(item:RecommendationItem,kind:FeedKind,filte
   const studio=filters.getAll('studio').find(selected=>item.media.studios?.some(actual=>same(selected,actual)))
   return studio?t('recommendations.becauseStudio',{studio}):t('recommendations.becauseFilters')
 }
-export function RecommendationContext({item,kind,filters}:{item:RecommendationItem;kind:FeedKind;filters:URLSearchParams}){
+export function RecommendationContext({item,kind,filters,exposureContext=''}:{item:RecommendationItem;kind:FeedKind;filters:URLSearchParams;exposureContext?:string}){
   const reason=recommendationReason(item,kind,filters)
-  return <><CardStatus media={item.media}/><div className="card-context"><p className="card-meta" title={reason}>{reason}</p></div></>
+  return <><RecommendationExposure media={item.media} kind={kind} context={exposureContext}/><CardStatus media={item.media}/><div className="card-context"><p className="card-meta" title={reason}>{reason}</p></div></>
 }
 function FeedShelf({kind,type,mode,filters,seeds=[],knownFavorites=[],version,favoriteVersion,favoriteCursor='',title,enabled=true,controls}:{
   kind:FeedKind;type:'anime'|'manga';mode:DiscoveryMode;filters:URLSearchParams;seeds?:Media[];knownFavorites?:Media[];version:number;favoriteVersion?:number;favoriteCursor?:string;title:string;enabled?:boolean;controls?:ReactNode;
@@ -48,7 +49,7 @@ function FeedShelf({kind,type,mode,filters,seeds=[],knownFavorites=[],version,fa
   const items=query.data?.items.slice(0,12)??[],to=recommendationLink(kind,type,mode,{filters,seeds:seeds.map(seed=>kind==='similar'?`anilist-${seed.source_ids?.anilist}`:seed.id),version,favoriteCursor})
   return <><BrowseShelf title={title} items={items.map(item=>item.media)} to={to} emptyMessage={t('recommendations.empty')} recommendationContext={kind}
     controls={controls} status={status}
-    context={media=><RecommendationContext item={items.find(item=>sameTitle(item.media,media))!} kind={kind} filters={filters}/>}/>
+    context={media=><RecommendationContext item={items.find(item=>sameTitle(item.media,media))!} kind={kind} filters={filters} exposureContext={query.exposureContext}/>}/>
     {query.data?.limited&&<p className="coverage-note">{t('recommendations.limited')}</p>}</>
 }
 function PersonalFeeds({type,mode,showFavorites=true,showTaste=true,enabled=true}:{type:'anime'|'manga';mode:DiscoveryMode;showFavorites?:boolean;showTaste?:boolean;enabled?:boolean}){
@@ -111,7 +112,7 @@ function SimilarCarousel({media,mode,filters,knownFavorites,version,favoriteVers
   const items=query.data.items
   const to=recommendationLink('similar',media.media_type,mode,{filters,seeds:[`anilist-${media.source_ids?.anilist}`],version})
   return <div className="details-similar"><BrowseShelf title={title} items={items.map(item=>item.media)} to={to} recommendationContext="similar" emptyMessage={t('recommendations.empty')}
-    context={candidate=><RecommendationContext item={items.find(item=>sameTitle(item.media,candidate))!} kind="similar" filters={filters}/>}/>
+    context={candidate=><RecommendationContext item={items.find(item=>sameTitle(item.media,candidate))!} kind="similar" filters={filters} exposureContext={query.exposureContext}/>}/>
   </div>
 }
 export function SimilarShelf({media,mode}:{media:Media;mode:DiscoveryMode}){

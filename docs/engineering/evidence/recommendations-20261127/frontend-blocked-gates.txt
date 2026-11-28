@@ -1,0 +1,45 @@
+=== npm run contracts ===
+
+> alcor-web@0.1.0 contracts
+> openapi-typescript ../contracts/openapi.json -o src/shared/api/schema.d.ts
+
+sh: 1: openapi-typescript: not found
+EXIT=127
+=== npm run typecheck ===
+
+> alcor-web@0.1.0 typecheck
+> tsc -b
+
+error TS2688: Cannot find type definition file for 'vite/client'.
+  The file is in the program because:
+    Entry point of type library 'vite/client' specified in compilerOptions
+error TS2688: Cannot find type definition file for 'vitest/globals'.
+  The file is in the program because:
+    Entry point of type library 'vitest/globals' specified in compilerOptions
+EXIT=1
+=== npm run lint ===
+
+> alcor-web@0.1.0 lint
+> eslint .
+
+sh: 1: eslint: not found
+EXIT=127
+=== npm run test ===
+
+> alcor-web@0.1.0 test
+> vitest run
+
+sh: 1: vitest: not found
+EXIT=127
+=== npm run build ===
+
+> alcor-web@0.1.0 build
+> tsc -b && vite build
+
+error TS2688: Cannot find type definition file for 'vite/client'.
+  The file is in the program because:
+    Entry point of type library 'vite/client' specified in compilerOptions
+error TS2688: Cannot find type definition file for 'vitest/globals'.
+  The file is in the program because:
+    Entry point of type library 'vitest/globals' specified in compilerOptions
+EXIT=1

@@ -53,4 +53,4 @@ export function resolveMedia(media:Media,accountId:string):Promise<Media>{
   return match?resolver.resolve(Number(match[1]),accountId):Promise.resolve(media)
 }
 
-export function sameTitle(a:Media,b:Media){return a.media_type===b.media_type&&(a.id===b.id||Boolean(a.source_ids?.anilist&&a.source_ids.anilist===b.source_ids?.anilist)||Boolean(a.source_ids?.mal&&a.source_ids.mal===b.source_ids?.mal))}
+export {sameTitle} from '../../core/recommendations/identity'

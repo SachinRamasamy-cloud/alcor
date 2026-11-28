@@ -48,12 +48,13 @@ export function useFavoriteWrite(){
       if(result.entry)publishLibraryEntry(queries,owner,result.entry,aliases)
       if(result.changed||current?.version!==result.preferences_version){
         queries.removeQueries({queryKey:['private',owner,'page-cursors','/favorites']})
+        queries.removeQueries({queryKey:['private',owner,'recommendation-cursors']})
         void queries.resetQueries({queryKey:['private',owner,'favorites']})
       }
       if(result.changed)notify(t(result.favorite?'favorites.added':'favorites.removed'))
     },
     onError:(error:Error,variables)=>{if(account.current===variables.owner)notify(error.message)},
-    onSettled:(_value,_error,variables)=>{const affected=new Set(['preferences','setup','favorite-membership','favorites','media-status','library','wishlist','statistics','history','recommendations']);void queries.invalidateQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===variables.owner&&affected.has(String(query.queryKey[2]))})},
+    onSettled:(_value,_error,variables)=>{const affected=new Set(['preferences','setup','favorite-membership','favorites','media-status','library','wishlist','statistics','history','recommendations','candidate-state']);void queries.invalidateQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===variables.owner&&affected.has(String(query.queryKey[2]))})},
   })
 }
 export function FavoriteButton({media}:{media:Media}){

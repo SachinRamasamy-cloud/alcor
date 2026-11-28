@@ -1,0 +1,469 @@
+{
+  "baseline_archive": "ALCOR-source-20261127-141724.zip",
+  "baseline_archive_sha256": "701670901e893d4bbd8bee6385095c259877994ddd91a8209fe2db8035755e33",
+  "baseline_file_count": 212,
+  "removed": [],
+  "changed_files_excluding_manifest": [
+    {
+      "path": ".env.example",
+      "change": "modified",
+      "baseline_sha256": "951c693a6cb806067495939083e7a8e4c20283daf8b052c9e93c967fd167100a",
+      "updated_sha256": "01d7b267b1a97b3ca70ff6c1c801b5dc729a381ecc5751eaa1c0436817d43c91"
+    },
+    {
+      "path": "UPDATE_README.md",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a9f1ec4d33f7594c834bb12c01d538a0cbd9d06aaf5a799c4d950b9e1bfda053"
+    },
+    {
+      "path": "backend/app/core/config.py",
+      "change": "modified",
+      "baseline_sha256": "0e5f3f574e905ae90551018f9b400526f54bec146bab37198d26b9a9738026ce",
+      "updated_sha256": "14c2525d92d10dc6a387750b5615ed8274d4bb98370299138976c7af29e78034"
+    },
+    {
+      "path": "backend/app/infrastructure/body_limit.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "8e402d68d7703523c08bede73809b9b07ddce14932b5957892b8762e7f028f62"
+    },
+    {
+      "path": "backend/app/infrastructure/rate_policy.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "e25001ddfd020f96009c626d00d72cb25cd478b31a61c9a59a61a748b75559c6"
+    },
+    {
+      "path": "backend/app/main.py",
+      "change": "modified",
+      "baseline_sha256": "758dee3e6f7a18c40839ccc9ae7312bfe9f25f3e2c9bc89ef9f773b2a2142386",
+      "updated_sha256": "90ae4dff9b6aa946179f5508bc2de2e6a6fb44e0326606c344ed3b73e2f7f164"
+    },
+    {
+      "path": "backend/app/modules/discovery/candidates.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "ec4025767bd60904aec6e8b6a2240b689f8803e05807161f3750904a5ad6d8af"
+    },
+    {
+      "path": "backend/app/modules/discovery/exposures.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "f1609994ae62cb450301d951d4a74b4d332e8a12cb4bdf8651a8751d124d956f"
+    },
+    {
+      "path": "backend/app/modules/discovery/feedback.py",
+      "change": "modified",
+      "baseline_sha256": "b72030bcb5ab6c0bc2b24c662760dc9b04abf8f9a212d18368ca3497c981de42",
+      "updated_sha256": "e14d473330489ea9f340585c7a94db7432f98021b11721bed6dcb07508dd4fe4"
+    },
+    {
+      "path": "backend/app/modules/discovery/policy.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "937efc85fbfa82c705061811b6fd71a5e5d3d661dc350fe32f80ead1a41467d1"
+    },
+    {
+      "path": "backend/app/modules/discovery/routes.py",
+      "change": "modified",
+      "baseline_sha256": "14d7880918419dc8247c3a6ff716bd8e31691fb1486a98e2516d7a6db9a516bb",
+      "updated_sha256": "72133319cc8d041b57437448bfdad02c7954ba3760ee188ce2c69e0d86463627"
+    },
+    {
+      "path": "backend/app/modules/discovery/schemas.py",
+      "change": "modified",
+      "baseline_sha256": "f78d643ba992fdf59469c98f091a395f9e5896eef085bbdf3844d6dcdb878471",
+      "updated_sha256": "fec6030ddb6ed041ac8ec1478fb9dea260507a01745f667ff62468f6273c9ae0"
+    },
+    {
+      "path": "backend/app/modules/discovery/service.py",
+      "change": "modified",
+      "baseline_sha256": "b03784c8332f53befa8c43f5eec9e6d4fb418463c6d8ff2597dde1631adba338",
+      "updated_sha256": "6e96bb6ab33e9c9baa68e3ee09b29f23a4ad65211dc47c80f117b0a319937624"
+    },
+    {
+      "path": "backend/app/routing.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "1b3e19fc9a1f046a67cfcdab96e113925c63497d15e74e02d8736ed87f66416d"
+    },
+    {
+      "path": "backend/migrations/versions/009_recommendation_exposures.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a5193174784f3ff183b21c585524f799be2b19b8ebc0b9afa6450a48d5967d76"
+    },
+    {
+      "path": "backend/tests/test_candidate_api_contract.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "fcd44ebf0903eaa6d8fc34a2dc870219bf8f4ee494e8808d6daf9bd28c81f54b"
+    },
+    {
+      "path": "backend/tests/test_candidate_body_limit.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "db76f7da8b55bfe7c70b71a634fba7288ecda21b93057d8b4c62d01e5a58bbc7"
+    },
+    {
+      "path": "backend/tests/test_candidate_state.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "6272ab8c118b3fad9675d1b407a60bd26d1578d34e97a25983158ec5324a1d2b"
+    },
+    {
+      "path": "backend/tests/test_exposure_maintenance.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "5e0ce964323f903c68066c88c5fd2330c4cbb00706ebb5201e0907ecd85d4ba2"
+    },
+    {
+      "path": "backend/tests/test_recommendation_exposures.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a6d125c6ade8f1a8bf22e1a9d62b4d14138558717f93e09650bee31053bbd274"
+    },
+    {
+      "path": "backend/tests/test_recommendation_postgres.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "b4867cace88e1ddc7a8ec0326fa3c9f727c8ff8484594bd4e6ae41a6b052d990"
+    },
+    {
+      "path": "contracts/openapi.json",
+      "change": "modified",
+      "baseline_sha256": "9646b9e2e868a2ab1841d7badb28d3e0d8e667d0b3488fdaed30bc4756d4cfe6",
+      "updated_sha256": "0fb802e31a93996609c979804089c2641a4c593ba4b8cf0a147684ff880d18a0"
+    },
+    {
+      "path": "docs/engineering/acceptance-record.md",
+      "change": "modified",
+      "baseline_sha256": "e3b8f26e8a205f2a9c036379301dc690d8ee701bc742187635eb530c95ef5c21",
+      "updated_sha256": "c239df55a96fabcc13c53641d00bd2da566a77b2164085deab8c3c38e9786a39"
+    },
+    {
+      "path": "docs/engineering/development.md",
+      "change": "modified",
+      "baseline_sha256": "ae1fd7406baaca13475e460e801894157c1c8119c7d9b748f042ab5e38df64a5",
+      "updated_sha256": "080f46402cdff8fa11f6c61f460f4a8c39b94ff8d137a4262f5f3ac7c4f94083"
+    },
+    {
+      "path": "docs/engineering/error-log.md",
+      "change": "modified",
+      "baseline_sha256": "284c2a5a338a876524d41b5f4673880e3747e68aecdcaacdef617be45011c391",
+      "updated_sha256": "be4254d9a8d44fab65ef5b7edf3ef7e00d961523296e0585f03e342cecc90ca7"
+    },
+    {
+      "path": "docs/engineering/evidence/recommendations-20261127/adapter-node-tests.txt",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "bc97fcbf95ce8b4f5ec47cd66cdd3ac6f83e3eb8fa129005f72948d826bf50e1"
+    },
+    {
+      "path": "docs/engineering/evidence/recommendations-20261127/backend-pytest.txt",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "0374b4358cb1bfb63045522822eb43ebd96a09a88518abc9a68a764c809a6c3c"
+    },
+    {
+      "path": "docs/engineering/evidence/recommendations-20261127/core-node-tests.txt",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "322387392346fd300b2d5ba936416be64b9b082c1b97f5fefdcbb5667ae0c3cb"
+    },
+    {
+      "path": "docs/engineering/evidence/recommendations-20261127/frontend-blocked-gates.txt",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "26d086d69bdea152b78cf7ebc55b72faa689325891904029685111568512d6d1"
+    },
+    {
+      "path": "docs/engineering/evidence/recommendations-20261127/openapi-compatibility.json",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "fbd38d2f55df6d064943794f47d61848641fb91d708743b69496bb2fed309cc7"
+    },
+    {
+      "path": "docs/engineering/evidence/recommendations-20261127/ruff-blocked.txt",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "8e82477b3db03a444d99ee30e62c4f5e7cf9fa472ea2b12ab858bf1d603fca2e"
+    },
+    {
+      "path": "docs/engineering/evidence/recommendations-20261127/typescript-syntax-only.txt",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a5632d7a4f6206dea11e5938f017f97f46cb89156659b96e39c7f694fd126f7b"
+    },
+    {
+      "path": "docs/engineering/recommendation-delivery-20261127.md",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "0bd548f2d6b7f6a0810ea5f988b7ea6dbe0da637f046af583f8773b9fd3680d4"
+    },
+    {
+      "path": "docs/engineering/recommendation-engine-20261127.md",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "1bd6270c58dcac0bca0e2a18b812d6b8819cf999894d7faca53ea38fce1f079e"
+    },
+    {
+      "path": "docs/engineering/remaining-scope.md",
+      "change": "modified",
+      "baseline_sha256": "950eb53d2d906e4a8251c361be44f3263e43d4523254523ab351c0556c523e7d",
+      "updated_sha256": "df2655baa012575d3474bd9810121a2ab7504f109bef877469ebe1569926700e"
+    },
+    {
+      "path": "docs/engineering/work-orders.md",
+      "change": "modified",
+      "baseline_sha256": "a8abf9accafa58d41af215266c2e53222ef34a223c1bd1451d598e50f5622976",
+      "updated_sha256": "1b814e19028393b11d2e130329b3b26c2892bd20bc0df8c24e120ca537b52286"
+    },
+    {
+      "path": "docs/product/implemented-features.md",
+      "change": "modified",
+      "baseline_sha256": "32e6d63a81e4fdbdf258dd165f4ccb71886f752f9d70664aa4918152fdb09909",
+      "updated_sha256": "15e73a6151f6dd4a638385255de55bfc28c797497ea1895ebd9af6a82df8f250"
+    },
+    {
+      "path": "frontend/.env.example",
+      "change": "modified",
+      "baseline_sha256": "c095083f47a74a9ae497ac8a220e290b8607e944902093033f09273455445bc1",
+      "updated_sha256": "a5bce0c44a3396c8d1fc656fadd27e96ea7e43de31287851fef07777f4e38589"
+    },
+    {
+      "path": "frontend/package.json",
+      "change": "modified",
+      "baseline_sha256": "cb3fae5f3a7d4c2fa67bc0c1616dd1eaf9a160136bbfc3179aa994dead47482f",
+      "updated_sha256": "485dc67c451b5c0116b0ffaaf9c8fe45ebc7e2a732c42d86ff8d44999c90e230"
+    },
+    {
+      "path": "frontend/src/content/en/common.json",
+      "change": "modified",
+      "baseline_sha256": "0a62113cf9764167ae3e4f1b8480e69ade5e8c21f3a30089cf2549944ad779d3",
+      "updated_sha256": "8d494d0ae84a660f8428244d6707774cd94020411d8d3e75a01886361387a429"
+    },
+    {
+      "path": "frontend/src/core/recommendations/constraints.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "60001200ef21986e648fce9d307c76b0167b569eb519a42172f94c09fc742723"
+    },
+    {
+      "path": "frontend/src/core/recommendations/context.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "77ceb88d825419619a8117c93ec62a57bed02418450c89cd1a1bb4f571cd0aee"
+    },
+    {
+      "path": "frontend/src/core/recommendations/contracts.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "d840543715f76f7e4c5321014faf68f8a7e0e2bded6bbfc2090f3fb705b25ad6"
+    },
+    {
+      "path": "frontend/src/core/recommendations/eligibility.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "da8c5c6fde2350c4243d7bf1ede319abe61960967d5e0004c6e9530078177104"
+    },
+    {
+      "path": "frontend/src/core/recommendations/exposure.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "f3864871ad5dab67b3533e38f7006812893228c3efa9cfe19e825cce099b1620"
+    },
+    {
+      "path": "frontend/src/core/recommendations/identity.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "2fd81bc037481e3a8240b3d756f67d20f5d468e46012f61d031d14b41d0077db"
+    },
+    {
+      "path": "frontend/src/core/recommendations/index.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "7f5c29efca6216f2a1e2e7a1b2b63bd9e5f44f2cab0224d78868910d8976f25f"
+    },
+    {
+      "path": "frontend/src/core/recommendations/merge.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "1278fec93e2192d1a6cae3976e78e0a247ea6a1f6839e16dabbc7bd14bb69dd8"
+    },
+    {
+      "path": "frontend/src/core/recommendations/paginate.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "e54fbd57c67ddb401d432f53f3ecf4d10e933b3d2b7ec77e7c2a5ba30e5ce4ed"
+    },
+    {
+      "path": "frontend/src/features/catalogue/custom-filters.ts",
+      "change": "modified",
+      "baseline_sha256": "942121784840466e4f4161796cc74871c99a3b40021c7b43c4f302f033108f72",
+      "updated_sha256": "28d8d8cf53898ee0a9a52de185df96f64650e1a4570cbb3880cb90cadc9662bb"
+    },
+    {
+      "path": "frontend/src/features/catalogue/personal-page.ts",
+      "change": "modified",
+      "baseline_sha256": "dc45f9f3cfaba4c0d177c6bf92ef7a0a7512ba883d4246f5d8c71651238eba7a",
+      "updated_sha256": "041daaf074818154ccf3e6ccceb6697fdf78042a62a89715a34c029f4ef80969"
+    },
+    {
+      "path": "frontend/src/features/catalogue/visibility.tsx",
+      "change": "modified",
+      "baseline_sha256": "de0c7352a7b523a5010030230750382e75fe85e644b3b6de3a32c2e5453764d3",
+      "updated_sha256": "77adcac8901fd23bf189c73520323b819889adb9c8744fca39115897e85c7361"
+    },
+    {
+      "path": "frontend/src/features/library/cache.ts",
+      "change": "modified",
+      "baseline_sha256": "9366854afb7ae825092d553d5cf2f7ece8cfa70bc63f400201a237ef091d6c48",
+      "updated_sha256": "bee66aa256853e4ab6c9216ea3158848e4b051c72a2c56baf4dff131c5532a35"
+    },
+    {
+      "path": "frontend/src/features/library/favorites.tsx",
+      "change": "modified",
+      "baseline_sha256": "a942c85fb5e30e05794f08e2a7081769f9e10334e7fdb309c1b99e0932b5e784",
+      "updated_sha256": "3f7a71db61d489ad7a0688b667bf1bfacbec86f5db95b58d378bed78f3fb2682"
+    },
+    {
+      "path": "frontend/src/features/recommendations/cache.test.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "2c32a9b3bedf559724863d43e15813bbdf33c55a16ad5959f783df8d461d9c2b"
+    },
+    {
+      "path": "frontend/src/features/recommendations/candidate-state.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "93977f6978016c4ba172a74bde44d236683932725e8c6bcc93446acf85f46828"
+    },
+    {
+      "path": "frontend/src/features/recommendations/cursor-cache.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "4bc5d86443b7127e1402e4a3a0c21c61fdeb8cb90f35811334f3c8e0955ab07c"
+    },
+    {
+      "path": "frontend/src/features/recommendations/exposure-client.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "98868c62b2b5896b4a2b4aa612d7aa2ad0f4a551f3993754c9e7e32ea4be7099"
+    },
+    {
+      "path": "frontend/src/features/recommendations/exposures.tsx",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "d3dd77aabc7d27814a92cb2b97b29b19fa00849bf031cd5bdca3ba9045ed09b1"
+    },
+    {
+      "path": "frontend/src/features/recommendations/feed.ts",
+      "change": "modified",
+      "baseline_sha256": "b3b9bcf98fc55b03926871b937e5833acff4ce800811baa274eac0e9c798634e",
+      "updated_sha256": "bee2c75ce1d91ef8a264a6308722122dfb6e881f03827b2ebe5a1501dbdc2754"
+    },
+    {
+      "path": "frontend/src/features/recommendations/feedback.tsx",
+      "change": "modified",
+      "baseline_sha256": "3ab554c328c81f142036749213091217958c7fef549d1c43f649b6cf2dcf4541",
+      "updated_sha256": "44a789165bf870ae0ae5da034b1f6068ba8ca4bbccff5f5fef5d45ae508e1e9f"
+    },
+    {
+      "path": "frontend/src/features/recommendations/hooks.ts",
+      "change": "modified",
+      "baseline_sha256": "085080e276248e45ffdefb7fdd48a52ac506f7e33ec09d4b67ce7851f977d4c4",
+      "updated_sha256": "2c144487a8fe87e367c73c445343eef827a710416c9f31329eddbd720c665a4c"
+    },
+    {
+      "path": "frontend/src/features/recommendations/views.tsx",
+      "change": "modified",
+      "baseline_sha256": "e2564796805402d63ea16f441d41098beb94d17aa03c2b43552c93d88ddced26",
+      "updated_sha256": "7e390da187cfb1739242d15f18da3dd287821b5fadb0b3d8f6a59eac6b1a0f77"
+    },
+    {
+      "path": "frontend/src/pages/recommendations.tsx",
+      "change": "modified",
+      "baseline_sha256": "224433ea5d9c6f26f1628c8af47e84c6f456b8f1daca15cdd8b1cdcf9853887b",
+      "updated_sha256": "1143fd08c004430428eb57d9bddf090b2191d4790ca8f556688b80627b397dc8"
+    },
+    {
+      "path": "frontend/src/shared/api/anilist.ts",
+      "change": "modified",
+      "baseline_sha256": "448713a20f68e80da7cb02a6ead845dac9c80136e672f3733c80a231db9a22bd",
+      "updated_sha256": "3f5a77dabd3039fa9863ae671b1dcbc8f8a53d3b16e71f30c2ad2850c3f90bbc"
+    },
+    {
+      "path": "frontend/src/shared/api/client.ts",
+      "change": "modified",
+      "baseline_sha256": "d7b3512b2145f491d238245cd4428ae6ffdfdb1fcf826d2d247617394908b2bf",
+      "updated_sha256": "3e13b9f31e8d018d52ce395f2875dbe609b3bf070ef585f23d2a49cb3547afaf"
+    },
+    {
+      "path": "frontend/src/shared/api/identity.ts",
+      "change": "modified",
+      "baseline_sha256": "0ae3b071c7e3e1120fa85bac8a911fc7ee7edf9fde7267f8d88167620fbe8063",
+      "updated_sha256": "884615d6e810137ae8544afd23a87f9adf6582b1bf79fe882c98dccf123f4bb5"
+    },
+    {
+      "path": "frontend/src/shared/api/query-client.ts",
+      "change": "modified",
+      "baseline_sha256": "f0b02666433209cd9e21b722a9b7d13f405b019898fe31b1738c8f1c186ca579",
+      "updated_sha256": "27482dfd48ee61879207bb304d5da0f68a3717e3af88fa8af0e3794800231e8d"
+    },
+    {
+      "path": "frontend/src/shared/auth/index.tsx",
+      "change": "modified",
+      "baseline_sha256": "0df872cd96c521f02b6481b2b34f00bb6a80b5a0d00df3d6f6c98daf0c99bf0d",
+      "updated_sha256": "6a1568ef2ab0686c0356427047a56d39959e265cc24f4fb1ae1e87a1ab9e4dee"
+    },
+    {
+      "path": "frontend/src/test-setup.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "977afde26bba6a51325908cd7713cbfdc87d18f06b78b237c8f364c44864b7de"
+    },
+    {
+      "path": "frontend/tests/recommendation-adapters.test.cjs",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "d96eb0bdc461b7212e902e8175ac78be90fcc51f0882bf39782a4e2f006d43ae"
+    },
+    {
+      "path": "frontend/tests/recommendation-core.test.cjs",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "197338b4945fae8b4c4d5d36bf095e4322349ec98b4420ec1ef6e7f5f403b652"
+    },
+    {
+      "path": "scripts/export_openapi.py",
+      "change": "modified",
+      "baseline_sha256": "68b9f73dd3a7a45ee432c9146447d3ddbf1afbe5ef410d48d21aa826c792c863",
+      "updated_sha256": "ea92e659da2467f406b8c2e0a6ce4642becd6a5fa239eab9ba6299e35f499ec3"
+    },
+    {
+      "path": "scripts/prune_recommendation_exposures.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "34b89e1060907cea7b53da7713fce6fe9fb51e00f3431d013216381b643ce044"
+    },
+    {
+      "path": "scripts/test_recommendation_adapters.cjs",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "c5e5e88f3d0105bfc50b5bf3c15bf0b85dc9f5af174d1a7fa50c1e61ed7625e0"
+    },
+    {
+      "path": "scripts/test_recommendation_core.mjs",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "9adb3e04fc8b176713a3515485f17799e09310990ec46214e3bbc43e8e192907"
+    }
+  ],
+  "preserved_lockfiles": {
+    "backend/uv.lock": "fb5f8b6838e48c2a6b08dcda5a609c3592c28cb123d29d1d572fdc28faf484a6",
+    "frontend/package-lock.json": "f3726a37a44fe4ea4b23f7f073e7c72a3e5b0fb526475364d0935d15a7a11846"
+  },
+  "note": "Manifest is excluded from its own hash list. Compare baseline_sha256 before replacing any existing file. No deployment or migration was performed."
+}

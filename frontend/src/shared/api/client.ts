@@ -12,6 +12,7 @@ let tokenProvider: () => Promise<{ token: string; userId: string } | null> = asy
 export function setTokenProvider(provider: typeof tokenProvider) { tokenProvider = provider }
 
 const errorKeys: Record<string, MessageKey> = {
+  IDENTITY_CONFLICT: 'errors.identity', CANDIDATE_STATE_UNAVAILABLE: 'discovery.filterUnavailable', PERSONAL_STATE_UNAVAILABLE: 'discovery.filterUnavailable',
   NOT_FOUND: 'errors.notFound', INVALID_REQUEST: 'errors.invalid', INVALID_CURSOR: 'errors.invalid',
   UPSTREAM_UNAVAILABLE: 'errors.unavailable', CONFLICT: 'errors.conflict',
   RATE_LIMITED: 'errors.rateLimit', UNAUTHORIZED: 'errors.auth', AUTH_UNAVAILABLE: 'auth.unconfigured',
@@ -46,16 +47,23 @@ export async function api<T>(path: string, options: RequestInit & { accountId?: 
     if (path.startsWith('/me')) window.dispatchEvent(new Event('alcor:backend-unavailable'))
     throw new Error(t('errors.network'), { cause: error })
   }
+  options.signal?.throwIfAborted()
+  if (accountId && (await tokenProvider())?.userId !== accountId) throw new ApiError(401, 'UNAUTHORIZED')
   if (!response.ok) {
     if (path.startsWith('/me') && [502, 504].includes(response.status)) window.dispatchEvent(new Event('alcor:backend-unavailable'))
     const body = await response.json().catch(() => ({}))
+    options.signal?.throwIfAborted()
+    if (accountId && (await tokenProvider())?.userId !== accountId) throw new ApiError(401, 'UNAUTHORIZED')
     if (path.startsWith('/me') && ['BACKEND_WAKING','LIMITER_UNAVAILABLE'].includes(body.error?.code)) window.dispatchEvent(new Event('alcor:backend-unavailable'))
     const retry=response.headers.get('Retry-After')
     const seconds=retry&&/^\d+$/.test(retry)?Number(retry):retry?Math.max(0,Math.ceil((Date.parse(retry)-Date.now())/1000)):undefined
     throw new ApiError(response.status, body.error?.code ?? 'UNKNOWN', body.error?.request_id,seconds!==undefined&&Number.isFinite(seconds)?seconds:undefined)
   }
-  return response.status === 204 ? undefined as T : response.json().catch(()=>{
+  const result = response.status === 204 ? undefined as T : await response.json().catch(()=>{
     if(path.startsWith('/me'))window.dispatchEvent(new Event('alcor:backend-unavailable'))
     throw new ApiError(503,'UPSTREAM_UNAVAILABLE')
   })
+  options.signal?.throwIfAborted()
+  if (accountId && (await tokenProvider())?.userId !== accountId) throw new ApiError(401, 'UNAUTHORIZED')
+  return result as T
 }

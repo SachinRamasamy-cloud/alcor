@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     metadata_provider: Literal["fixture", "disabled"] = "fixture"
     anilist_use_approved: bool = False
+    # F02 approves thresholds/retention, not the meaning of day. UTC is explicit
+    # opt-in; leaving this disabled performs no impression collection.
+    recommendation_exposure_day_policy: Literal["disabled", "utc"] = "disabled"
     supabase_url: str = ""
     jwt_issuer: str = ""
     jwt_audience: str = "authenticated"

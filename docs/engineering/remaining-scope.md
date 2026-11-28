@@ -59,3 +59,8 @@ REM-03: owner-approved favourites/Similar provider-edge feeds and explicit-profi
 REM-04a: owner-approved versioned recommendation dismissal/restore is implemented and locally verified using the existing feedback table, Manage dialog and dismissed-titles page. Show All recommendation feeds respect dismissal without changing consumption history/general browsing. Migration 008 applied only locally. Exposure collection/retention, human review, permitted runtime reload and remaining Foundation work stay open.
 
 REM-05a: approved saved-title/alias search, media/status scope, stable sorts, truthful nullable recorded metrics and context-checked toolbar controls are implemented and locally verified. Existing default pagination is preserved. Selection/bulk/list remain open. Runtime 502 was an absent API process; started it with existing loopback settings and verified API/proxy ready 200. No runtime guard bypass or remote operation. Fourteen unpublished commits were reworded with owner-requested feat:/fix:/docs: prefixes and backed up; original evidence hashes remain reachable.
+
+
+## 27 November 2026 — REC-01 recommendation update
+
+REC-01: core/batch/cache implementation supplied. Pending: pinned React/TanStack/Vitest/lint/build/contracts/e2e verification, real PostgreSQL migration/RLS/EXPLAIN/load tests, Redis runtime, staged auth/provider/human acceptance. Exposure UTC policy/retention scheduling remains opt-in. Persistent recommendation snapshots remain blocked by provider rights/trusted-source prerequisites; not silently implemented.

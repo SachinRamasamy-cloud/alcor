@@ -180,3 +180,8 @@ Scope: existing source transport/adapters and filter helpers, recommendations fe
 ### REM-05a - Owned library search and deterministic sorting
 
 26 November 2026; owner approved remaining-contracts.md REM-05a. Risk L2 additive read contract, protected owner boundaries. Inspect existing UUID cursor/page reads, activity completion evidence and exact sparse marks; preserve old default query and all write transitions. Add parameterized saved-title/original/alias search, type/status scope, fixed deterministic sorts with NULLS LAST, response context echo and truthful nullable recorded metrics. Reuse the personal toolbar and grid; query changes reset page/cursor and scoped caches avoid guessed filtered counts. No new dependency, migration, bulk action, inferred original date or progress percentage. Acceptance established before implementation: independent local DB cases for alias/literal/type/status search, count and pagination ties/nulls, mark/session selection, activity-only recorded date, cursor rejection and foreign owners; UI context/URL/account tests and applicable static checks. No full suite or asset build.
+
+
+## 27 November 2026 — REC-01 recommendation update
+
+REC-01: source-grounded recommendation/data/cache work order implemented against the exported 27 November archive. L2/L4 scope, no remote operations. See `recommendation-engine-20261127.md` and delivery evidence; stages 1–3 code present, stage 4 opt-in only, stage 5 blocked, release pending.

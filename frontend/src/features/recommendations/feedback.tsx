@@ -18,11 +18,11 @@ export type DismissedPage=components['schemas']['FeedbackPage']
 export function publishRecommendationFeedback(queries:QueryClient,owner:string,media:Media,result:FeedbackMutation){
   const key=['private',owner,'recommendation-feedback',media.id],current=queries.getQueryData<FeedbackState>(key)
   if(current&&current.version>result.version)return
-  void queries.cancelQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&['recommendations','recommendation-feedback','dismissed-recommendations'].includes(String(query.queryKey[2]))})
+  void queries.cancelQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&['candidate-state','recommendations','recommendation-feedback','dismissed-recommendations'].includes(String(query.queryKey[2]))})
   queries.setQueryData(key,result)
   if(result.dismissed)queries.setQueriesData<FeedPage>({queryKey:['private',owner,'recommendations']},previous=>previous&&Array.isArray(previous.items)?{...previous,items:previous.items.filter(item=>!sameTitle(item.media,media))}:previous)
   if(result.changed){queries.removeQueries({queryKey:['private',owner,'recommendation-cursors']});queries.removeQueries({queryKey:['private',owner,'page-cursors','/recommendations']})}
-  void queries.invalidateQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&['recommendations','dismissed-recommendations','history'].includes(String(query.queryKey[2]))})
+  void queries.invalidateQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&['candidate-state','recommendations','dismissed-recommendations','history'].includes(String(query.queryKey[2]))})
 }
 export function useDismissedRecommendations(cursor=''){
   const {userId}=useAuth(),{ready}=useBackend()

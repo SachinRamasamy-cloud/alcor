@@ -28,7 +28,7 @@ function FeedResults({kind,type,mode,filters,seeds,knownFavorites,version,favori
   if(query.personalUnavailable)return <DiscoveryNotice unavailable refetch={query.refetch}/>
   if(query.isPending)return <Loading variant="catalogue"/>
   if(query.error)return <><ErrorState error={query.error} retry={()=>{void query.refetch()}}/><Button onClick={restart}>{t('recommendations.restart')}</Button></>
-  return <>{query.data.items.length?<MediaGrid items={query.data.items.map(item=>item.media)} actions={media=><CardActions media={media} recommendationContext={kind}/>} context={media=><RecommendationContext item={query.data.items.find(item=>item.media.id===media.id)!} kind={kind} filters={filters}/>}/>:<p className="coverage-note">{t('recommendations.empty')}</p>}
+  return <>{query.data.items.length?<MediaGrid items={query.data.items.map(item=>item.media)} actions={media=><CardActions media={media} recommendationContext={kind}/>} context={media=><RecommendationContext item={query.data.items.find(item=>item.media.id===media.id)!} kind={kind} filters={filters} exposureContext={query.exposureContext}/>}/>:<p className="coverage-note">{t('recommendations.empty')}</p>}
     {query.data.limited&&<p className="coverage-note">{t('recommendations.limited')}</p>}
     <Pagination page={pagination.page} hasNext={query.data.hasMore} availablePages={pagination.availablePages} busy={query.isFetching} onChange={pagination.change}/>
   </>

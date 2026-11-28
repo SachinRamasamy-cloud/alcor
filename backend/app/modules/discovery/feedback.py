@@ -1,12 +1,12 @@
 """Owned feedback never creates consumption records or canonical media."""
 
 import base64
-import json
 from uuid import UUID
 
 from sqlalchemy import text
 
 from app.core.errors import AppError
+from app.modules.discovery.candidates import legacy_candidates, read_candidate_state
 from app.modules.discovery.schemas import (
     CandidateFeedback,
     FeedbackItem,
@@ -14,27 +14,6 @@ from app.modules.discovery.schemas import (
     FeedbackPage,
 )
 from app.modules.library import public as library
-
-MATCH_CANDIDATES = """
-    FROM jsonb_to_recordset(CAST(:candidates AS jsonb)) AS i(anilist_id text,mal_id text,media_type text)
-    JOIN catalogue.media m ON m.media_type=i.media_type AND (
-      m.external_id='anilist:'||i.anilist_id OR m.external_id=i.mal_id OR m.id IN (
-        SELECT s.media_id FROM catalogue.source_ids s WHERE s.media_type=i.media_type AND
-        ((s.namespace='anilist' AND s.external_id=i.anilist_id) OR (s.namespace='mal' AND s.external_id=i.mal_id))))
-"""
-
-
-def candidate_payload(candidates):
-    return json.dumps(
-        [
-            dict(
-                anilist_id=str(c.anilist_id),
-                mal_id=str(c.mal_id) if c.mal_id else None,
-                media_type=c.media_type,
-            )
-            for c in candidates
-        ]
-    )
 
 
 async def write(database, user, media_id, body):
@@ -96,41 +75,12 @@ async def write(database, user, media_id, body):
 
 
 async def read(database, user, candidates):
-    async with database.transaction(user) as session:
-        rows = (
-            (
-                await session.execute(
-                    text(f"""
-            SELECT i.anilist_id,m.id AS media_id,f.dismissed,f.version,f.updated_at,f.context
-            {MATCH_CANDIDATES}
-            LEFT JOIN personal.recommendation_feedback f ON f.user_id=:user AND f.media_id=m.id
-        """),
-                    {"user": user, "candidates": candidate_payload(candidates)},
-                )
-            )
-            .mappings()
-            .all()
-        )
-        by_id = {}
-        for row in rows:
-            key = int(row["anilist_id"])
-            if key in by_id and by_id[key]["media_id"] != row["media_id"]:
-                raise AppError(409, "IDENTITY_CONFLICT", "This title's identity needs review.")
-            by_id[key] = row
-        result = []
-        for key in dict.fromkeys(c.anilist_id for c in candidates):
-            row = by_id.get(key)
-            result.append(
-                CandidateFeedback(
-                    anilist_id=key,
-                    media_id=row["media_id"] if row else None,
-                    dismissed=bool(row and row["dismissed"]),
-                    version=row["version"] or 0 if row else 0,
-                    updated_at=row["updated_at"] if row else None,
-                    context=row["context"] if row else None,
-                )
-            )
-        return result
+    state = await read_candidate_state(database, user, legacy_candidates(candidates))
+    return [CandidateFeedback(
+        anilist_id=int(item.external_id), media_id=item.canonical_id,
+        dismissed=item.dismissed, version=item.feedback_version,
+        updated_at=item.feedback_updated_at, context=item.feedback_context,
+    ) for item in state.items]
 
 
 async def page(database, user, limit, cursor):
