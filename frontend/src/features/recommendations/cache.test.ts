@@ -6,6 +6,7 @@ import type {components} from '../../shared/api/schema'
 import {publishLibraryEntry} from '../library/cache'
 import {ALGORITHM_VERSION} from '../../core/recommendations/contracts'
 import {storeContinuation} from './cursor-cache'
+import {publishRecommendationFeedback} from './feedback'
 
 const clients: ReturnType<typeof createAppQueryClient>[] = []
 const client = () => {const value = createAppQueryClient(); clients.push(value); return value}
@@ -40,6 +41,28 @@ describe('owned recommendation cache', () => {
     const queries = client()
     queries.setQueryData(['private', 'A', 'media-status', 'anime', media.id], {...entry, version: 3})
     expect(publishLibraryEntry(queries, 'A', entry)).toBe(false)
+  })
+  it('removes confirmed completions from every owned infinite page while preserving cursors and other scopes',()=>{
+    const queries=client(),page={items:[{media,origins:[],ratings:{}}],hasMore:false,next:null,limited:false}
+    const feed={pages:[page,page],pageParams:[null,{page:2}]}
+    const own=['private','A','recommendations','similar',{mode:'new_to_me'},'infinite','']
+    const other=['private','B','recommendations','similar',{mode:'new_to_me'},'infinite','']
+    const all=['private','A','recommendations','similar',{mode:'all'},'infinite','']
+    const publicKey=['public','anilist','recommendation-edge','anime',1,1]
+    for(const key of [own,other,all,publicKey])queries.setQueryData(key,feed)
+    expect(publishLibraryEntry(queries,'A',entry)).toBe(true)
+    expect(queries.getQueryData<typeof feed>(own)).toEqual({...feed,pages:[{...page,items:[]},{...page,items:[]}]})
+    for(const key of [other,all,publicKey])expect(queries.getQueryData(key)).toEqual(feed)
+  })
+  it('publishes a confirmed dismissal across all owned infinite pages without editing another account',()=>{
+    const queries=client(),page={items:[{media,origins:[],ratings:{}}],hasMore:false,next:null,limited:false}
+    const feed={pages:[page,page],pageParams:[null,{page:2}]}
+    const own=['private','A','recommendations','similar',{mode:'all'},'infinite','']
+    const other=['private','B','recommendations','similar',{mode:'all'},'infinite','']
+    for(const key of [own,other])queries.setQueryData(key,feed)
+    publishRecommendationFeedback(queries,'A',media,{media_id:media.id,dismissed:true,version:1,context:'similar',changed:true,updated_at:'2026-11-28T00:00:00Z'})
+    expect(queries.getQueryData<typeof feed>(own)).toEqual({...feed,pages:[{...page,items:[]},{...page,items:[]}]})
+    expect(queries.getQueryData(other)).toEqual(feed)
   })
   it('keeps private cache short-lived and private mutations non-retrying', () => {
     const queries = client()

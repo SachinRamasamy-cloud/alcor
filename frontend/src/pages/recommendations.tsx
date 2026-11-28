@@ -1,4 +1,4 @@
-import {useEffect} from 'react'
+import {useEffect,useLayoutEffect,useRef} from 'react'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import {useSearchParams} from 'react-router-dom'
 import {useAuth} from '../shared/auth'
@@ -8,7 +8,7 @@ import {aniDetails} from '../shared/api/anilist'
 import {usePreferences} from '../features/preferences'
 import {useFavorites,type FavoritesPageData} from '../features/library/favorites'
 import {CardActions} from '../features/library/actions'
-import {useRecommendationFeed} from '../features/recommendations/hooks'
+import {useInfiniteRecommendationFeed} from '../features/recommendations/hooks'
 import {RecommendationContext,recommendationFilters} from '../features/recommendations/views'
 import {FavoriteFeedFilters} from '../features/recommendations/filters'
 import type {FeedKind} from '../features/recommendations/feed'
@@ -16,24 +16,41 @@ import {useDiscoveryMode,type DiscoveryMode} from '../features/catalogue/policy'
 import {DiscoveryNotice} from '../features/catalogue/visibility'
 import {tasteParams} from '../features/discovery/taste'
 import {MediaGrid} from '../entities/media'
-import {Button,ErrorState,InfiniteBatch,InfinitePages,Loading} from '../shared/ui'
-import {mediaIdentity,type InfiniteControls} from '../shared/ui/infinite-list'
+import {Button,ErrorState,InfiniteMore,Loading} from '../shared/ui'
+import {mediaIdentity} from '../shared/ui/infinite-list'
 import {t} from '../shared/content'
 
 type FeedProps={kind:FeedKind;type:'anime'|'manga';mode:DiscoveryMode;filters:URLSearchParams;seeds:Media[];knownFavorites:Media[];version:number;favoriteVersion:number;favoriteCursor:string;restart:()=>void}
 function FeedResults(props:FeedProps){
   const [params]=useSearchParams(),{userId}=useAuth(),{ready}=useBackend()
   if(Number(params.get('page')??1)>1&&!params.get('cursor'))return <><ErrorState error={new ApiError(422,'INVALID_CURSOR')}/><Button onClick={props.restart}>{t('recommendations.restart')}</Button></>
-  return <InfinitePages key={JSON.stringify([userId,ready,params.toString(),props.version,props.favoriteVersion,props.filters.toString(),props.seeds.map(seed=>seed.id)])} initial={params.get('cursor')??''}>{(token,controls)=><FeedBatch {...props} token={token} controls={controls}/>}</InfinitePages>
+  return <FeedList key={JSON.stringify([userId,ready,params.toString(),props.version,props.favoriteVersion,props.filters.toString(),props.seeds.map(seed=>seed.id)])} {...props} token={params.get('cursor')??''}/>
 }
-function FeedBatch({kind,type,mode,filters,seeds,knownFavorites,version,favoriteVersion,favoriteCursor,restart,token,controls}:FeedProps&{token:string;controls:InfiniteControls<string>}){
-  const query=useRecommendationFeed({kind,type,mode,filters,seeds,knownFavorites,preferenceVersion:version,favoriteVersion,favoriteCursor,token})
+function FeedList({kind,type,mode,filters,seeds,knownFavorites,version,favoriteVersion,favoriteCursor,restart,token}:FeedProps&{token:string}){
+  const query=useInfiniteRecommendationFeed({kind,type,mode,filters,seeds,knownFavorites,preferenceVersion:version,favoriteVersion,favoriteCursor,token})
+  const root=useRef<HTMLDivElement>(null),focusFrom=useRef<number|null>(null)
+  const seen=new Set<string>(),pages=query.data?.pages??[]
+  const visible=pages.map(page=>page.items.filter(item=>{const key=mediaIdentity(item.media);if(seen.has(key))return false;seen.add(key);return true}))
+  const items=visible.flat(),last=pages.at(-1)
+  useLayoutEffect(()=>{
+    if(focusFrom.current===null||query.isFetchingNextPage)return
+    const cards=root.current?.querySelectorAll<HTMLElement>('.media-card')
+    const target=cards?.[focusFrom.current]?.querySelector<HTMLElement>('a,button')??root.current?.querySelector<HTMLElement>('.infinite-more button,[role="alert"] button')
+    if(target){target.focus({preventScroll:true});focusFrom.current=null}
+  },[query.isFetchingNextPage,items.length,query.error])
+  const loadMore=(manual=false)=>{if(manual)focusFrom.current=items.length;void query.fetchNextPage({cancelRefetch:false})}
   if(query.personalUnavailable)return <DiscoveryNotice unavailable refetch={query.refetch}/>
-  return <><InfiniteBatch items={query.data?.items} pending={query.isPending} fetching={query.isFetching} error={query.error} retry={()=>{void query.refetch()}} next={query.data?.hasMore?query.data.nextCursor:null} controls={controls} identity={item=>mediaIdentity(item.media)} empty={<p className="coverage-note">{t('recommendations.empty')}</p>}>
-    {items=><MediaGrid items={items.map(item=>item.media)} actions={media=><CardActions media={media} recommendationContext={kind}/>} context={media=><RecommendationContext item={items.find(item=>item.media.id===media.id)!} kind={kind} filters={filters} exposureContext={query.exposureContext}/>}/>}</InfiniteBatch>
-    {query.data?.limited&&<p className="coverage-note">{t('recommendations.limited')}</p>}
-    {query.error&&<Button onClick={restart}>{t('recommendations.restart')}</Button>}
-  </>
+  if(query.isPending&&!query.data)return <Loading variant="catalogue"/>
+  return <div ref={root} className="infinite-pages media-grid"><div className="infinite-batch">
+    {items.length?<MediaGrid items={items.map(item=>item.media)} actions={media=><CardActions media={media} recommendationContext={kind}/>} context={media=><RecommendationContext item={items.find(item=>item.media.id===media.id)!} kind={kind} filters={filters} exposureContext={query.exposureContext}/>}/>:!query.error&&!query.hasNextPage?<p className="coverage-note">{t('recommendations.empty')}</p>:null}
+    {query.isFetchingNextPage&&<Loading variant="catalogue" count={7}/>}
+    {query.error?<ErrorState error={query.error} retry={()=>{if(query.isFetchNextPageError)loadMore();else void query.refetch()}}/>:query.hasNextPage&&!query.isFetchingNextPage?<>
+      {!visible.at(-1)?.length&&<p className="coverage-note">{t('catalogue.batchEmptyBody')}</p>}
+      <InfiniteMore key={pages.length} busy={query.isFetching} automatic={Boolean(visible.at(-1)?.length)} onLoad={loadMore}/>
+    </>:null}
+    {last?.limited&&<p className="coverage-note">{t('recommendations.limited')}</p>}
+    {query.error&&<Button onClick={()=>{if(token)restart();else void query.restart()}}>{t('recommendations.restart')}</Button>}
+  </div></div>
 }
 export function RecommendationsPage(){
   const [params,setParams]=useSearchParams(),{userId,requireSignIn}=useAuth(),{ready}=useBackend(),preferences=usePreferences()

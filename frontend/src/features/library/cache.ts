@@ -4,7 +4,7 @@ import type {CataloguePage} from '../../shared/api/client'
 import {sameTitle} from '../../shared/api/identity'
 import {sourceKey} from '../../core/recommendations/identity'
 import type {ShelfPools} from '../catalogue/shelf-refill'
-import type {FeedPage} from '../recommendations/feed'
+import {filterRecommendationCache,type RecommendationCache} from '../recommendations/cache'
 import {hasLibraryFilters,type LibraryReadFilters} from './query'
 type Entry=components['schemas']['LibraryEntry']
 type PreferencesRead=components['schemas']['PreferencesRead']
@@ -49,9 +49,7 @@ export function publishLibraryEntry(queries:QueryClient,owner:string,serverEntry
   }
   for(const query of queries.getQueryCache().findAll({queryKey:[...scope,'recommendations']})){
     const mode=(query.queryKey[4] as {mode?:string}|undefined)?.mode??'all'
-    if(excludesEntry(entry,mode,includePlanned))queries.setQueryData<FeedPage>(query.queryKey,previous=>previous&&Array.isArray(previous.items)?{
-      ...previous,items:previous.items.filter(item=>!sameTitle(item.media,entry.media)),
-    }:previous)
+    if(excludesEntry(entry,mode,includePlanned))queries.setQueryData<RecommendationCache>(query.queryKey,previous=>filterRecommendationCache(previous,media=>!sameTitle(media,entry.media)))
   }
   for(const query of listQueries){
     if(hasLibraryFilters((query.queryKey[6]??{}) as LibraryReadFilters)){void queries.invalidateQueries({queryKey:query.queryKey,exact:true});continue}

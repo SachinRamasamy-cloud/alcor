@@ -8,7 +8,7 @@ import {useBackend} from '../../shared/api/backend'
 import {useFeedback} from '../../shared/feedback'
 import {Button,ErrorState} from '../../shared/ui'
 import {t} from '../../shared/content'
-import type {FeedPage} from './feed'
+import {filterRecommendationCache,type RecommendationCache} from './cache'
 import type {components} from '../../shared/api/schema'
 
 export type FeedbackMutation=components['schemas']['FeedbackMutation']
@@ -21,7 +21,7 @@ export function publishRecommendationFeedback(queries:QueryClient,owner:string,m
   if(current&&current.version>result.version)return
   void queries.cancelQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&['candidate-state','recommendations','recommendation-feedback','dismissed-recommendations'].includes(String(query.queryKey[2]))})
   queries.setQueryData(key,result)
-  if(result.dismissed)queries.setQueriesData<FeedPage>({queryKey:['private',owner,'recommendations']},previous=>previous&&Array.isArray(previous.items)?{...previous,items:previous.items.filter(item=>!sameTitle(item.media,media))}:previous)
+  if(result.dismissed)queries.setQueriesData<RecommendationCache>({queryKey:['private',owner,'recommendations']},previous=>filterRecommendationCache(previous,item=>!sameTitle(item,media)))
   if(result.changed){queries.removeQueries({queryKey:['private',owner,'recommendation-cursors']});queries.removeQueries({queryKey:['private',owner,'page-cursors','/recommendations']})}
   void queries.invalidateQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&['candidate-state','recommendations','dismissed-recommendations','history'].includes(String(query.queryKey[2]))})
 }
