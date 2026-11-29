@@ -1,0 +1,19 @@
+{
+  "added_paths": [
+    "/api/v1/me/adaptive/rank",
+    "/api/v1/me/adaptive/{media_type}",
+    "/api/v1/me/adaptive/{media_type}/rebuild"
+  ],
+  "removed_paths": [],
+  "changed_existing_paths": [],
+  "changed_existing_schemas": [],
+  "added_schemas": [
+    "AdaptiveConstraints",
+    "AdaptiveControlWrite",
+    "AdaptiveItem",
+    "AdaptivePage",
+    "AdaptiveRankRequest",
+    "AdaptiveRebuild",
+    "AdaptiveStatus"
+  ]
+}

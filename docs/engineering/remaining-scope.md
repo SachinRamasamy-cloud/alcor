@@ -64,3 +64,8 @@ REM-05a: approved saved-title/alias search, media/status scope, stable sorts, tr
 ## 27 November 2026 — REC-01 recommendation update
 
 REC-01: core/batch/cache implementation supplied. Pending: pinned React/TanStack/Vitest/lint/build/contracts/e2e verification, real PostgreSQL migration/RLS/EXPLAIN/load tests, Redis runtime, staged auth/provider/human acceptance. Exposure UTC policy/retention scheduling remains opt-in. Persistent recommendation snapshots remain blocked by provider rights/trusted-source prerequisites; not silently implemented.
+
+
+## 29 November 2026 — AI01 adaptive intelligence delivery
+
+Additive implementation against the exact 02:38:48 archive: learned 65-dimensional rating model with reversible sufficient statistics; reviewed feature import; sparse RLS/queue migrations 010–011; opt-in controls; bounded worker/ranking API; optional existing-theme learned shelf. Existing provider filters remain independent. Local numerical, controlled service-boundary and transport tests were executed; real PostgreSQL/Redis, migrations, full pinned frontend toolchain, browser validation and recommendation-quality evaluation are **not passed/accepted**. Feature corpus is not populated with real anime data; no source approval or traits were fabricated. See root `ADAPTIVE_VERIFICATION.md` and `ADAPTIVE_UPDATE_README.md` for exact tests, failures, setup and scope limitations. This is not a released or production-validated feature.

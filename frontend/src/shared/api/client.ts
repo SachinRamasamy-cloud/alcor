@@ -12,6 +12,7 @@ let tokenProvider: () => Promise<{ token: string; userId: string } | null> = asy
 export function setTokenProvider(provider: typeof tokenProvider) { tokenProvider = provider }
 
 const errorKeys: Record<string, MessageKey> = {
+  ADAPTIVE_DISABLED: 'adaptive.unavailable', ADAPTIVE_UNAVAILABLE: 'adaptive.unavailable', ADAPTIVE_CONTEXT_CHANGED: 'adaptive.changed',
   IDENTITY_CONFLICT: 'errors.identity', CANDIDATE_STATE_UNAVAILABLE: 'discovery.filterUnavailable', PERSONAL_STATE_UNAVAILABLE: 'discovery.filterUnavailable',
   NOT_FOUND: 'errors.notFound', INVALID_REQUEST: 'errors.invalid', INVALID_CURSOR: 'errors.invalid',
   UPSTREAM_UNAVAILABLE: 'errors.unavailable', CONFLICT: 'errors.conflict',

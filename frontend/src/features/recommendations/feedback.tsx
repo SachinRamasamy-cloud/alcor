@@ -23,7 +23,8 @@ export function publishRecommendationFeedback(queries:QueryClient,owner:string,m
   queries.setQueryData(key,result)
   if(result.dismissed)queries.setQueriesData<RecommendationCache>({queryKey:['private',owner,'recommendations']},previous=>filterRecommendationCache(previous,item=>!sameTitle(item,media)))
   if(result.changed){queries.removeQueries({queryKey:['private',owner,'recommendation-cursors']});queries.removeQueries({queryKey:['private',owner,'page-cursors','/recommendations']})}
-  void queries.invalidateQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&['candidate-state','recommendations','dismissed-recommendations','history'].includes(String(query.queryKey[2]))})
+  void queries.resetQueries({queryKey:['private',owner,'adaptive-feed']})
+  void queries.invalidateQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&['adaptive-feed','candidate-state','recommendations','dismissed-recommendations','history'].includes(String(query.queryKey[2]))})
 }
 export function useDismissedRecommendations(cursor=''){
   const {userId}=useAuth(),{ready}=useBackend()

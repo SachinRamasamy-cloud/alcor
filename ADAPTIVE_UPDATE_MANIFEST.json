@@ -1,0 +1,565 @@
+{
+  "baseline": "ALCOR-code-2026-11-29-023848.zip",
+  "baseline_archive_sha256": "444a99a42cb247c7b2e503f75f30832095bc4911e659b11cf5df27f9c3a5dbf3",
+  "modified_count": 16,
+  "added_count_excluding_manifest": 63,
+  "deleted_count": 0,
+  "own_hash_excluded": true,
+  "locks_unchanged": true,
+  "applied_migrations_001_to_009_unchanged": true,
+  "files": [
+    {
+      "path": ".env.example",
+      "change": "modified",
+      "baseline_sha256": "01d7b267b1a97b3ca70ff6c1c801b5dc729a381ecc5751eaa1c0436817d43c91",
+      "updated_sha256": "5630ed17dbc740b3ce17f62d72362ebdcaf9522533ef5ab9e32fffab3c2dc7dc",
+      "bytes": 664
+    },
+    {
+      "path": "ADAPTIVE_UPDATE_README.md",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "d0e6d338c637cd6788490e1c954e7e24844a11e929dd054ea85fec14b5dbc276",
+      "bytes": 19853
+    },
+    {
+      "path": "ADAPTIVE_VERIFICATION.md",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "048762b97173139c208cf844d6ea65d437736f8bc0cd973d329d589f498595dd",
+      "bytes": 11172
+    },
+    {
+      "path": "backend/app/algorithms/__init__.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "57914c7dcb3ad1c83059161ccb828b8a98bb199c5347f86d2bc64c6c4952f16e",
+      "bytes": 70
+    },
+    {
+      "path": "backend/app/algorithms/adaptive/__init__.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "5e44bf0df0a4bbfffd6051c247ad5bab7179630442b5e36363121d4dd6b94ffc",
+      "bytes": 219
+    },
+    {
+      "path": "backend/app/algorithms/adaptive/evidence.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "bf4fac3ac14f266d01aef840d782c9e2065a03c6e92c90c52aa008029cd45377",
+      "bytes": 2106
+    },
+    {
+      "path": "backend/app/algorithms/adaptive/feature_registry.json",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a1a0338a21a1fc045c2f09663753d4d5aa3ca6d2f7a517ca752a429e7b72755b",
+      "bytes": 7223
+    },
+    {
+      "path": "backend/app/algorithms/adaptive/features.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "8a244130a9619cff771b7618c31f06663dac6e9075246b5595c0adfebe91e71a",
+      "bytes": 2928
+    },
+    {
+      "path": "backend/app/algorithms/adaptive/learner.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "ca118e6dd34dac3b632264e784ae85293e484a51622a46c3ab31b24bd85b8f67",
+      "bytes": 2718
+    },
+    {
+      "path": "backend/app/algorithms/adaptive/rank.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a7e49c8f86ad25f2a54a892a480f31fee65a97d87aa66d8bd82e0fc3a6c30aad",
+      "bytes": 4770
+    },
+    {
+      "path": "backend/app/algorithms/adaptive/statistics.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "6db075e2727a81f672bfa519b0f6b2c02bcbaa022b950427dbc8fd5ef9def969",
+      "bytes": 3765
+    },
+    {
+      "path": "backend/app/core/config.py",
+      "change": "modified",
+      "baseline_sha256": "14c2525d92d10dc6a387750b5615ed8274d4bb98370299138976c7af29e78034",
+      "updated_sha256": "15c8bb6f316a2ed62d43b52d42c2b51c308c089a6db9bc35f803b5eea5765d4f",
+      "bytes": 2785
+    },
+    {
+      "path": "backend/app/infrastructure/rate_policy.py",
+      "change": "modified",
+      "baseline_sha256": "e25001ddfd020f96009c626d00d72cb25cd478b31a61c9a59a61a748b75559c6",
+      "updated_sha256": "dfe74338f16c8be34405fcaa658638f53ce5811a00679d0a19506ecc4b444c7e",
+      "bytes": 555
+    },
+    {
+      "path": "backend/app/modules/intelligence/__init__.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "3691ae1e4eca5ebec241883833e8c1e5fdd468d226464ce556743d9f0ce3e650",
+      "bytes": 78
+    },
+    {
+      "path": "backend/app/modules/intelligence/controls.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "6fff7a1be744ea4185229e3d923cecd9679f41d8275037851efc32a5b52011c8",
+      "bytes": 3366
+    },
+    {
+      "path": "backend/app/modules/intelligence/cursors.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "3b2ae0b55ed71f6637a8ea9d2ddbb6adb90c27289efb65cce10add081e322245",
+      "bytes": 2524
+    },
+    {
+      "path": "backend/app/modules/intelligence/ingestion.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "6dd60da275bff0b9199db111f8548ea64f1c9f4003dcfc6989da8ef3bf2117e1",
+      "bytes": 5940
+    },
+    {
+      "path": "backend/app/modules/intelligence/policy.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "07c1cbe937fbd599870822428cf1af76beb6b2d94754d64317e0295c4593001a",
+      "bytes": 2795
+    },
+    {
+      "path": "backend/app/modules/intelligence/repository.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "7eae6d845e514d91a753ed5648bd586e82a7d5453564bd92e88f33b59ef351d9",
+      "bytes": 3934
+    },
+    {
+      "path": "backend/app/modules/intelligence/routes.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "633c8db16f49c49e6adc2ae11345a7b44a25cc5b8b37865f22954259d19a89b7",
+      "bytes": 1904
+    },
+    {
+      "path": "backend/app/modules/intelligence/schemas.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "40bc4d70ef251fec7bc4c3cb59b892621dbffac36c83af8ccff35cc8991f779a",
+      "bytes": 3331
+    },
+    {
+      "path": "backend/app/modules/intelligence/service.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "cf698f741a8bcbbe1a8241662abf381766c4ff60347a8992513f4401697167df",
+      "bytes": 7084
+    },
+    {
+      "path": "backend/app/modules/intelligence/worker.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "5d982bebb111920598167c6a4c0ee7a4092695cb1ef7a8488d0b2cb7af28f4ae",
+      "bytes": 12224
+    },
+    {
+      "path": "backend/app/routing.py",
+      "change": "modified",
+      "baseline_sha256": "1b3e19fc9a1f046a67cfcdab96e113925c63497d15e74e02d8736ed87f66416d",
+      "updated_sha256": "77d75ca60e6886183d64cdbfdcdbd2b96102b61c10a2591556b3ee93f3fefded",
+      "bytes": 2127
+    },
+    {
+      "path": "backend/migrations/versions/010_adaptive_features.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "945732b1f021c926039b7ae6dbbdda53dc266f8779a738faa90154f451f05b1b",
+      "bytes": 3899
+    },
+    {
+      "path": "backend/migrations/versions/011_adaptive_learning.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "f0a6e86b67d9822761f73310358e9bb1b89ef56a18f3641b489af5527979a36b",
+      "bytes": 11092
+    },
+    {
+      "path": "backend/requirements-adaptive.txt",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "f6bb61b45819eab8399cadd8417c7c511ee94a46b0f224a193e304befb48948a",
+      "bytes": 246
+    },
+    {
+      "path": "backend/tests/adaptive/test_contracts.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "7fa975dbd8bf9c0c591b854bc17cc0d487c51305274b378668f82e9af8e9bd92",
+      "bytes": 6119
+    },
+    {
+      "path": "backend/tests/adaptive/test_evidence_ranking.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a18cb54c35bc2c57874fd8cd77abe2126e405336af7a1d12120024a7852c98e8",
+      "bytes": 6681
+    },
+    {
+      "path": "backend/tests/adaptive/test_ingestion.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a4555c8c6850b3cebb9fa662e07dc2ef5bcf2d102985c2cc4fa2ce60d93ff258",
+      "bytes": 2638
+    },
+    {
+      "path": "backend/tests/adaptive/test_mathematics.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "062786510d19685747f3ae9a5dabd18e1e68f85fa7f9806df5064b041a3080e9",
+      "bytes": 3261
+    },
+    {
+      "path": "backend/tests/adaptive/test_postgres_integration.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "bd41b2792bdbaa67e681ebe90a3d1c95a5f9138610a22833a57b40cdc59ce93b",
+      "bytes": 10256
+    },
+    {
+      "path": "backend/tests/adaptive/test_service.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "34776c517efee2676ba1d39fe4c691bc6da5272855320d085f2149496f6312d3",
+      "bytes": 6638
+    },
+    {
+      "path": "backend/tests/adaptive/test_tools.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "186c9b67c3e5dc56a2aa9ec342d13104383ed7a6425d0c8975bd09238c04441c",
+      "bytes": 1367
+    },
+    {
+      "path": "backend/tests/adaptive/test_transactions.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "1eaa9be4b77d1f877d0ad3d372f1fd05b39b126b08eef508d5995a9f2d70b98f",
+      "bytes": 9157
+    },
+    {
+      "path": "backend/tests/adaptive/test_worker_compute.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "2296f9ed992dfc31ae716bfb4410d8cf9a3ceff0dfe85e136a766cdc3a700e40",
+      "bytes": 2645
+    },
+    {
+      "path": "contracts/openapi.json",
+      "change": "modified",
+      "baseline_sha256": "0fb802e31a93996609c979804089c2641a4c593ba4b8cf0a147684ff880d18a0",
+      "updated_sha256": "de1a61541abbcf9408b5610d5ae4a9995ce66743a48e6732a027d32d5468439f",
+      "bytes": 230444
+    },
+    {
+      "path": "docs/engineering/acceptance-record.md",
+      "change": "modified",
+      "baseline_sha256": "f7eb577d18002c7163316aac0f5d1d79419d3c7e79bec54b0bb2f10e69fbcbe6",
+      "updated_sha256": "59465757c883b32c54ba9456525583f7b308c6b97355c80d7ff5ade50ae8ae77",
+      "bytes": 113829
+    },
+    {
+      "path": "docs/engineering/adaptive-interface.md",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a3211eb95b02e302ef79920a8d03e89081763157bfc7d7ebd324a81a2ace4cf1",
+      "bytes": 857
+    },
+    {
+      "path": "docs/engineering/error-log.md",
+      "change": "modified",
+      "baseline_sha256": "c426929541308b71f6f0ec31539b12bed967b35df21cbe86378305903c12a3e5",
+      "updated_sha256": "11c6a587d8a2820fa61ba596ce5ea1d85e1eb4d08ae9a6910585a46dc8f902f1",
+      "bytes": 72787
+    },
+    {
+      "path": "docs/engineering/recommendation-contract.md",
+      "change": "modified",
+      "baseline_sha256": "283ceb316c77323e5c57b77f3fd1c92fe368c4eda8c1e6c54bfc19f3bc11e29f",
+      "updated_sha256": "7694a28aaf9bcb036ef79c5939681c3880aee094e5c5b9cedee9cc9f13bb5228",
+      "bytes": 2973
+    },
+    {
+      "path": "docs/engineering/remaining-scope.md",
+      "change": "modified",
+      "baseline_sha256": "df2655baa012575d3474bd9810121a2ab7504f109bef877469ebe1569926700e",
+      "updated_sha256": "6bc5be41b43f6defc2256dcbab1de5ac8312d6c2770deb0178edb290b8168519",
+      "bytes": 12302
+    },
+    {
+      "path": "docs/engineering/work-orders/AI01-adaptive-learning.md",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "4c7445ac2be78441ab374bdb857128b2baf888aa853f0c56957df2eeddca397c",
+      "bytes": 3039
+    },
+    {
+      "path": "docs/product/implemented-features.md",
+      "change": "modified",
+      "baseline_sha256": "15e73a6151f6dd4a638385255de55bfc28c797497ea1895ebd9af6a82df8f250",
+      "updated_sha256": "24247bf0d8d8dd27d32de060b12af8a95cbaabb50da2a1571d04d6d95ab10c29",
+      "bytes": 10670
+    },
+    {
+      "path": "frontend/.env.example",
+      "change": "modified",
+      "baseline_sha256": "a5bce0c44a3396c8d1fc656fadd27e96ea7e43de31287851fef07777f4e38589",
+      "updated_sha256": "18019955a22d0b72e03e6e917c065ed1a016e1cf35df266940a3526c69d87e8c",
+      "bytes": 523
+    },
+    {
+      "path": "frontend/src/content/en/common.json",
+      "change": "modified",
+      "baseline_sha256": "20fe8806ee8ce1e79e1d405d5c1d60a592aa1a430df8860cf56e146af9f07025",
+      "updated_sha256": "d4bc50ed0c1ed43838c01fc1d8a108b37586041acbaee509aa213328b84958ff",
+      "bytes": 34058
+    },
+    {
+      "path": "frontend/src/features/library/cache.ts",
+      "change": "modified",
+      "baseline_sha256": "a4786e709b039d81d360b421bf2bede12a615c7779e2d959caa92b48e1eac4f0",
+      "updated_sha256": "748a8a0b49f745657311cfe67b2a039a045ad79ead1f840695d4017a17fa7a20",
+      "bytes": 6965
+    },
+    {
+      "path": "frontend/src/features/recommendations/adaptive-client.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "aa797f282e15ae2f037f573bdc6281638adb26c016155b3dd5e2389b14b868da",
+      "bytes": 1134
+    },
+    {
+      "path": "frontend/src/features/recommendations/adaptive-schema.ts",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "cdc01f8f764f45c56ddeef4ca108bdbd0f8ad77187252947cb8ea55c932f60e1",
+      "bytes": 1767
+    },
+    {
+      "path": "frontend/src/features/recommendations/adaptive-view.tsx",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "e54c48bd4c8d29816ecb3ca2271b74d267aad5a464e89f4d8a467c7f2f2cdb15",
+      "bytes": 5487
+    },
+    {
+      "path": "frontend/src/features/recommendations/feedback.tsx",
+      "change": "modified",
+      "baseline_sha256": "fe25c72885cc2877c45a1231344606cc122ac6888f8f2d302b021cfe5ad20b03",
+      "updated_sha256": "4ef8109add2758f4ee98b64603b07de35162d7fbd6baf49c98409ae706ae9513",
+      "bytes": 5228
+    },
+    {
+      "path": "frontend/src/features/recommendations/views.tsx",
+      "change": "modified",
+      "baseline_sha256": "714970bd4b3c9391ed9dd084ec3fdf9d3be3fb2242903173055d4f20f0d420e2",
+      "updated_sha256": "5304f1f30e7769933b8629d225862de7657eb60b23518a97f738a84784392aba",
+      "bytes": 12961
+    },
+    {
+      "path": "frontend/src/shared/api/client.ts",
+      "change": "modified",
+      "baseline_sha256": "3e13b9f31e8d018d52ce395f2875dbe609b3bf070ef585f23d2a49cb3547afaf",
+      "updated_sha256": "fbd02ef6c9c425d141ce55b47b2022573f9197ba8a84c3d6ce6ebe717432fb58",
+      "bytes": 4437
+    },
+    {
+      "path": "frontend/tests/adaptive-client.test.cjs",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "d0654968be70b66411ea9f3ddf9e34023b0ffc05a4b7cefb252d9127f8146d1e",
+      "bytes": 3452
+    },
+    {
+      "path": "scripts/adaptive_demo.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "a7ce982057d972c5060338fc83240165712326aae969cee4e0e5fdf03a79bc2b",
+      "bytes": 3378
+    },
+    {
+      "path": "scripts/adaptive_feature_ingest.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "83c930c840262c0835b88674717e919ee72e00d3230ff03a430e455f3967f197",
+      "bytes": 1826
+    },
+    {
+      "path": "scripts/adaptive_worker.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "fa38cc87a357e186cc7c69d63a74d835867eeeabf12662949f14b59e67d07a0d",
+      "bytes": 1790
+    },
+    {
+      "path": "scripts/benchmark_adaptive.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "3f9d2233b9517ba26bfdce22b13d9a9a58a5264e6188ef03301c14a4e24735a2",
+      "bytes": 2889
+    },
+    {
+      "path": "scripts/generate_adaptive_contract.py",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "bd5f1452d107ad7b3fbcee1355ffbbd1a47a84b192e8f7b49b1de68bc7de1b94",
+      "bytes": 2512
+    },
+    {
+      "path": "verification/adaptive/adaptive-tests.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "9fd5aeb7dbec5c76b237794b37aabdcdff97f499a260290d91d561814662ada7",
+      "bytes": 190
+    },
+    {
+      "path": "verification/adaptive/backend-available.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "47e21e4637a299cda9414416d30c4f1918d381bbf4e3fdc76a79092e5b55ee84",
+      "bytes": 272
+    },
+    {
+      "path": "verification/adaptive/backend-full.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "7e23cd99099a39eddaa5b328855f4448ae197812aa0cc412bfe563524aa1d6f3",
+      "bytes": 5899
+    },
+    {
+      "path": "verification/adaptive/baseline-backend.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "5765f0d24a9278c9c2bf65334b16ad06eb64190a0da138651a75861f39ba325b",
+      "bytes": 5683
+    },
+    {
+      "path": "verification/adaptive/benchmark.json",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "9034fa51a45dd4e3a57493c3f30f9775228dee8824c0b4fafe00d10a3fe6194e",
+      "bytes": 987
+    },
+    {
+      "path": "verification/adaptive/benchmark_before_similarity.json",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "f471452bd276fdd34926adca4a055b40ca132be2658d4e18ae73a01837c5ddf8",
+      "bytes": 1000
+    },
+    {
+      "path": "verification/adaptive/demo.json",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "c676885e046a81cb708dc6d2cd503633273cc10f1fdcaa6f565d973f9d7129a8",
+      "bytes": 690
+    },
+    {
+      "path": "verification/adaptive/dependency-install.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "6c7a0599da29ce99c084b704c2c8f7a26a4d788702017e56ea3e82e4d26abaa2",
+      "bytes": 1995
+    },
+    {
+      "path": "verification/adaptive/environment.json",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "6db6fb7dd1bef6b3cc922877f9b0b916cb556d065a4e5252ed9ad041d4f0a546",
+      "bytes": 110
+    },
+    {
+      "path": "verification/adaptive/frontend-adapters.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "7f9b45a8ad6d619299299a62a21914a2ebc05e5364ba95a3af9136e3a3a9cb4a",
+      "bytes": 5907
+    },
+    {
+      "path": "verification/adaptive/frontend-build.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "48afab0f22acf6a54fb1cd85e1939379d9c09ba352c98eefb36cdae57a190b1a",
+      "bytes": 413
+    },
+    {
+      "path": "verification/adaptive/frontend-core.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "b30b61c47ddc49a3e059a99a7c661e09f2c4abddb09aa0f2c571cbd386739d0b",
+      "bytes": 6997
+    },
+    {
+      "path": "verification/adaptive/frontend-lint.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "8dab863a4fe22a2320cb3d09127a58fbcdb29a68829e1c261f3843920e7eb11d",
+      "bytes": 61
+    },
+    {
+      "path": "verification/adaptive/frontend-new-client.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "af9f83a933a200da9799ab772c8f9cfc918666872bb57ba1341ded2383b52200",
+      "bytes": 1595
+    },
+    {
+      "path": "verification/adaptive/frontend-typecheck.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "3db3edcb7b0af256e214422776cbcf4173310d6fc3d1eb9b7f600ffd35433f94",
+      "bytes": 403
+    },
+    {
+      "path": "verification/adaptive/frontend-vitest.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "08965b8cff831c9e6bc69bbcec846d07d68861de1389956cdc35d24e3e11952f",
+      "bytes": 69
+    },
+    {
+      "path": "verification/adaptive/openapi-comparison.json",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "6238f4331230570fa0a0acb9e56986a03991f6e0dc86bd5336a56f343b03d32f",
+      "bytes": 427
+    },
+    {
+      "path": "verification/adaptive/python-compile.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "verification/adaptive/ruff.log",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "8e82477b3db03a444d99ee30e62c4f5e7cf9fa472ea2b12ab858bf1d603fca2e",
+      "bytes": 45
+    },
+    {
+      "path": "verification/adaptive/typescript-syntax.json",
+      "change": "added",
+      "baseline_sha256": null,
+      "updated_sha256": "73b29aece284c88e7207766343380fd676f966a6e7e5451fbe7dfd4b88bca914",
+      "bytes": 94
+    }
+  ]
+}

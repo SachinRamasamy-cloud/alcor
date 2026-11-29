@@ -1,0 +1,54 @@
+Adapter transpiler: TypeScript 5.8.3; not a full application typecheck
+TAP version 13
+# Adapter transpiler: TypeScript 5.8.3; not a full application typecheck
+# Subtest: adaptive feature flag is explicit opt-in, not implicitly enabled
+ok 1 - adaptive feature flag is explicit opt-in, not implicitly enabled
+  ---
+  duration_ms: 1.359748
+  type: 'test'
+  ...
+# Subtest: status uses current owner credentials and no provider request
+ok 2 - status uses current owner credentials and no provider request
+  ---
+  duration_ms: 22.335252
+  type: 'test'
+  ...
+# Subtest: consent writes versioned agreement, never a model or fake rating
+ok 3 - consent writes versioned agreement, never a model or fake rating
+  ---
+  duration_ms: 1.958931
+  type: 'test'
+  ...
+# Subtest: rank preserves signed cursor and history mode without sending personal history
+ok 4 - rank preserves signed cursor and history mode without sending personal history
+  ---
+  duration_ms: 1.250033
+  type: 'test'
+  ...
+# Subtest: rebuild is explicit and versioned
+ok 5 - rebuild is explicit and versioned
+  ---
+  duration_ms: 0.745633
+  type: 'test'
+  ...
+# Subtest: account changes reject late learned recommendations
+ok 6 - account changes reject late learned recommendations
+  ---
+  duration_ms: 1.102351
+  type: 'test'
+  ...
+# Subtest: rank failure does not become an empty successful personalized page
+ok 7 - rank failure does not become an empty successful personalized page
+  ---
+  duration_ms: 0.923421
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 451.852213

@@ -1,0 +1,5 @@
+{
+  "python --version": "Python 3.13.5",
+  "node --version": "v22.16.0",
+  "tsc --version": "Version 5.8.3"
+}

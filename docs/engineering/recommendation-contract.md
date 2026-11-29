@@ -16,3 +16,8 @@ Missing source fields or missing user preferences remove that factor from both n
 Independent example: genre matches (30), studio does not (10), source quality 8/10 (15), other factors unavailable. Expected score = (30 + 0 + 12) / 55 = 42/55. A title with missing quality uses denominator 40 rather than pretending score zero. Completed/dropped/not-interested/dismissed titles are excluded before ranking and pagination. Planned inclusion follows the saved preference. Verified franchise data can provide diversity; missing franchise coverage is declared rather than guessed.
 
 Approval status: deferred by the owner on 25 November 2026. Do not implement this scoring proposal without a new explicit approval. This is a product heuristic, not a scientifically validated prediction or a match percentage. Release still needs engineering/editorial review. Other authorized features continue independently.
+
+
+## 29 November 2026 — Separate owner-requested adaptive implementation
+
+The explicit chat request to implement learned online taste ranking against `ALCOR-code-2026-11-29-023848.zip` authorizes local AI01 work. It does **not** approve or activate the six-factor heuristic above. The new, default-off implementation uses corrected explicit ratings, reviewed versioned features and reversible ridge sufficient statistics. See `work-orders/AI01-adaptive-learning.md` and root `ADAPTIVE_UPDATE_README.md`. Human acceptance, provider/feature rights, real PostgreSQL validation, frontend integration and empirical quality gates remain pending. No release or deployment is claimed.

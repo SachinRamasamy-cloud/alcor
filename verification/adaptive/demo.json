@@ -1,0 +1,25 @@
+{
+  "synthetic": true,
+  "provider_order": [
+    "fictional-power-progression",
+    "fictional-strategy"
+  ],
+  "same_genres": true,
+  "user_a_ranking": [
+    "fictional-strategy",
+    "fictional-power-progression"
+  ],
+  "user_b_ranking": [
+    "fictional-power-progression",
+    "fictional-strategy"
+  ],
+  "after_correcting_a_ratings": [
+    "fictional-power-progression",
+    "fictional-strategy"
+  ],
+  "observations_per_user": 24,
+  "double_counted_corrections": false,
+  "raw_statistics_bytes": 17740,
+  "model": "65-dimensional reversible regularized regression",
+  "limitations": "Original synthetic annotations. No live database, provider, or recommendation-quality benchmark."
+}

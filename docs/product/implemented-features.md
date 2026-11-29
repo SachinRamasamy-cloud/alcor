@@ -54,3 +54,8 @@ Remaining-plan REM-05a: owned saved-title/original/alias search and deterministi
 ## 27 November 2026 — REC-01 recommendation update
 
 Recommendation/data/cache code addition (REC-01): typed batch state, shared sparse-history policy, pure TS core and bounded cache integration; conditional client-exposure storage disabled by default. Focused tests passed; full stack validation pending. No persistent recommendation snapshots, learned scoring or production authorization claimed.
+
+
+## 29 November 2026 — AI01 adaptive intelligence delivery
+
+Additive implementation against the exact 02:38:48 archive: learned 65-dimensional rating model with reversible sufficient statistics; reviewed feature import; sparse RLS/queue migrations 010–011; opt-in controls; bounded worker/ranking API; optional existing-theme learned shelf. Existing provider filters remain independent. Local numerical, controlled service-boundary and transport tests were executed; real PostgreSQL/Redis, migrations, full pinned frontend toolchain, browser validation and recommendation-quality evaluation are **not passed/accepted**. Feature corpus is not populated with real anime data; no source approval or traits were fabricated. See root `ADAPTIVE_VERIFICATION.md` and `ADAPTIVE_UPDATE_README.md` for exact tests, failures, setup and scope limitations. This is not a released or production-validated feature.

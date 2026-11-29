@@ -4,6 +4,7 @@ READ_BATCH_ROUTES = frozenset({
     "/api/v1/me/discovery-exclusions",
     "/api/v1/me/recommendation-feedback/read",
     "/api/v1/me/candidate-state",
+    "/api/v1/me/adaptive/rank",
 })
 
 

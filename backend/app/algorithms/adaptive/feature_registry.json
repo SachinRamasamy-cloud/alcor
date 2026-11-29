@@ -1,0 +1,433 @@
+{
+  "schema": "narrative-v1",
+  "dimensions": 65,
+  "values": 32,
+  "masks": 32,
+  "intercept": 1,
+  "prior_precision": [
+    1,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32,
+    32
+  ],
+  "status": "pilot-not-quality-validated",
+  "coverage_min_known": 8,
+  "readiness_min_ratings": 10,
+  "rating_objective": "(integer_rating-5.5)/4.5",
+  "fields": [
+    {
+      "index": 0,
+      "key": "action",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 1,
+      "key": "adventure",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 2,
+      "key": "fantasy",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 3,
+      "key": "science_fiction",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 4,
+      "key": "mystery",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 5,
+      "key": "psychological",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 6,
+      "key": "romance",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 7,
+      "key": "comedy",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 8,
+      "key": "drama",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 9,
+      "key": "horror",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 10,
+      "key": "sports",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 11,
+      "key": "slice_of_life",
+      "kind": "genre",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 12,
+      "key": "strategic_conflict",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 13,
+      "key": "political_intrigue",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 14,
+      "key": "protagonist_planning",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 15,
+      "key": "moral_ambiguity",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 16,
+      "key": "world_building",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 17,
+      "key": "layered_mystery",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 18,
+      "key": "slow_burn",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 19,
+      "key": "rapid_pacing",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 20,
+      "key": "character_growth",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 21,
+      "key": "tragedy",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 22,
+      "key": "emotional_intensity",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 23,
+      "key": "power_progression",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 24,
+      "key": "ensemble_focus",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 25,
+      "key": "philosophical_themes",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 26,
+      "key": "romance_centrality",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 27,
+      "key": "character_agency",
+      "kind": "narrative",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": true
+    },
+    {
+      "index": 28,
+      "key": "final_unit_count",
+      "kind": "structure",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": false
+    },
+    {
+      "index": 29,
+      "key": "unit_runtime",
+      "kind": "structure",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": false
+    },
+    {
+      "index": 30,
+      "key": "narrative_closure",
+      "kind": "structure",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": false
+    },
+    {
+      "index": 31,
+      "key": "episodic_structure",
+      "kind": "structure",
+      "unknown": null,
+      "range": [
+        0,
+        1
+      ],
+      "user_explanation_allowed": false
+    }
+  ],
+  "evidence_rule": "Only reviewed original or licensed evidence; never infer narrative traits from title or genre; closure is spoiler-sensitive and not exposed."
+}

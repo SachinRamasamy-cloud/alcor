@@ -28,7 +28,7 @@ export function publishLibraryEntry(queries:QueryClient,owner:string,serverEntry
   const previous=previousStatus??listQueries.flatMap(query=>(query.state.data as LibraryPage|undefined)?.data??[]).find(item=>sameTitle(item.media,entry.media))
   if(previous&&previous.version>entry.version)return false
   const known=previousStatus!==undefined||Boolean(previous)
-  const relevant=new Set(['candidate-state','media-status','discovery-exclusions','anilist-catalogue','shelf-refill','recommendations','library','wishlist'])
+  const relevant=new Set(['adaptive-feed','adaptive-status','candidate-state','media-status','discovery-exclusions','anilist-catalogue','shelf-refill','recommendations','library','wishlist'])
   void queries.cancelQueries({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&relevant.has(String(query.queryKey[2]))})
   queries.setQueriesData<Entry|null>({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&query.queryKey[2]==='media-status'&&query.queryKey[3]===entry.media.media_type&&aliases.includes(String(query.queryKey[4]))},entry.deleted_at?null:entry)
   queries.setQueriesData<Entry[]>({predicate:query=>query.queryKey[0]==='private'&&query.queryKey[1]===owner&&query.queryKey[2]==='media-status'&&aliases.includes(String(query.queryKey[3]))},previous=>previous?entry.deleted_at?previous.filter(item=>!sameTitle(item.media,entry.media)):[...previous.filter(item=>!sameTitle(item.media,entry.media)),entry]:previous)
@@ -65,6 +65,8 @@ export function publishLibraryEntry(queries:QueryClient,owner:string,serverEntry
       return {...page,data,total,total_pages:Math.max(1,Math.ceil(total/24))}
     })
   }
+  void queries.resetQueries({queryKey:[...scope,'adaptive-feed']})
+  void queries.invalidateQueries({queryKey:[...scope,'adaptive-status']})
   queries.removeQueries({queryKey:[...scope,'page-cursors']})
   queries.removeQueries({queryKey:[...scope,'recommendation-cursors']})
   void queries.invalidateQueries({queryKey:[...scope,'candidate-state']})

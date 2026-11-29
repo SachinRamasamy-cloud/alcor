@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     # F02 approves thresholds/retention, not the meaning of day. UTC is explicit
     # opt-in; leaving this disabled performs no impression collection.
     recommendation_exposure_day_policy: Literal["disabled", "utc"] = "disabled"
+    # Experimental rating-only learner. No automatic enrollment or source ingestion.
+    adaptive_learning_enabled: bool = False
+    adaptive_rank_mode: Literal["off", "shadow", "pilot"] = "off"
+    adaptive_feature_ingest_enabled: bool = False
+    adaptive_worker_database_url: SecretStr | None = None
+    adaptive_cursor_secret: SecretStr | None = None
     supabase_url: str = ""
     jwt_issuer: str = ""
     jwt_audience: str = "authenticated"
@@ -39,6 +45,12 @@ class Settings(BaseSettings):
                 for origin in self.allowed_origins
             ):
                 raise ValueError("Explicit HTTPS production origins are required")
+        if self.adaptive_rank_mode != "off" and not self.adaptive_learning_enabled:
+            raise ValueError("Adaptive ranking requires the learning/storage capability")
+        if self.adaptive_rank_mode != "off" and (
+            self.adaptive_cursor_secret is None or len(self.adaptive_cursor_secret.get_secret_value()) < 32
+        ):
+            raise ValueError("Adaptive ranking requires a server-only cursor secret of at least 32 characters")
         return self
 
 

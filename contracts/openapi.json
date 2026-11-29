@@ -101,6 +101,318 @@
         "title": "ActivityRead",
         "type": "object"
       },
+      "AdaptiveConstraints": {
+        "additionalProperties": false,
+        "properties": {
+          "excluded_genres": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Excluded Genres",
+            "type": "array"
+          },
+          "excluded_themes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Excluded Themes",
+            "type": "array"
+          },
+          "formats": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Formats",
+            "type": "array"
+          },
+          "max_units": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Units"
+          }
+        },
+        "title": "AdaptiveConstraints",
+        "type": "object"
+      },
+      "AdaptiveControlWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledge_rating_use": {
+            "default": false,
+            "title": "Acknowledge Rating Use",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "expected_version": {
+            "minimum": 0.0,
+            "title": "Expected Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "expected_version"
+        ],
+        "title": "AdaptiveControlWrite",
+        "type": "object"
+      },
+      "AdaptiveItem": {
+        "properties": {
+          "feature_basis": {
+            "enum": [
+              "metadata",
+              "narrative"
+            ],
+            "title": "Feature Basis",
+            "type": "string"
+          },
+          "media": {
+            "$ref": "#/components/schemas/Media"
+          },
+          "reason": {
+            "const": "learned_from_ratings",
+            "default": "learned_from_ratings",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media",
+          "feature_basis"
+        ],
+        "title": "AdaptiveItem",
+        "type": "object"
+      },
+      "AdaptivePage": {
+        "properties": {
+          "feature_coverage": {
+            "default": 0,
+            "title": "Feature Coverage",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdaptiveItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "model_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Revision"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "partial": {
+            "default": false,
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "pool_scanned": {
+            "default": 0,
+            "title": "Pool Scanned",
+            "type": "integer"
+          },
+          "preferences_version": {
+            "default": 0,
+            "title": "Preferences Version",
+            "type": "integer"
+          },
+          "schema_id": {
+            "const": "narrative-v1",
+            "default": "narrative-v1",
+            "title": "Schema Id",
+            "type": "string"
+          },
+          "source": {
+            "const": "approved_feature_pool",
+            "default": "approved_feature_pool",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "disabled",
+              "opted_out",
+              "pending",
+              "ready",
+              "insufficient",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "AdaptivePage",
+        "type": "object"
+      },
+      "AdaptiveRankRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCandidate"
+            },
+            "maxItems": 100,
+            "title": "Candidates",
+            "type": "array"
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/AdaptiveConstraints"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 32768,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "media_type": {
+            "enum": [
+              "anime",
+              "manga"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          },
+          "mode": {
+            "default": "new_to_me",
+            "enum": [
+              "all",
+              "hide_watched",
+              "new_to_me"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_type"
+        ],
+        "title": "AdaptiveRankRequest",
+        "type": "object"
+      },
+      "AdaptiveRebuild": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_version"
+        ],
+        "title": "AdaptiveRebuild",
+        "type": "object"
+      },
+      "AdaptiveStatus": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "covered_ratings": {
+            "default": 0,
+            "title": "Covered Ratings",
+            "type": "integer"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "minimum_ratings": {
+            "default": 10,
+            "title": "Minimum Ratings",
+            "type": "integer"
+          },
+          "model_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Revision"
+          },
+          "schema_id": {
+            "const": "narrative-v1",
+            "default": "narrative-v1",
+            "title": "Schema Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "disabled",
+            "enum": [
+              "disabled",
+              "opted_out",
+              "pending",
+              "ready",
+              "insufficient",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "default": 0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "waiting_for_features": {
+            "default": 0,
+            "title": "Waiting For Features",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "AdaptiveStatus",
+        "type": "object"
+      },
       "CandidateBatch": {
         "properties": {
           "candidates": {
@@ -5295,6 +5607,203 @@
         "summary": "Undo",
         "tags": [
           "reporting"
+        ]
+      }
+    },
+    "/api/v1/me/adaptive/rank": {
+      "post": {
+        "operationId": "rank_api_v1_me_adaptive_rank_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdaptiveRankRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdaptivePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rank",
+        "tags": [
+          "adaptive-intelligence"
+        ]
+      }
+    },
+    "/api/v1/me/adaptive/{media_type}": {
+      "get": {
+        "operationId": "status_api_v1_me_adaptive__media_type__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "anime",
+                "manga"
+              ],
+              "title": "Media Type",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdaptiveStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Status",
+        "tags": [
+          "adaptive-intelligence"
+        ]
+      },
+      "put": {
+        "operationId": "control_api_v1_me_adaptive__media_type__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "anime",
+                "manga"
+              ],
+              "title": "Media Type",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdaptiveControlWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdaptiveStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Control",
+        "tags": [
+          "adaptive-intelligence"
+        ]
+      }
+    },
+    "/api/v1/me/adaptive/{media_type}/rebuild": {
+      "post": {
+        "operationId": "rebuild_api_v1_me_adaptive__media_type__rebuild_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "anime",
+                "manga"
+              ],
+              "title": "Media Type",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdaptiveRebuild"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdaptiveStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rebuild",
+        "tags": [
+          "adaptive-intelligence"
         ]
       }
     },

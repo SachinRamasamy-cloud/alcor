@@ -1,0 +1,46 @@
+{
+  "synthetic": true,
+  "python": "3.13.5",
+  "numpy": "2.3.5",
+  "blas_threads": "1",
+  "dimension": 65,
+  "results": {
+    "rebuild_350_and_solve": {
+      "samples": 30,
+      "p50_ms": 31.852773499999998,
+      "p95_ms": 35.58513579999999
+    },
+    "replace_one_rating_and_solve": {
+      "samples": 30,
+      "p50_ms": 0.36555099999999996,
+      "p95_ms": 0.41243384999999994
+    },
+    "decode_and_solve": {
+      "samples": 30,
+      "p50_ms": 0.39849500000000004,
+      "p95_ms": 0.4937568
+    },
+    "score_1000": {
+      "samples": 30,
+      "p50_ms": 0.019725,
+      "p95_ms": 0.02362424999999999
+    },
+    "uncertainty_300": {
+      "samples": 30,
+      "p50_ms": 0.276952,
+      "p95_ms": 0.32135115
+    },
+    "diversify_select_24_of_300": {
+      "samples": 30,
+      "p50_ms": 6.7037575,
+      "p95_ms": 7.413924799999999
+    }
+  },
+  "exclusions": [
+    "database",
+    "HTTP",
+    "provider retrieval",
+    "concurrent load",
+    "real recommendation quality"
+  ]
+}

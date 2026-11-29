@@ -1,3 +1,4 @@
+import {AdaptiveShelf} from './adaptive-view'
 import {RecommendationExposure} from './exposures'
 import {useEffect,useState,type ReactNode} from 'react'
 import {useQueryClient} from '@tanstack/react-query'
@@ -91,7 +92,7 @@ function PersonalFeeds({type,mode,showFavorites=true,showTaste=true,enabled=true
 }
 export function PersonalShelves(props:{type:'anime'|'manga';mode:DiscoveryMode;showFavorites?:boolean;showTaste?:boolean;enabled?:boolean;showFavoriteFilters?:boolean}){
   const {userId}=useAuth()
-  return userId?<PersonalFeeds key={`${userId}:${props.type}`} {...props}/>:null
+  return userId?<>{props.enabled!==false&&<AdaptiveShelf type={props.type} mode={props.mode}/>}<PersonalFeeds key={`${userId}:${props.type}`} {...props}/></>:null
 }
 function HomePersonal({mode}:{mode:DiscoveryMode}){
   const favorites=useFavorites(),preferences=usePreferences()

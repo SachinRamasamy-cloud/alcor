@@ -13,6 +13,7 @@ from app.core.errors import AppError
 from app.modules.catalogue.routes import router as catalogue_router
 from app.modules.collections.routes import router as collections_router
 from app.modules.discovery.routes import router as discovery_router
+from app.modules.intelligence.routes import router as intelligence_router
 from app.modules.library.routes import router as library_router
 from app.modules.preferences.routes import router as preferences_router
 from app.modules.reporting.routes import router as reporting_router
@@ -28,6 +29,7 @@ def create_api(*, lifespan=None):
     api.include_router(reporting_router)
     api.include_router(preferences_router)
     api.include_router(discovery_router)
+    api.include_router(intelligence_router)
 
     @api.get("/api/v1/health", tags=["system"])
     async def health() -> dict[str, str]:

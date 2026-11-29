@@ -1,0 +1,4 @@
+# Optional, explicitly installed numerical runtime for Adaptive Intelligence.
+# Preserve the existing API uv.lock and all existing pins.
+# After uv sync --locked: uv pip install --python .venv/bin/python -r requirements-adaptive.txt
+numpy==2.3.5
