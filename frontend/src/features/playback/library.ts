@@ -38,8 +38,18 @@ export function mergeEpisodes(media:Pick<Media,'status'|'total_units'>,metadata:
     }else rows.push({...listing,order:rows.length+1,filler:false,recap:false})
     playable.add(listing.key)
   }
-  if(!rows.length&&media.status==='FINISHED'&&media.total_units&&media.total_units<=5000){
-    for(let n=1;n<=media.total_units;n++)rows.push({key:String(n),label:String(n),order:n,kind:'regular',filler:false,recap:false})
+  const count=media.total_units
+  if(media.status==='FINISHED'&&count&&Number.isInteger(count)&&count>rows.length&&count<=5000){
+    const numbered=new Map(rows.map(row=>[row.key,row]))
+    // Never infer positions for padded keys, specials or ambiguous numbering.
+    if(numbered.size===rows.length&&rows.every(row=>row.kind==='regular'&&row.key===row.label&&
+      /^[1-9][0-9]*$/.test(row.key)&&Number(row.key)<=count)){
+      const complete=Array.from({length:count},(_,i)=>{
+        const key=String(i+1)
+        return numbered.get(key)??{key,label:key,order:i+1,kind:'regular' as const,filler:false,recap:false}
+      })
+      return {rows:complete,playable}
+    }
   }
   return {rows,playable}
 }

@@ -294,3 +294,8 @@ Packaging check: first generated patch failed on an original file lacking a fina
 - A combined background launch and probe was blocked. Running the pinned Commons launcher directly restored inventory. Live Chromium initially got connection refused on 5173. Restarting Vite restored playback and quality switching. Fixture media error 4 is intentional for fallback.
 - Mobile inspection showed the inherited play button margin displaced the center. Reset it and test alignment. Diff review caught PowerShell substitution of punctuation. Use ASCII copy. Typecheck still has 15 existing catalogue and recommendations test errors. Watch bundle size warning remains.
 - Metadata probes to /anime/anilist-* returned 422 because that endpoint expects internal IDs. Verified all 11 identities through AniList GraphQL and checked availability separately using the playback inventory endpoint.
+
+## PB-06 | 27 December 2026
+
+- Watch hid metadata when inventory failed or lacked an episode. First browser run passed 13 of 14. Mixing metadata into playable thumbnails violated the touch test (3 instead of 2). Kept playable navigation separate and reused EpisodeList for the rest. Final browser run passed 15 of 15, including deliberate broken-source fallback.
+- Typecheck still exits 1 with the existing 15 catalogue and recommendation test type mismatches. Outside PB-06 scope. Changed-file ESLint and Vite build passed. Global typecheck remains unresolved.

@@ -5,6 +5,7 @@ import {useQuery,useQueryClient} from '@tanstack/react-query'
 import videojs from 'video.js'
 import 'video.js/dist/video-js.css'
 import './watch.css'
+import {EpisodeList} from '../catalogue/episode-list'
 import {useMedia,useEpisodes} from '../catalogue'
 import {api,type EpisodePage} from '../../shared/api/client'
 import {resolveMediaId} from '../../shared/api/identity'
@@ -23,10 +24,11 @@ export default function Watch(){
   const metadata=useEpisodes(id,!!media.data)
   const inventory=useInventory(id)
   const {userId,loading}=useAuth()
-  if(media.error||inventory.error)return <ErrorState error={media.error??inventory.error!} retry={()=>location.reload()}/>
+  if(media.error)return <ErrorState error={media.error} retry={()=>location.reload()}/>
   if(loading||media.isPending||metadata.isPending||inventory.isPending)return <Loading variant="episodes"/>
-  const {rows,playable}=mergeEpisodes(media.data,metadata.data?.data??[],inventory.data)
+  const {rows,playable}=mergeEpisodes(media.data,metadata.data?.data??[],inventory.isError?[]:inventory.data??[])
   const list=rows.filter(row=>playable.has(row.key))
+  const unavailable=rows.filter(row=>!playable.has(row.key))
   const index=list.findIndex(row=>row.key===episode)
   const current=list[index]
   const artwork=media.data.banner_url||media.data.image_url
@@ -36,11 +38,17 @@ export default function Watch(){
       {current.title&&current.title!==media.data.title&&<> · {current.title}</>}</p>}
   </div>
   return <div className="shell page-body alcor-watch">
-    {!current?<>{title}<p role="alert">{t('playback.unavailable')}</p></>:
+    {inventory.isError?<>{title}<ErrorState error={inventory.error} retry={()=>void inventory.refetch()}/></>:!current?<>{title}<p role="alert">{t('playback.unavailable')}</p></>:
       <Session identity={id.startsWith('mal-')&&media.data.source_ids?.anilist?'anilist-'+media.data.source_ids.anilist:id}
         key={JSON.stringify([userId,id,episode])} reference={id} episode={episode} account={userId}
         poster={current.image_url||media.data.banner_url||undefined}>{title}</Session>}
     {list.length>0&&<EpisodeCards key={episode} reference={id} rows={list} index={index} artwork={artwork}/>}
+    {unavailable.length>0&&<section className="watch-episodes episode-section" aria-labelledby="unavailable-episodes">
+      <div className="watch-episode-heading">
+        <h2 id="unavailable-episodes">{inventory.isError?t('playback.checkFailed'):t('playback.unlisted')} <span>{unavailable.length}</span></h2>
+      </div>
+      <EpisodeList key={id} episodes={unavailable}/>
+    </section>}
   </div>
 }
 

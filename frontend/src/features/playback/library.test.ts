@@ -15,3 +15,12 @@ it('blocks conflicting identity and future releases',()=>{
   expect(mergeEpisodes(media,[{...ep,source_episode_id:'anidb:2'}],[item]).playable.size).toBe(0)
   expect(mergeEpisodes(media,[{...ep,released_at:'2999-01-01'}],[item]).playable.size).toBe(0)
 })
+
+it('fills gaps in a finished numbered list without granting playback',()=>{
+  const second={...item,key:'2',label:'2'}
+  const result=mergeEpisodes(media,[],[second])
+  expect(result.rows.map(row=>row.key)).toEqual(['1','2'])
+  expect([...result.playable]).toEqual(['2'])
+  expect(mergeEpisodes(media,[],[item]).rows.map(row=>row.key)).toEqual(['001'])
+  expect(mergeEpisodes({...media,status:'RELEASING'},[],[second]).rows).toHaveLength(1)
+})
