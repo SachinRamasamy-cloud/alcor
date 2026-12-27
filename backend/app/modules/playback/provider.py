@@ -90,10 +90,12 @@ def rewrite_playlist(path, register, depth):
 
 
 class LocalProvider:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path | None):
         self.assets = {}
         self.playlists = {}
         self.entries = {}
+        if path is None:
+            return
         root = path.resolve(strict=True).parent
         for item in TypeAdapter(list[Entry]).validate_json(path.read_bytes()):
             identity = item.reference, item.key
@@ -164,11 +166,21 @@ class LocalProvider:
             raise AppError(404, "SOURCE_NOT_FOUND", "Episode unavailable.")
         return pair[1]
 
+    def languages(self, ref, key):
+        streams = LocalProvider.resolve(self, ref, key)
+        return {s.audio for s in streams.sources}, {s.language for s in streams.subtitles}
+
 
 def load_provider(settings):
-    if settings.app_env in {"development", "test"} and settings.playback_manifest:
+    if settings.app_env in {"development", "test"}:
         try:
-            return LocalProvider(Path(settings.playback_manifest))
+            local = Path(settings.playback_manifest) if settings.playback_manifest else None
+            if settings.playback_anivexa_manifest:
+                from app.modules.playback.anivexa import PlaybackLibrary
+
+                return PlaybackLibrary(local, Path(settings.playback_anivexa_manifest))
+            if local:
+                return LocalProvider(local)
         except (ValueError, OSError, RuntimeError):
             return None
     return None

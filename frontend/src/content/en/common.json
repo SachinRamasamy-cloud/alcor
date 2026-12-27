@@ -4,6 +4,8 @@
   "playback.resume": "Resume at {time}",
   "playback.unavailable": "This episode is currently unavailable.",
   "playback.source": "Source, audio and quality",
+  "playback.silent": "Silent",
+  "playback.historyDisabled": "Playback history is off. Your position won’t be saved.",
   "playback.previous": "Previous episode",
   "playback.next": "Next episode",
   "playback.unsaved": "Your position could not be saved. Reload to reconnect.",

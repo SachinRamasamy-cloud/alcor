@@ -13,7 +13,10 @@ from app.modules.playback.provider import Listing, LocalProvider, Streams
 
 def provider(request: Request):
     cfg = request.app.state.settings
-    if not cfg.playback_manifest or cfg.app_env not in {"development", "test"}:
+    if not (cfg.playback_manifest or cfg.playback_anivexa_manifest) or cfg.app_env not in {
+        "development",
+        "test",
+    }:
         raise AppError(404, "PLAYBACK_DISABLED", "Playback is disabled.")
     if cfg.app_env == "development" and (
         request.url.hostname not in {"localhost", "127.0.0.1", "::1"}
@@ -29,7 +32,15 @@ def provider(request: Request):
 
 router = APIRouter(prefix="/api/v1", tags=["playback"], dependencies=[Depends(provider)])
 Library = Annotated[LocalProvider, Depends(provider)]
-User = Annotated[UUID, Depends(current_user)]
+
+
+def history_user(request: Request, user: Annotated[UUID, Depends(current_user)]) -> UUID:
+    if not request.app.state.settings.playback_history_enabled:
+        raise AppError(503, "HISTORY_UNAVAILABLE", "Playback history is unavailable.")
+    return user
+
+
+User = Annotated[UUID, Depends(history_user)]
 
 
 class Selection(BaseModel):
@@ -124,12 +135,12 @@ async def history(request: Request, user: User, media_id: UUID) -> list[Saved]:
 async def save(
     request: Request, user: User, media_id: UUID, body: Position, library: Library
 ) -> dict[str, int]:
-    streams = library.resolve(body.reference, body.episode_key)
+    audio, subtitles = library.languages(body.reference, body.episode_key)
     if (
         body.position_seconds > body.duration_seconds
-        or body.audio_language not in {s.audio for s in streams.sources}
+        or body.audio_language not in audio
         or body.subtitle_language
-        and body.subtitle_language not in {s.language for s in streams.subtitles}
+        and body.subtitle_language not in subtitles
     ):
         raise AppError(422, "INVALID_REQUEST", "Invalid playback position or language.")
     args = dict(**body.model_dump(), owner=user, id=media_id)

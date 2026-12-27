@@ -55,4 +55,4 @@ with TemporaryDirectory() as folder:
         app_env="development",
         metadata_provider="fixture",
     )
-    uvicorn.run(create_app(settings), host="127.0.0.1", port=8000)
+    uvicorn.run(create_app(settings), host="127.0.0.1", port=8017)

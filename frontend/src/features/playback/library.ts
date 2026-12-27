@@ -8,6 +8,7 @@ type Listing=components['schemas']['Listing']
 export type Saved=components['schemas']['Saved']
 export type Streams=components['schemas']['Streams']
 export const enabled=import.meta.env.VITE_PLAYBACK_ENABLED==='true'
+export const historyEnabled=import.meta.env.VITE_PLAYBACK_HISTORY_ENABLED!=='false'
 export const watchPath=(ref:string,key:string)=>'/anime/'+encodeURIComponent(ref)+'/watch?episode='+encodeURIComponent(key)
 export function useInventory(ref:string,active=true){
   return useQuery({queryKey:['public','playback',ref],enabled:enabled&&active&&!!ref,retry:false,
@@ -16,7 +17,7 @@ export function useInventory(ref:string,active=true){
 export function useRecent(active=true){
   const {userId}=useAuth()
   const {ready}=useBackend()
-  return useQuery({queryKey:['private',userId,'playback'],enabled:enabled&&active&&!!userId&&ready,retry:false,
+  return useQuery({queryKey:['private',userId,'playback'],enabled:enabled&&historyEnabled&&active&&!!userId&&ready,retry:false,
     queryFn:({signal})=>api<Saved[]>('/me/playback',{signal,accountId:userId!})})
 }
 export function resumeText(row:Saved){

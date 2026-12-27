@@ -11,7 +11,7 @@ import {useAuth} from '../../shared/auth'
 import {t} from '../../shared/content'
 import {Button,ErrorState,Loading} from '../../shared/ui'
 import {SelectMenu} from '../../shared/ui/select-menu'
-import {mergeEpisodes,useInventory,watchPath,type Saved,type Streams} from './library'
+import {historyEnabled,mergeEpisodes,useInventory,watchPath,type Saved,type Streams} from './library'
 
 export default function Watch(){
   const {id=''}=useParams()
@@ -46,7 +46,7 @@ type SessionProps={reference:string;episode:string;account:string|null}
 function Session({reference,episode,account,identity}:SessionProps&{identity:string}){
   const source=useQuery({queryKey:['public','sources',reference,episode],gcTime:0,staleTime:Infinity,retry:false,
     queryFn:({signal})=>api<Streams>('/playback/resolve',{signal,method:'POST',body:JSON.stringify({reference,episode_key:episode})})})
-  const history=useQuery({queryKey:['private',account,'position',reference],enabled:!!account,gcTime:0,retry:false,
+  const history=useQuery({queryKey:['private',account,'position',reference],enabled:historyEnabled&&!!account,gcTime:0,retry:false,
     refetchOnWindowFocus:false,refetchOnReconnect:false,
     queryFn:async({signal})=>{
       const id=await resolveMediaId(identity,account!)
@@ -55,9 +55,10 @@ function Session({reference,episode,account,identity}:SessionProps&{identity:str
       return {id,rows}
     }})
   if(source.error)return <ErrorState error={source.error} retry={()=>void source.refetch()}/>
-  if(source.isPending||(account&&history.isPending))return <Loading variant="episodes"/>
+  if(source.isPending||(historyEnabled&&account&&history.isPending))return <Loading variant="episodes"/>
   const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
   return <>
+    {account&&!historyEnabled&&<p role="status">{t('playback.historyDisabled')}</p>}
     {history.error&&<p role="status">{t('playback.unsaved')}</p>}
     <Player reference={reference} episode={episode} account={account} streams={source.data} saved={saved} mediaId={history.data?.id}/>
   </>
@@ -74,11 +75,13 @@ function Player({reference,episode,account,streams,saved,mediaId}:SessionProps&{
   const queue=useRef(Promise.resolve())
   const subtitle=useRef(saved?.subtitle_language)
   const attempts=useRef(new Set<number>())
+  const continuePlaying=useRef(false)
   useEffect(()=>{
     const el=document.createElement('video-js')
     el.className='video-js alcor-video'
     host.current!.appendChild(el)
     const stream=streams.sources[source]
+    if(stream.url.startsWith('https://'))el.setAttribute('crossorigin','anonymous')
     const player=videojs(el,{controls:true,fluid:true,playsinline:true,preload:'metadata',
       playbackRates:[0.5,0.75,1,1.25,1.5,2],sources:[{src:stream.url,type:stream.type}],
       tracks:streams.subtitles.map(track=>({kind:'subtitles',src:track.url,srclang:track.language,label:track.language,
@@ -93,8 +96,9 @@ function Player({reference,episode,account,streams,saved,mediaId}:SessionProps&{
     player.one('loadedmetadata',()=>{
       loaded=true
       if(position.current>0&&position.current<(player.duration()??0))player.currentTime(position.current)
+      if(continuePlaying.current)void player.play()?.catch(()=>{ /* Keep manual play available. */ })
     })
-    player.on('playing',()=>{started=true})
+    player.on('playing',()=>{started=true;continuePlaying.current=true})
     function checkpoint(){
       if(!loaded||!started||player.isDisposed())return
       const duration=player.duration()??0
@@ -115,14 +119,18 @@ function Player({reference,episode,account,streams,saved,mediaId}:SessionProps&{
         void client.invalidateQueries({queryKey:['private',account,'playback']})
       }).catch(()=>{blocked=true;setUnsaved(true)})
     }
-    player.on('pause',checkpoint)
+    function paused(){
+      if(!player.error())continuePlaying.current=false
+      checkpoint()
+    }
+    player.on('pause',paused)
     const timer=setInterval(()=>{if(!player.paused())checkpoint()},15000)
     window.addEventListener('pagehide',checkpoint)
     return ()=>{
       checkpoint()
       clearInterval(timer)
       window.removeEventListener('pagehide',checkpoint)
-      player.off('pause',checkpoint)
+      player.off('pause',paused)
       player.dispose()
     }
   },[account,client,episode,mediaId,reference,source,streams])
@@ -131,7 +139,7 @@ function Player({reference,episode,account,streams,saved,mediaId}:SessionProps&{
     {failed&&<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={()=>location.reload()}>{t('common.retry')}</Button></p>}
     {unsaved&&<p role="status">{t('playback.unsaved')}</p>}
     {streams.sources.length>1&&<SelectMenu label={t('playback.source')} placeholder={t('playback.source')} multiple={false}
-      values={[String(source)]} options={streams.sources.map((item,i)=>({value:String(i),label:[i+1,item.audio,item.quality].join(' · ')}))}
+      values={[String(source)]} options={streams.sources.map((item,i)=>({value:String(i),label:[i+1,item.audio==='zxx'?t('playback.silent'):item.audio,item.quality].join(' · ')}))}
       onChange={([value])=>{attempts.current.clear();setFailed(false);setSource(Number(value))}}/>}
   </section>
 }

@@ -1,0 +1,146 @@
+import json
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.auth import current_user
+from app.core.config import Settings
+from app.main import create_app
+from app.modules.playback import anivexa
+
+BASE = "/api/v1/playback"
+CATALOG = Path(__file__).parents[2] / "scripts/playback-commons.json"
+REF = "anilist-6654"
+WATCH = "watch/commons/6654/sub/commons-1"
+BODY = {"reference": REF, "episode_key": "1"}
+
+
+@pytest.fixture
+def data(monkeypatch):
+    entry = json.loads(CATALOG.read_text())[0]
+    episode = {"id": WATCH, "audio": "sub", "number": 1}
+    inventory = {"commons": {"episodes": {"sub": [episode]}}}
+    stream = {"type": "webm", "url": entry["sources"][0]["url"]}
+    result = {"anilistId": 6654, "episode": 1, "audio": "sub", "streams": [stream]}
+    responses = {"episodes/commons/6654?map=false": inventory, WATCH: result}
+    monkeypatch.setattr(anivexa, "fetch", lambda path: responses[path])
+    return episode, result
+
+
+def client(manifest=CATALOG, local=None, env="test"):
+    return TestClient(
+        create_app(
+            Settings(
+                _env_file=None,
+                app_env=env,
+                playback_manifest=local,
+                playback_anivexa_manifest=str(manifest),
+            )
+        )
+    )
+
+
+def test_external_inventory_and_progress(data, monkeypatch):
+    with client() as c:
+        assert (
+            c.get(f"{BASE}/media/{REF}/episodes").json()[0]["source_episode_id"] == "anidb:102737"
+        )
+        response = c.post(BASE + "/resolve", json=BODY)
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()["sources"][0]["url"] == data[1]["streams"][0]["url"]
+        monkeypatch.setattr(anivexa, "fetch", lambda _: pytest.fail("Unexpected resolver request"))
+        assert c.app.state.playback.languages(REF, "1") == ({"zxx"}, set())
+        assert c.get(BASE + "/media/anilist-1/episodes").json() == []
+        assert c.post(BASE + "/resolve", json={**BODY, "episode_key": "01"}).status_code == 404
+
+
+def test_history_off_does_not_use_default_database(data):
+    with client() as c:
+        c.app.state.settings.playback_history_enabled = False
+        c.app.dependency_overrides[current_user] = uuid4
+        assert c.get("/api/v1/me/playback").status_code == 503
+        assert c.delete(f"/api/v1/me/playback/{uuid4()}").status_code == 503
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 200
+
+
+def test_approved_captions_and_wrong_audio(tmp_path, data):
+    row = json.loads(CATALOG.read_text())[0]
+    row["subtitles"] = [{"url": "https://media.example/en.vtt", "language": "en"}]
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps([row]))
+    with client(path) as c:
+        assert c.post(BASE + "/resolve", json=BODY).json()["subtitles"] == row["subtitles"]
+        assert c.app.state.playback.languages(REF, "1") == ({"zxx"}, {"en"})
+        data[1]["streams"][0]["audio"] = "dub"
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 503
+
+
+@pytest.mark.parametrize(
+    "problem", ["mapping", "episode", "audio", "ref", "url", "headers", "malformed"]
+)
+def test_resolve_fails_closed(data, problem):
+    ep, result = data
+    if problem == "mapping":
+        ep["id"] += "1"
+    elif problem == "episode":
+        result["episode"] = 2
+    elif problem == "audio":
+        result["audio"] = "dub"
+    elif problem == "ref":
+        result["anilistId"] = 1
+    elif problem == "malformed":
+        result["streams"] = [None, {"url": {}}]
+    elif problem == "headers":
+        result["streams"][0]["headers"] = {"Referer": "secret"}
+    else:
+        result["streams"][0]["url"] += "?unapproved"
+    with client() as c:
+        r = c.post(BASE + "/resolve", json=BODY)
+        assert r.status_code == 503
+        assert "secret" not in r.text and "wikimedia" not in r.text
+
+
+def test_outage_preserves_local_playback(monkeypatch, tmp_path):
+    path = tmp_path / "local.json"
+    (tmp_path / "a.mp4").write_bytes(b"local")
+    path.write_text(
+        json.dumps(
+            [
+                dict(
+                    reference=REF,
+                    key="2",
+                    label="2",
+                    released_at="2001-01-01T00:00:00Z",
+                    sources=[dict(file="a.mp4")],
+                )
+            ]
+        )
+    )
+
+    def unavailable(*args, **kwargs):
+        assert kwargs["follow_redirects"] is False and kwargs["trust_env"] is False
+        raise anivexa.httpx.ConnectError("offline")
+
+    monkeypatch.setattr(anivexa.httpx, "stream", unavailable)
+    with client(local=str(path)) as c:
+        assert [r["key"] for r in c.get(f"{BASE}/media/{REF}/episodes").json()] == ["2"]
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 503
+        assert c.post(BASE + "/resolve", json={**BODY, "episode_key": "2"}).status_code == 200
+
+
+def test_future_duplicate_and_loopback(tmp_path, monkeypatch):
+    entry = json.loads(CATALOG.read_text())[0]
+    entry["released_at"] = "2999-01-01T00:00:00Z"
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps([entry]))
+    monkeypatch.setattr(anivexa, "fetch", lambda _: pytest.fail("Unexpected resolver request"))
+    with client(path) as c:
+        assert c.get(f"{BASE}/media/{REF}/episodes").json() == []
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 404
+    path.write_text(json.dumps([entry, entry]))
+    with client(path) as c:
+        assert c.get(BASE + "/health").status_code == 503
+    with client(env="development") as c:
+        assert c.get(BASE + "/health").status_code == 403
