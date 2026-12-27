@@ -1,10 +1,157 @@
-.alcor-watch [data-vjs-player] { overflow:hidden; border-radius:8px; margin-bottom:1rem; background:var(--color-ink) }
-.alcor-watch .alcor-video { font-family:inherit; color:var(--color-background); background:var(--color-ink) }
-.alcor-watch .alcor-video .vjs-big-play-button { left:50%; top:50%; transform:translate(-50%,-50%); width:2em; height:2em; line-height:2em; border-radius:50%; background:var(--color-ink); border:1px solid var(--color-line) }
-.alcor-watch .alcor-video .vjs-control-bar { height:4em; background:var(--color-ink) }
-.alcor-watch .alcor-video .vjs-menu-content { background:var(--color-ink); border-radius:5px }
-.alcor-watch .alcor-video .vjs-menu-item.vjs-selected { background:var(--color-background); color:var(--color-ink) }
-.alcor-watch .alcor-video .vjs-progress-holder { background:var(--color-muted); border-radius:5px }
-.alcor-watch .alcor-video .vjs-play-progress,.alcor-watch .alcor-video .vjs-volume-level { background:var(--color-background) }
-.alcor-watch .alcor-video .vjs-control:focus-visible { outline:2px solid currentColor; outline-offset:-3px }
-@media(max-width:600px){.alcor-watch .alcor-video .vjs-control:not(.vjs-progress-control){width:3.5em}.alcor-watch .vjs-remaining-time,.alcor-watch .vjs-picture-in-picture-control{display:none}}
+/* Reserve room for the sticky site header and the title. Fullscreen stays native. */
+.shell.alcor-watch {
+  max-width: max(288px, calc((100svh - 180px) * 16 / 9));
+  padding-block: 18px 48px;
+}
+.alcor-watch [data-vjs-player] {
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  border-radius: 14px;
+  background: black;
+}
+.alcor-watch .alcor-video {
+  --control: 46px;
+  font-family: inherit;
+  color: var(--color-background);
+  background: black;
+}
+.alcor-video video { object-fit: contain; }
+.alcor-video .vjs-text-track-display { bottom: calc(var(--control) + 20px); }
+.alcor-video .vjs-menu-button-popup > button { display: block; }
+.alcor-video .vjs-poster img { object-fit: cover; }
+.alcor-watch .alcor-video .vjs-big-play-button {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%);
+  width: 2.2em;
+  height: 2.2em;
+  line-height: 2.2em;
+  border-radius: 50%;
+  background: #171717d9;
+  border: 1px solid #ffffff66;
+}
+.alcor-watch .alcor-video .vjs-control-bar {
+  height: var(--control);
+  padding-inline: 10px;
+  background: #000a;
+}
+.alcor-video .vjs-control-bar::before {
+  content: "";
+  position: absolute;
+  inset: -56px 0 100%;
+  background: linear-gradient(transparent, #000a);
+  pointer-events: none;
+}
+.alcor-video .vjs-control-bar > .vjs-control:not(.vjs-time-control,.vjs-progress-control),
+.alcor-video .vjs-mute-control { width: var(--control); }
+.alcor-video .vjs-control-bar .vjs-button > .vjs-icon-placeholder::before {
+  font-size: 23px;
+  line-height: var(--control);
+}
+.alcor-video .vjs-control-bar .vjs-time-control {
+  display: block;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 4px;
+  min-width: 0;
+  line-height: var(--control);
+}
+.alcor-video .vjs-control-bar .vjs-custom-control-spacer { display: block; flex: 1; width: auto; }
+.alcor-video .vjs-control-bar .vjs-progress-control {
+  position: absolute;
+  inset: -20px 10px auto;
+  width: auto;
+  height: 24px;
+}
+.alcor-video .vjs-progress-control .vjs-progress-holder { background: #ffffff55; border-radius: 5px; }
+.alcor-video .vjs-play-progress, .alcor-video .vjs-volume-level { background: var(--color-background); }
+.alcor-video .vjs-control:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.alcor-video .vjs-playback-rate .vjs-playback-rate-value {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: var(--control);
+}
+.alcor-video .vjs-menu-button-popup .vjs-menu { margin-bottom: calc(var(--control) - 12px); }
+.alcor-video .vjs-menu-button-popup .vjs-menu .vjs-menu-content {
+  background: var(--color-ink);
+  font-family: inherit;
+  border-radius: 8px;
+  max-height: 22em;
+  padding: 4px;
+}
+.alcor-video .vjs-playback-rate .vjs-menu { width: 72px; left: -14px; }
+.alcor-video .vjs-menu li.vjs-menu-item { padding: 6px 4px; border-radius: 5px; }
+.alcor-video .vjs-menu li.vjs-selected { background: var(--color-background); color: var(--color-ink); }
+
+.watch-info, .watch-episode-heading, .watch-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.watch-info { margin-top: 16px; }
+.watch-title { min-width: 0; overflow-wrap: anywhere; flex: 1 1 200px; }
+.watch-title h1 { font-size: clamp(20px, 2vw, 26px); line-height: 1.3; font-weight: 600; letter-spacing: -.035em; }
+.watch-title a { display: inline-flex; align-items: baseline; gap: 6px; }
+.watch-title svg { flex: none; color: var(--color-muted); }
+.watch-title a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.watch-title p, .alcor-watch > p { margin-top: 6px; color: var(--color-muted); font-size: 13px; }
+.alcor-watch .select-trigger, .watch-nav .icon-button {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-radius: 999px;
+  font-weight: 500;
+}
+.alcor-watch .select-trigger:hover, .watch-nav .icon-button:hover { background: var(--color-line); }
+.alcor-watch .select-field, .alcor-watch .select-trigger { max-width: 100%; }
+.alcor-watch .select-trigger > span { flex: 1; }
+.watch-episodes { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--color-line); }
+.watch-episode-heading { margin-bottom: 16px; }
+.watch-episode-heading h2 { font-size: 20px; letter-spacing: -.5px; font-weight: 500; }
+.watch-episode-heading h2 span { color: var(--color-muted); font-size: 14px; margin-left: 4px; }
+.watch-nav { gap: 6px; max-width: 100%; }
+.watch-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 22px 16px; }
+.watch-cards li { min-width: 0; overflow-wrap: anywhere; }
+.watch-cards a { display: block; border-radius: 8px; }
+.watch-cards .episode-thumbnail {
+  position: relative;
+  border-radius: 10px;
+  background: var(--color-ink) url('/brand/stars.svg') center / cover;
+}
+.watch-cards .episode-thumbnail::before {
+  content: attr(data-label);
+  position: absolute;
+  left: 8%;
+  font-size: clamp(24px,4vw,54px);
+  color: #ffffff45;
+  font-weight: 600;
+}
+.watch-cards img { position: relative; }
+.watch-cards .episode-thumbnail span, .watch-cards small {
+  position: absolute;
+  background: #171717cc;
+  color: var(--color-background);
+}
+.watch-cards .episode-thumbnail span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+.watch-cards small { bottom: 6px; right: 6px; padding: 2px 5px; border-radius: 4px; font-size: 11px; }
+.watch-cards [aria-current] .episode-thumbnail { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.watch-cards [aria-current] span, .watch-cards a:hover span { background: var(--color-ink); }
+.watch-cards strong { display: block; margin-top: 10px; font-size: 14px; font-weight: 600; }
+.watch-cards p { margin-top: 3px; font-size: 13px; color: var(--color-muted); }
+
+@media (max-height: 520px) {
+  .shell.alcor-watch { max-width: max(288px, calc((100svh - 100px) * 16 / 9)); padding-top: 8px; }
+}
+@media (max-width: 760px), (max-height: 600px) {
+  .watch-cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 12px; }
+  .alcor-watch .alcor-video { --control: clamp(38px, 12vw, 44px); }
+  .alcor-watch .alcor-video .vjs-control-bar { padding-inline: 2px; }
+  .alcor-video .vjs-control-bar > .vjs-control:not(.vjs-time-control,.vjs-progress-control) { flex-shrink: 1; }
+  .alcor-video .vjs-volume-panel .vjs-mute-control { width: 100%; }
+  .alcor-video .vjs-control-bar .vjs-time-control, .alcor-video .vjs-picture-in-picture-control { display: none; }
+  .alcor-video .vjs-control-bar .vjs-button > .vjs-icon-placeholder::before { font-size: 20px; }
+  .alcor-video .vjs-playback-rate .vjs-menu { left: auto; right: -30px; width: 166px; }
+  .alcor-video .vjs-playback-rate .vjs-menu .vjs-menu-content { display: grid; grid-template-columns: repeat(3,1fr); }
+  .alcor-video .vjs-menu-button-popup .vjs-menu .vjs-menu-content { max-height: 110px; }
+  .alcor-video .vjs-menu li.vjs-menu-item { padding-block: 7px; }
+}

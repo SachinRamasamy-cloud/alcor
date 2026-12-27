@@ -1,22 +1,24 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
+import {ArrowUpRight,ChevronLeft,ChevronRight,Play,AudioLines} from 'lucide-react'
 import {Link,useParams,useSearchParams} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import videojs from 'video.js'
 import 'video.js/dist/video-js.css'
 import './watch.css'
 import {useMedia,useEpisodes} from '../catalogue'
-import {api} from '../../shared/api/client'
+import {api,type EpisodePage} from '../../shared/api/client'
 import {resolveMediaId} from '../../shared/api/identity'
 import {useAuth} from '../../shared/auth'
 import {t} from '../../shared/content'
-import {Button,ErrorState,Loading} from '../../shared/ui'
+import {Button,ErrorState,Loading,Pagination} from '../../shared/ui'
 import {SelectMenu} from '../../shared/ui/select-menu'
 import {historyEnabled,mergeEpisodes,useInventory,watchPath,type Saved,type Streams} from './library'
 
 export default function Watch(){
   const {id=''}=useParams()
-  const [params,setParams]=useSearchParams()
+  const [params]=useSearchParams()
   const episode=params.get('episode')??''
+  useEffect(()=>{window.scrollTo(0,0)},[episode])
   const media=useMedia('anime',id)
   const metadata=useEpisodes(id,!!media.data)
   const inventory=useInventory(id)
@@ -26,24 +28,71 @@ export default function Watch(){
   const {rows,playable}=mergeEpisodes(media.data,metadata.data?.data??[],inventory.data)
   const list=rows.filter(row=>playable.has(row.key))
   const index=list.findIndex(row=>row.key===episode)
-  return <div className="shell page-body">
-    <Link className="button button-ghost" to={'/anime/'+id}>{t('common.back')}</Link>
-    <div className="page-heading"><h1>{media.data.title}</h1></div>
-    {index<0?<p role="alert">{t('playback.unavailable')}</p>:<>
-      <Session identity={id.startsWith('mal-')&&media.data.source_ids?.anilist?'anilist-'+media.data.source_ids.anilist:id} key={JSON.stringify([userId,id,episode])} reference={id} episode={episode} account={userId}/>
-      <div className="my-6 flex flex-wrap items-center justify-between gap-3">
-        {index>0&&<Link className="button button-secondary" to={watchPath(id,list[index-1].key)}>{t('playback.previous')}</Link>}
-        <SelectMenu label={t('media.episodes')} placeholder={t('media.episodes')} multiple={false}
-          values={[episode]} options={list.map(row=>({value:row.key,label:t('media.episodeLabel',{number:row.label})}))}
-          onChange={([key])=>setParams({episode:key})}/>
-        {index+1<list.length&&<Link className="button button-secondary" to={watchPath(id,list[index+1].key)}>{t('playback.next')}</Link>}
-      </div>
-    </>}
+  const current=list[index]
+  const artwork=media.data.banner_url||media.data.image_url
+  const title=<div className="watch-title">
+    <h1><Link to={'/anime/'+id}>{media.data.title} <ArrowUpRight size={18} aria-hidden="true"/></Link></h1>
+    {current&&<p>{t('media.episodeLabel',{number:current.label})}
+      {current.title&&current.title!==media.data.title&&<> · {current.title}</>}</p>}
+  </div>
+  return <div className="shell page-body alcor-watch">
+    {!current?<>{title}<p role="alert">{t('playback.unavailable')}</p></>:
+      <Session identity={id.startsWith('mal-')&&media.data.source_ids?.anilist?'anilist-'+media.data.source_ids.anilist:id}
+        key={JSON.stringify([userId,id,episode])} reference={id} episode={episode} account={userId}
+        poster={current.image_url||media.data.banner_url||undefined}>{title}</Session>}
+    {list.length>0&&<EpisodeCards key={episode} reference={id} rows={list} index={index} artwork={artwork}/>}
   </div>
 }
 
-type SessionProps={reference:string;episode:string;account:string|null}
-function Session({reference,episode,account,identity}:SessionProps&{identity:string}){
+const pageSize=12
+function EpisodeCards({reference,rows,index,artwork}:{
+  reference:string;rows:EpisodePage['data'];index:number;artwork?:string|null
+}){
+  const [,setParams]=useSearchParams()
+  const [page,setPage]=useState(()=>Math.floor(Math.max(0,index)/pageSize)+1)
+  const totalPages=Math.ceil(rows.length/pageSize)
+  const activePage=Math.min(page,totalPages)
+  const current=rows[index]
+  return <section className="watch-episodes" aria-labelledby="watch-episodes-title">
+    <div className="watch-episode-heading">
+      <h2 id="watch-episodes-title">{t('media.episodes')} <span>{rows.length}</span></h2>
+      {current&&<div className="watch-nav">
+        {index>0&&<Link className="icon-button" aria-label={t('playback.previous')} title={t('playback.previous')}
+          to={watchPath(reference,rows[index-1].key)}><ChevronLeft size={18}/></Link>}
+        {totalPages>1&&<SelectMenu compact label={t('media.episodes')} placeholder={t('media.episodes')} multiple={false}
+          values={[current.key]} options={rows.map(row=>({value:row.key,label:t('media.episodeLabel',{number:row.label})}))}
+          onChange={([key])=>setParams({episode:key})}/>}
+        {index+1<rows.length&&<Link className="icon-button" aria-label={t('playback.next')} title={t('playback.next')}
+          to={watchPath(reference,rows[index+1].key)}><ChevronRight size={18}/></Link>}
+      </div>}
+    </div>
+    <ol className="watch-cards">
+      {rows.slice((activePage-1)*pageSize,activePage*pageSize).map(row=>{
+        const selected=row.key===current?.key
+        const image=row.image_url||artwork
+        const label=t('media.episodeLabel',{number:row.label})
+        const card=<>
+          <div className="episode-thumbnail" data-label={row.label} aria-hidden="true">
+            {image&&<img loading="lazy" src={image} alt="" referrerPolicy="no-referrer"
+              onError={event=>{event.currentTarget.hidden=true}}/>}
+            <span>{selected?<AudioLines size={18}/>:<Play size={16} fill="currentColor"/>}</span>
+            {row.runtime_minutes!=null&&<small>{t('media.minutes',{count:row.runtime_minutes})}</small>}
+          </div>
+          <strong>{label}</strong>
+          {row.title&&row.title!==label&&<p>{row.title}</p>}
+        </>
+        return <li key={row.key}>{selected?
+          <div aria-current="true">{card}</div>:
+          <Link to={watchPath(reference,row.key)} aria-label={t('playback.episode',{label:row.label})}>{card}</Link>}
+        </li>
+      })}
+    </ol>
+    <Pagination page={activePage} totalPages={totalPages} onChange={setPage}/>
+  </section>
+}
+
+type SessionProps={reference:string;episode:string;account:string|null;poster?:string;children:ReactNode}
+function Session({reference,episode,account,identity,poster,children}:SessionProps&{identity:string}){
   const source=useQuery({queryKey:['public','sources',reference,episode],gcTime:0,staleTime:Infinity,retry:false,
     queryFn:({signal})=>api<Streams>('/playback/resolve',{signal,method:'POST',body:JSON.stringify({reference,episode_key:episode})})})
   const history=useQuery({queryKey:['private',account,'position',reference],enabled:historyEnabled&&!!account,gcTime:0,retry:false,
@@ -54,17 +103,18 @@ function Session({reference,episode,account,identity}:SessionProps&{identity:str
       const rows=await api<Saved[]>('/me/playback/'+id,{signal,accountId:account!})
       return {id,rows}
     }})
-  if(source.error)return <ErrorState error={source.error} retry={()=>void source.refetch()}/>
+  if(source.error)return <>{children}<ErrorState error={source.error} retry={()=>void source.refetch()}/></>
   if(source.isPending||(historyEnabled&&account&&history.isPending))return <Loading variant="episodes"/>
   const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
   return <>
+    <Player reference={reference} episode={episode} account={account} streams={source.data} saved={saved}
+      poster={poster} mediaId={history.data?.id}>{children}</Player>
     {account&&!historyEnabled&&<p role="status">{t('playback.historyDisabled')}</p>}
     {history.error&&<p role="status">{t('playback.unsaved')}</p>}
-    <Player reference={reference} episode={episode} account={account} streams={source.data} saved={saved} mediaId={history.data?.id}/>
   </>
 }
 
-function Player({reference,episode,account,streams,saved,mediaId}:SessionProps&{streams:Streams;saved?:Saved;mediaId?:string}){
+function Player({reference,episode,account,streams,saved,mediaId,poster,children}:SessionProps&{streams:Streams;saved?:Saved;mediaId?:string}){
   const host=useRef<HTMLDivElement>(null)
   const client=useQueryClient()
   const [source,setSource]=useState(()=>Math.max(0,streams.sources.findIndex(s=>s.audio===saved?.audio_language)))
@@ -76,14 +126,17 @@ function Player({reference,episode,account,streams,saved,mediaId}:SessionProps&{
   const subtitle=useRef(saved?.subtitle_language)
   const attempts=useRef(new Set<number>())
   const continuePlaying=useRef(false)
+  const rate=useRef(1)
   useEffect(()=>{
     const el=document.createElement('video-js')
     el.className='video-js alcor-video'
     host.current!.appendChild(el)
     const stream=streams.sources[source]
     if(stream.url.startsWith('https://'))el.setAttribute('crossorigin','anonymous')
-    const player=videojs(el,{controls:true,fluid:true,playsinline:true,preload:'metadata',
-      playbackRates:[0.5,0.75,1,1.25,1.5,2],sources:[{src:stream.url,type:stream.type}],
+    const player=videojs(el,{controls:true,fill:true,playsinline:true,preload:'metadata',poster,
+      controlBar:{skipButtons:{backward:10,forward:10},volumePanel:{inline:false},remainingTimeDisplay:false},
+      userActions:{hotkeys:true},playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],
+      sources:[{src:stream.url,type:stream.type}],
       tracks:streams.subtitles.map(track=>({kind:'subtitles',src:track.url,srclang:track.language,label:track.language,
         default:track.language===(subtitle.current===undefined?'en':subtitle.current)}))})
     let loaded=false,started=false,blocked=false
@@ -95,9 +148,11 @@ function Player({reference,episode,account,streams,saved,mediaId}:SessionProps&{
     })
     player.one('loadedmetadata',()=>{
       loaded=true
+      player.playbackRate(rate.current)
       if(position.current>0&&position.current<(player.duration()??0))player.currentTime(position.current)
       if(continuePlaying.current)void player.play()?.catch(()=>{ /* Keep manual play available. */ })
     })
+    player.on('ratechange',()=>{if(loaded)rate.current=player.playbackRate()??1})
     player.on('playing',()=>{started=true;continuePlaying.current=true})
     function checkpoint(){
       if(!loaded||!started||player.isDisposed())return
@@ -133,13 +188,16 @@ function Player({reference,episode,account,streams,saved,mediaId}:SessionProps&{
       player.off('pause',paused)
       player.dispose()
     }
-  },[account,client,episode,mediaId,reference,source,streams])
-  return <section className="alcor-watch">
+  },[account,client,episode,mediaId,poster,reference,source,streams])
+  return <>
     <div data-vjs-player ref={host}/>
+    <div className="watch-info">
+      {children}
+      {streams.sources.length>1&&<SelectMenu compact label={t('playback.source')} placeholder={t('playback.source')} multiple={false}
+        values={[String(source)]} options={streams.sources.map((item,i)=>({value:String(i),label:[i+1,item.audio==='zxx'?t('playback.silent'):item.audio,item.quality].join(' · ')}))}
+        onChange={([value])=>{attempts.current.clear();setFailed(false);setSource(Number(value))}}/>}
+    </div>
     {failed&&<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={()=>location.reload()}>{t('common.retry')}</Button></p>}
     {unsaved&&<p role="status">{t('playback.unsaved')}</p>}
-    {streams.sources.length>1&&<SelectMenu label={t('playback.source')} placeholder={t('playback.source')} multiple={false}
-      values={[String(source)]} options={streams.sources.map((item,i)=>({value:String(i),label:[i+1,item.audio==='zxx'?t('playback.silent'):item.audio,item.quality].join(' · ')}))}
-      onChange={([value])=>{attempts.current.clear();setFailed(false);setSource(Number(value))}}/>}
-  </section>
+  </>
 }
