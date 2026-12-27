@@ -209,6 +209,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/adaptive/rank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rank */
+        post: operations["rank_api_v1_me_adaptive_rank_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/adaptive/{media_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["status_api_v1_me_adaptive__media_type__get"];
+        /** Control */
+        put: operations["control_api_v1_me_adaptive__media_type__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/adaptive/{media_type}/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebuild */
+        post: operations["rebuild_api_v1_me_adaptive__media_type__rebuild_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/candidate-state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Candidate State */
+        post: operations["candidate_state_api_v1_me_candidate_state_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/collections": {
         parameters: {
             query?: never;
@@ -487,6 +556,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/playback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent */
+        get: operations["recent_api_v1_me_playback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/playback/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_v1_me_playback__media_id__get"];
+        /** Save */
+        put: operations["save_api_v1_me_playback__media_id__put"];
+        post?: never;
+        /** Clear */
+        delete: operations["clear_api_v1_me_playback__media_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/preferences": {
         parameters: {
             query?: never;
@@ -585,6 +690,40 @@ export interface paths {
         put?: never;
         /** Complete Reading-Sessions */
         post: operations["complete_reading_sessions_api_v1_me_reading_sessions__session_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/recommendation-exposure-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Exposure Policy */
+        get: operations["read_exposure_policy_api_v1_me_recommendation_exposure_policy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/recommendation-exposures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exposure Write */
+        post: operations["exposure_write_api_v1_me_recommendation_exposures_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -834,6 +973,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/playback/files/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Media */
+        get: operations["media_api_v1_playback_files__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playback/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health */
+        get: operations["health_api_v1_playback_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playback/media/{reference}/episodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inventory */
+        get: operations["inventory_api_v1_playback_media__reference__episodes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/playback/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve */
+        post: operations["resolve_api_v1_playback_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ready": {
         parameters: {
             query?: never;
@@ -912,6 +1119,158 @@ export interface components {
             /** Undone */
             undone: boolean;
         };
+        /** AdaptiveConstraints */
+        AdaptiveConstraints: {
+            /** Excluded Genres */
+            excluded_genres?: string[];
+            /** Excluded Themes */
+            excluded_themes?: string[];
+            /** Formats */
+            formats?: string[];
+            /** Max Units */
+            max_units?: number | null;
+        };
+        /** AdaptiveControlWrite */
+        AdaptiveControlWrite: {
+            /**
+             * Acknowledge Rating Use
+             * @default false
+             */
+            acknowledge_rating_use: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** AdaptiveItem */
+        AdaptiveItem: {
+            /**
+             * Feature Basis
+             * @enum {string}
+             */
+            feature_basis: "metadata" | "narrative";
+            media: components["schemas"]["Media"];
+            /**
+             * Reason
+             * @default learned_from_ratings
+             * @constant
+             */
+            reason: "learned_from_ratings";
+        };
+        /** AdaptivePage */
+        AdaptivePage: {
+            /**
+             * Feature Coverage
+             * @default 0
+             */
+            feature_coverage: number;
+            /** Items */
+            items?: components["schemas"]["AdaptiveItem"][];
+            /** Model Revision */
+            model_revision?: number | null;
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Partial
+             * @default false
+             */
+            partial: boolean;
+            /**
+             * Pool Scanned
+             * @default 0
+             */
+            pool_scanned: number;
+            /**
+             * Preferences Version
+             * @default 0
+             */
+            preferences_version: number;
+            /**
+             * Schema Id
+             * @default narrative-v1
+             * @constant
+             */
+            schema_id: "narrative-v1";
+            /**
+             * Source
+             * @default approved_feature_pool
+             * @constant
+             */
+            source: "approved_feature_pool";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "disabled" | "opted_out" | "pending" | "ready" | "insufficient" | "failed";
+        };
+        /** AdaptiveRankRequest */
+        AdaptiveRankRequest: {
+            /** Candidates */
+            candidates?: components["schemas"]["SourceCandidate"][];
+            constraints?: components["schemas"]["AdaptiveConstraints"];
+            /** Cursor */
+            cursor?: string | null;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "anime" | "manga";
+            /**
+             * Mode
+             * @default new_to_me
+             * @enum {string}
+             */
+            mode: "all" | "hide_watched" | "new_to_me";
+        };
+        /** AdaptiveRebuild */
+        AdaptiveRebuild: {
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** AdaptiveStatus */
+        AdaptiveStatus: {
+            /** Available */
+            available: boolean;
+            /**
+             * Covered Ratings
+             * @default 0
+             */
+            covered_ratings: number;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Minimum Ratings
+             * @default 10
+             */
+            minimum_ratings: number;
+            /** Model Revision */
+            model_revision?: number | null;
+            /**
+             * Schema Id
+             * @default narrative-v1
+             * @constant
+             */
+            schema_id: "narrative-v1";
+            /**
+             * Status
+             * @default disabled
+             * @enum {string}
+             */
+            status: "disabled" | "opted_out" | "pending" | "ready" | "insufficient" | "failed";
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+            /**
+             * Waiting For Features
+             * @default 0
+             */
+            waiting_for_features: number;
+        };
         /** CandidateBatch */
         CandidateBatch: {
             /** Candidates */
@@ -947,6 +1306,90 @@ export interface components {
             mal_id?: number | null;
             /** Media Type */
             media_type: string;
+        };
+        /** CandidateState */
+        CandidateState: {
+            /** Canonical Id */
+            canonical_id: string | null;
+            /** Dismissed */
+            dismissed: boolean;
+            /** Ever Completed */
+            ever_completed: boolean | null;
+            /** External Id */
+            external_id: string;
+            /** Feedback Context */
+            feedback_context?: ("favorites" | "taste" | "similar" | "management") | null;
+            /** Feedback Updated At */
+            feedback_updated_at?: string | null;
+            /** Feedback Version */
+            feedback_version: number;
+            /** Include */
+            include: boolean;
+            /** Library Status */
+            library_status: ("planned" | "in_progress" | "completed" | "on_hold" | "dropped" | "not_interested") | null;
+            /** Library Version */
+            library_version: number | null;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "anime" | "manga";
+            /**
+             * Namespace
+             * @default anilist
+             * @constant
+             */
+            namespace: "anilist";
+            /**
+             * Personal History
+             * @enum {string}
+             */
+            personal_history: "recorded" | "unrecorded";
+            /** Reasons */
+            reasons: ("EVER_COMPLETED" | "IN_PROGRESS" | "COMPLETED" | "ON_HOLD" | "DROPPED" | "NOT_INTERESTED" | "PLANNED_EXCLUDED" | "RECOMMENDATION_DISMISSED")[];
+            /** Removed */
+            removed: boolean;
+            /**
+             * Resolution
+             * @enum {string}
+             */
+            resolution: "known" | "unrecorded";
+            /** Source Key */
+            source_key: string;
+        };
+        /** CandidateStateRequest */
+        CandidateStateRequest: {
+            /** Candidates */
+            candidates: components["schemas"]["SourceCandidate"][];
+            /**
+             * Mode
+             * @default new_to_me
+             * @enum {string}
+             */
+            mode: "all" | "hide_watched" | "new_to_me";
+            /**
+             * Recommendation
+             * @default false
+             */
+            recommendation: boolean;
+            /** Recommendation Context */
+            recommendation_context?: ("favorites" | "taste" | "similar") | null;
+        };
+        /** CandidateStateResponse */
+        CandidateStateResponse: {
+            /** Include Planned */
+            include_planned: boolean;
+            /** Items */
+            items: components["schemas"]["CandidateState"][];
+            /** Preferences Version */
+            preferences_version: number;
+        };
+        /** Caption */
+        Caption: {
+            /** Language */
+            language: string;
+            /** Url */
+            url: string;
         };
         /** CataloguePage */
         CataloguePage: {
@@ -1121,6 +1564,75 @@ export interface components {
              * @default Development snapshot
              */
             source: string;
+        };
+        /** ExposureBatch */
+        ExposureBatch: {
+            /** Events */
+            events: components["schemas"]["ExposureEvent"][];
+        };
+        /** ExposureEvent */
+        ExposureEvent: {
+            /** Context Hash */
+            context_hash: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** External Id */
+            external_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "favorites" | "taste" | "similar";
+            /** Mal Id */
+            mal_id?: string | null;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "anime" | "manga";
+            /**
+             * Namespace
+             * @default anilist
+             * @constant
+             */
+            namespace: "anilist";
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+        };
+        /** ExposurePolicy */
+        ExposurePolicy: {
+            /** Day Policy */
+            day_policy: "utc" | null;
+            /**
+             * Dwell Ms
+             * @default 1000
+             */
+            dwell_ms: number;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Retention Days
+             * @default 90
+             */
+            retention_days: number;
+            /**
+             * Visible Ratio
+             * @default 0.5
+             */
+            visible_ratio: number;
+        };
+        /** ExposureResult */
+        ExposureResult: {
+            /** Accepted */
+            accepted: number;
+            /** Unchanged */
+            unchanged: number;
         };
         /** FavoriteMutation */
         FavoriteMutation: {
@@ -1474,6 +1986,26 @@ export interface components {
              */
             status: "planned" | "in_progress" | "completed" | "on_hold" | "dropped" | "not_interested";
         };
+        /** Listing */
+        Listing: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @default regular
+             * @enum {string}
+             */
+            kind: "regular" | "extra";
+            /** Label */
+            label: string;
+            /**
+             * Released At
+             * Format: date-time
+             */
+            released_at: string;
+            /** Source Episode Id */
+            source_episode_id?: string | null;
+        };
         /** ManualTargets */
         ManualTargets: {
             /** Expected Version */
@@ -1699,6 +2231,23 @@ export interface components {
             /** Year To */
             year_to?: number | null;
         };
+        /** Position */
+        Position: {
+            /** Audio Language */
+            audio_language: string;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Episode Key */
+            episode_key: string;
+            /** Position Seconds */
+            position_seconds: number;
+            /** Reference */
+            reference: string;
+            /** Subtitle Language */
+            subtitle_language?: string | null;
+            /** Version */
+            version: number;
+        };
         /** Preferences */
         Preferences: {
             /**
@@ -1817,6 +2366,37 @@ export interface components {
              */
             state: "watched" | "read" | "skipped" | "unresolved";
         };
+        /** Saved */
+        Saved: {
+            /** Audio Language */
+            audio_language: string;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Episode Key */
+            episode_key: string;
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+            /** Position Seconds */
+            position_seconds: number;
+            /** Reference */
+            reference: string;
+            /** Subtitle Language */
+            subtitle_language?: string | null;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
+        /** Selection */
+        Selection: {
+            /** Episode Key */
+            episode_key: string;
+            /** Reference */
+            reference: string;
+        };
         /** SessionRead */
         SessionRead: {
             /** Active */
@@ -1898,6 +2478,24 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** SourceCandidate */
+        SourceCandidate: {
+            /** External Id */
+            external_id: string;
+            /** Mal Id */
+            mal_id?: string | null;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "anime" | "manga";
+            /**
+             * Namespace
+             * @default anilist
+             * @constant
+             */
+            namespace: "anilist";
+        };
         /** SourceReference */
         SourceReference: {
             /** Anilist Id */
@@ -1955,6 +2553,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Streams */
+        Streams: {
+            /** Sources */
+            sources: components["schemas"]["Video"][];
+            /** Subtitles */
+            subtitles: components["schemas"]["Caption"][];
+        };
         /** UndoRequest */
         UndoRequest: {
             /** Expected Version */
@@ -2010,6 +2615,20 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** Video */
+        Video: {
+            /** Audio */
+            audio: string;
+            /** Quality */
+            quality: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "video/mp4" | "video/webm" | "application/vnd.apple.mpegurl";
+            /** Url */
+            url: string;
         };
         /** WishlistWrite */
         WishlistWrite: {
@@ -2457,6 +3076,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rank_api_v1_me_adaptive_rank_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdaptiveRankRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptivePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    status_api_v1_me_adaptive__media_type__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_type: "anime" | "manga";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptiveStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    control_api_v1_me_adaptive__media_type__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_type: "anime" | "manga";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdaptiveControlWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptiveStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rebuild_api_v1_me_adaptive__media_type__rebuild_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_type: "anime" | "manga";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdaptiveRebuild"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdaptiveStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    candidate_state_api_v1_me_candidate_state_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateStateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateStateResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3216,6 +4002,123 @@ export interface operations {
             };
         };
     };
+    recent_api_v1_me_playback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"][];
+                };
+            };
+        };
+    };
+    history_api_v1_me_playback__media_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_api_v1_me_playback__media_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Position"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_api_v1_me_playback__media_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     preferences_api_v1_me_preferences_get: {
         parameters: {
             query?: never;
@@ -3461,6 +4364,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_exposure_policy_api_v1_me_recommendation_exposure_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposurePolicy"];
+                };
+            };
+        };
+    };
+    exposure_write_api_v1_me_recommendation_exposures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExposureBatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExposureResult"];
                 };
             };
             /** @description Validation Error */
@@ -4064,6 +5020,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibraryMutation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_api_v1_playback_files__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    health_api_v1_playback_health_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    inventory_api_v1_playback_media__reference__episodes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_api_v1_playback_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Selection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Streams"];
                 };
             };
             /** @description Validation Error */

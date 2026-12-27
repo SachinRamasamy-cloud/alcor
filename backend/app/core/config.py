@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     database_url: SecretStr = SecretStr(
         "postgresql+asyncpg://alcor_app:alcor_local@127.0.0.1:55432/alcor"
     )
+    playback_manifest: str | None = None
     redis_url: SecretStr = SecretStr("redis://127.0.0.1:56379/0")
     allowed_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     metadata_provider: Literal["fixture", "disabled"] = "fixture"

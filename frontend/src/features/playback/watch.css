@@ -1,0 +1,10 @@
+.alcor-watch [data-vjs-player] { overflow:hidden; border-radius:8px; margin-bottom:1rem; background:var(--color-ink) }
+.alcor-watch .alcor-video { font-family:inherit; color:var(--color-background); background:var(--color-ink) }
+.alcor-watch .alcor-video .vjs-big-play-button { left:50%; top:50%; transform:translate(-50%,-50%); width:2em; height:2em; line-height:2em; border-radius:50%; background:var(--color-ink); border:1px solid var(--color-line) }
+.alcor-watch .alcor-video .vjs-control-bar { height:4em; background:var(--color-ink) }
+.alcor-watch .alcor-video .vjs-menu-content { background:var(--color-ink); border-radius:5px }
+.alcor-watch .alcor-video .vjs-menu-item.vjs-selected { background:var(--color-background); color:var(--color-ink) }
+.alcor-watch .alcor-video .vjs-progress-holder { background:var(--color-muted); border-radius:5px }
+.alcor-watch .alcor-video .vjs-play-progress,.alcor-watch .alcor-video .vjs-volume-level { background:var(--color-background) }
+.alcor-watch .alcor-video .vjs-control:focus-visible { outline:2px solid currentColor; outline-offset:-3px }
+@media(max-width:600px){.alcor-watch .alcor-video .vjs-control:not(.vjs-progress-control){width:3.5em}.alcor-watch .vjs-remaining-time,.alcor-watch .vjs-picture-in-picture-control{display:none}}

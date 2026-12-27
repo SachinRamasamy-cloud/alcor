@@ -15,6 +15,7 @@ from app.modules.collections.routes import router as collections_router
 from app.modules.discovery.routes import router as discovery_router
 from app.modules.intelligence.routes import router as intelligence_router
 from app.modules.library.routes import router as library_router
+from app.modules.playback.routes import router as playback_router
 from app.modules.preferences.routes import router as preferences_router
 from app.modules.reporting.routes import router as reporting_router
 from app.modules.tracking.routes import router as tracking_router
@@ -23,6 +24,7 @@ from app.modules.tracking.routes import router as tracking_router
 def create_api(*, lifespan=None):
     api = FastAPI(title="ALCOR API", version="0.1.0", docs_url="/api/docs", lifespan=lifespan)
     api.include_router(catalogue_router)
+    api.include_router(playback_router)
     api.include_router(library_router)
     api.include_router(tracking_router)
     api.include_router(collections_router)

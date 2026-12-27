@@ -791,6 +791,24 @@
         "title": "CandidateStateResponse",
         "type": "object"
       },
+      "Caption": {
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "language"
+        ],
+        "title": "Caption",
+        "type": "object"
+      },
       "CataloguePage": {
         "properties": {
           "data": {
@@ -2486,6 +2504,55 @@
         "title": "LibraryWrite",
         "type": "object"
       },
+      "Listing": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "default": "regular",
+            "enum": [
+              "regular",
+              "extra"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "released_at": {
+            "format": "date-time",
+            "title": "Released At",
+            "type": "string"
+          },
+          "source_episode_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Episode Id"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "released_at"
+        ],
+        "title": "Listing",
+        "type": "object"
+      },
       "ManualTargets": {
         "additionalProperties": false,
         "properties": {
@@ -3122,6 +3189,64 @@
         "title": "PersonalQuery",
         "type": "object"
       },
+      "Position": {
+        "properties": {
+          "audio_language": {
+            "maxLength": 32,
+            "title": "Audio Language",
+            "type": "string"
+          },
+          "duration_seconds": {
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "episode_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Episode Key",
+            "type": "string"
+          },
+          "position_seconds": {
+            "minimum": 0.0,
+            "title": "Position Seconds",
+            "type": "number"
+          },
+          "reference": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reference",
+            "type": "string"
+          },
+          "subtitle_language": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Language"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reference",
+          "episode_key",
+          "position_seconds",
+          "duration_seconds",
+          "audio_language",
+          "version"
+        ],
+        "title": "Position",
+        "type": "object"
+      },
       "Preferences": {
         "additionalProperties": false,
         "properties": {
@@ -3447,6 +3572,97 @@
           "state"
         ],
         "title": "ProgressWrite",
+        "type": "object"
+      },
+      "Saved": {
+        "properties": {
+          "audio_language": {
+            "maxLength": 32,
+            "title": "Audio Language",
+            "type": "string"
+          },
+          "duration_seconds": {
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "episode_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Episode Key",
+            "type": "string"
+          },
+          "media_id": {
+            "format": "uuid",
+            "title": "Media Id",
+            "type": "string"
+          },
+          "position_seconds": {
+            "minimum": 0.0,
+            "title": "Position Seconds",
+            "type": "number"
+          },
+          "reference": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reference",
+            "type": "string"
+          },
+          "subtitle_language": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Language"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 0.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reference",
+          "episode_key",
+          "position_seconds",
+          "duration_seconds",
+          "audio_language",
+          "version",
+          "media_id",
+          "title"
+        ],
+        "title": "Saved",
+        "type": "object"
+      },
+      "Selection": {
+        "properties": {
+          "episode_key": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Episode Key",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "episode_key"
+        ],
+        "title": "Selection",
         "type": "object"
       },
       "SessionRead": {
@@ -3821,6 +4037,30 @@
         "title": "StatusOverlay",
         "type": "object"
       },
+      "Streams": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Video"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "subtitles": {
+            "items": {
+              "$ref": "#/components/schemas/Caption"
+            },
+            "title": "Subtitles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources",
+          "subtitles"
+        ],
+        "title": "Streams",
+        "type": "object"
+      },
       "UndoRequest": {
         "properties": {
           "expected_version": {
@@ -4007,6 +4247,39 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "Video": {
+        "properties": {
+          "audio": {
+            "title": "Audio",
+            "type": "string"
+          },
+          "quality": {
+            "title": "Quality",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "video/mp4",
+              "video/webm",
+              "application/vnd.apple.mpegurl"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "audio",
+          "quality",
+          "type"
+        ],
+        "title": "Video",
         "type": "object"
       },
       "WishlistWrite": {
@@ -7529,6 +7802,167 @@
         ]
       }
     },
+    "/api/v1/me/playback": {
+      "get": {
+        "operationId": "recent_api_v1_me_playback_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Saved"
+                  },
+                  "title": "Response Recent Api V1 Me Playback Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Recent",
+        "tags": [
+          "playback"
+        ]
+      }
+    },
+    "/api/v1/me/playback/{media_id}": {
+      "delete": {
+        "operationId": "clear_api_v1_me_playback__media_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Media Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clear",
+        "tags": [
+          "playback"
+        ]
+      },
+      "get": {
+        "operationId": "history_api_v1_me_playback__media_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Media Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Saved"
+                  },
+                  "title": "Response History Api V1 Me Playback  Media Id  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "History",
+        "tags": [
+          "playback"
+        ]
+      },
+      "put": {
+        "operationId": "save_api_v1_me_playback__media_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Media Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Position"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Save Api V1 Me Playback  Media Id  Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save",
+        "tags": [
+          "playback"
+        ]
+      }
+    },
     "/api/v1/me/preferences": {
       "get": {
         "operationId": "preferences_api_v1_me_preferences_get",
@@ -8919,6 +9353,152 @@
         "summary": "Set Wishlist",
         "tags": [
           "library"
+        ]
+      }
+    },
+    "/api/v1/playback/files/{token}": {
+      "get": {
+        "operationId": "media_api_v1_playback_files__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Media",
+        "tags": [
+          "playback"
+        ]
+      }
+    },
+    "/api/v1/playback/health": {
+      "get": {
+        "operationId": "health_api_v1_playback_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "playback"
+        ]
+      }
+    },
+    "/api/v1/playback/media/{reference}/episodes": {
+      "get": {
+        "operationId": "inventory_api_v1_playback_media__reference__episodes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reference",
+            "required": true,
+            "schema": {
+              "title": "Reference",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Listing"
+                  },
+                  "title": "Response Inventory Api V1 Playback Media  Reference  Episodes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inventory",
+        "tags": [
+          "playback"
+        ]
+      }
+    },
+    "/api/v1/playback/resolve": {
+      "post": {
+        "operationId": "resolve_api_v1_playback_resolve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Selection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Streams"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve",
+        "tags": [
+          "playback"
         ]
       }
     },

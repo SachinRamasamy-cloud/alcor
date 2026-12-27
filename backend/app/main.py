@@ -17,6 +17,7 @@ from app.integrations.metadata.provider import DisabledProvider, FixtureProvider
 from app.modules.collections.service import CollectionService
 from app.modules.discovery.service import DiscoveryService
 from app.modules.library.service import LibraryService
+from app.modules.playback.provider import load_provider
 from app.modules.preferences.service import PreferenceService
 from app.modules.reporting.service import ReportingService
 from app.modules.tracking.service import TrackingService
@@ -34,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     api = create_api(lifespan=lifespan)
     api.state.settings = settings
+    api.state.playback = load_provider(settings)
     api.state.provider = (
         FixtureProvider() if settings.metadata_provider == "fixture" else DisabledProvider()
     )

@@ -267,3 +267,11 @@ Packaging check: first generated patch failed on an original file lacking a fina
 - E055: Dewhex blocked Commit while Git waited for Vim on MERGE_MSG. Closed that editor, preserved its swap and ran git commit --no-edit. Verified both parents of f957e5c, a clean worktree and passing diff checks. Dewhex itself was not retested.
 - E056: Frontend typecheck failed in unchanged catalogue and recommendation tests. Fixtures supply numeric IDs where strings are required and a feed cursor lacks algorithm. Fixture corrections remain pending outside this Git recovery. All three library focus tests passed.
 - E057: PowerShell interpreted a Markdown escape as a newline in this entry. Rewrote it as literal text and reran git diff --check.
+
+## 27 December 2026 - PB-01 playback
+
+- Initial pytest collection lacked NumPy. Installed the existing requirements-adaptive.txt pin in the backend venv. Baseline 178 passed and 51 skipped. Final 189 passed and 51 skipped with a disposable PostgreSQL test.
+- Ruff fixed import ordering. Two new type errors cleared after describing the Video.js text tracks as array-like.
+- Playwright needed Windows path separators. Native track inspection missed emulated captions, so verified visible captions. Fake account token rejected on public requests, now restricted to mocked private calls in the browser harness. Three browser tests passed. Deliberate invalid video logs code 4 before fallback.
+- Frontend suite failed 43 tests across catalogue, account, recommendation and UI expectations. Same failures on archived c1f00fc and current tree. E056 persists with 15 errors blocking npm run build. No baseline assertions changed. Direct Vite bundling succeeded with a lazy watch chunk warning (707 kB).
+- Mixed line endings stopped the initial log staging guard. Compared normalized prefixes before staging only the playback entry.

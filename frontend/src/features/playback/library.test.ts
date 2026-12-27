@@ -1,0 +1,17 @@
+import {expect,it} from 'vitest'
+import {mergeEpisodes,watchPath} from './library'
+const media={status:'FINISHED',total_units:2}
+const item={key:'001',label:'1',kind:'regular' as const,released_at:'2020-01-01T00:00:00Z',source_episode_id:'anidb:1'}
+it('preserves exact keys and never treats counts as sources',()=>{
+  expect(mergeEpisodes(media,[],[item]).rows[0].key).toBe('001')
+  const fallback=mergeEpisodes(media,[],[])
+  expect(fallback.rows).toHaveLength(2)
+  expect(fallback.playable.size).toBe(0)
+  expect(mergeEpisodes({...media,status:'RELEASING'},[],[]).rows).toEqual([])
+  expect(watchPath('mal-1','extra/1.5')).toContain('extra%2F1.5')
+})
+it('blocks conflicting identity and future releases',()=>{
+  const ep={...item,order:1,recap:false,filler:false}
+  expect(mergeEpisodes(media,[{...ep,source_episode_id:'anidb:2'}],[item]).playable.size).toBe(0)
+  expect(mergeEpisodes(media,[{...ep,released_at:'2999-01-01'}],[item]).playable.size).toBe(0)
+})

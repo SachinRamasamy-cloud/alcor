@@ -1,4 +1,12 @@
 {
+  "playback.play": "Play",
+  "playback.episode": "Play episode {label}",
+  "playback.resume": "Resume at {time}",
+  "playback.unavailable": "This episode is currently unavailable.",
+  "playback.source": "Source, audio and quality",
+  "playback.previous": "Previous episode",
+  "playback.next": "Next episode",
+  "playback.unsaved": "Your position could not be saved. Reload to reconnect.",
   "brand": "ALCOR",
   "nav.home": "Home",
   "nav.anime": "Anime",
