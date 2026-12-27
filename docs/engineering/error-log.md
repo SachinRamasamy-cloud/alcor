@@ -261,3 +261,9 @@ Packaging check: first generated patch failed on an original file lacking a fina
 ## 19 December 2026 — Save scroll-to-top and jitter
 
 - E054: Adding a title to the wishlist or library from a card menu jumped the page to the top and made it look refreshed. Cause: the saved card left the discovery list; the menu trigger was gone, so `onCloseAutoFocus` focused the page or section heading without `preventScroll`. Card reflow also ran Motion `layout="position"`. Correction: card-menu and Modal focus calls now use `preventScroll`; the fallback is the stable list container or `main` instead of a heading; card reflow animation was removed. Verified by focused unit tests and typecheck; visual browser validation remains pending.
+
+## 27 December 2026 - Git merge recovery
+
+- E055: Dewhex blocked Commit while Git waited for Vim on MERGE_MSG. Closed that editor, preserved its swap and ran git commit --no-edit. Verified both parents of f957e5c, a clean worktree and passing diff checks. Dewhex itself was not retested.
+- E056: Frontend typecheck failed in unchanged catalogue and recommendation tests. Fixtures supply numeric IDs where strings are required and a feed cursor lacks algorithm. Fixture corrections remain pending outside this Git recovery. All three library focus tests passed.
+- E057: PowerShell interpreted a Markdown escape as a newline in this entry. Rewrote it as literal text and reran git diff --check.
