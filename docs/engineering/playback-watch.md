@@ -18,3 +18,18 @@ Windows, Chromium, 27 December 2026. From the repository root, the existing appr
 - `npm.cmd run test -- src/features/playback` passed 2/2. `npx.cmd eslint src/features/playback/watch.tsx tests/playback/controls.spec.ts` and `npx.cmd vite build --outDir ../.local/pb04-build` passed. The watch chunk warning remains. `npm.cmd run typecheck` failed before and after with identical output, 15 existing catalogue and recommendation test diagnostics.
 
 Implemented and verified for these cases. Full CI, physical devices, other browsers, live account history, independent review and release remain pending. No Video.js 10 migration or feature parity claim.
+
+## PB-05 · L2 · 27 December 2026 · base d35fdc0
+
+G0–G1. Owner requests a scroll-free player and discoverable anime playback. Existing PB-04 supplies the layout and controls. On ui/playback-availability use the existing Video.js and inventory contracts. Check open speed menu bounds, fixed seek steps, 2× and title/card order in Chromium. Show anime availability beside the poster while checking or when empty, allow rechecking, preserve exact Play/Resume links and manga exclusion. Test empty to available and error recovery, run playback regressions, lint and bundle. Limit changes to frontend presentation, tests and records. No new dependencies, scientific, API, rights, history or database changes. Stop on contract conflicts or repeated unexplained failures. Human review and release pending.
+
+### PB-05 verification (commit containing this record)
+
+Implemented the anime availability action and visible controls before playback. No internal scroll reproduced at the five PB-04 sizes, including the open speed menu. Page scrolling to cards remains intentional. Chromium at 390px confirmed Jujutsu Kaisen shows disabled Play and manga has only save actions. GET /api/v1/playback/media/anilist-{id}/episodes returned zero entries for 21, 5114, 16498, 113415, 154587, 9253, 1535, 11061, 20 and 101922. Only 6654 is in the local Commons manifest and returned one episode.
+
+Windows, from frontend with the PB-04 resolver and npm.cmd run dev -- --port 5173 --strictPort.
+
+- npm.cmd ls video.js --depth=0 confirmed 8.24.2. npm.cmd run test -- src/features/playback passed 2/2.
+- $env:ALCOR_LIVE_PLAYBACK='1' followed by npx.cmd playwright test -c playback.config.ts --workers=1 --reporter=list passed 12/12 including live quality switching. After punctuation cleanup npx.cmd playwright test -c playback.config.ts availability.spec.ts --workers=1 --reporter=list passed 2/2.
+- npx.cmd eslint src/pages/public.tsx tests/playback/availability.spec.ts tests/playback/controls.spec.ts and npx.cmd vite build --outDir ../.local/pb05-final-build passed. npm.cmd run typecheck reported the 15 existing unrelated diagnostics documented above. See error log for recovery details.
+- Scope verified locally. No authority, provider, dependency, scientific or data changes. Independent review, CI, physical device validation and release pending.

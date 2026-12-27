@@ -1,5 +1,9 @@
 {
   "playback.play": "Play",
+  "playback.checking": "Checking availability...",
+  "playback.empty": "No episodes available to play.",
+  "playback.checkFailed": "Unable to check availability.",
+  "playback.recheck": "Check again",
   "playback.episode": "Play episode {label}",
   "playback.resume": "Resume at {time}",
   "playback.unavailable": "This episode is currently unavailable.",

@@ -7,7 +7,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { ArrowRight, ChevronRight, Star, ArrowUpRight } from 'lucide-react'
 import { useCatalogue, useEpisodes, useGenres, useHome, useMedia, SearchField } from '../features/catalogue'
 import { ContinueSections } from '../widgets/continue'
-import {mergeEpisodes,useInventory,watchPath,useRecent,resumeText} from '../features/playback/library'
+import {enabled as playbackEnabled,mergeEpisodes,useInventory,watchPath,useRecent,resumeText} from '../features/playback/library'
 import {Play} from 'lucide-react'
 import { EpisodeList } from '../features/catalogue/episode-list'
 import { ExpandableSynopsis } from '../features/catalogue/synopsis'
@@ -145,7 +145,17 @@ export function DetailsPage() {
   const facts=<dl className="detail-info-panel" aria-label={t('media.relatedInfo')}><div><dt>{t('catalogue.format')}</dt><dd>{media.format??t('media.notAvailable')}</dd></div><div><dt>{t('media.status')}</dt><dd>{status}</dd></div><div><dt>{t('catalogue.year')}</dt><dd>{media.year??t('media.notAvailable')}</dd></div><div><dt>{t(mediaType==='anime'?'media.episodes':'media.chapters')}</dt><dd>{media.total_units??t('media.notAvailable')}</dd></div><div><dt>{t('media.studio')}</dt><dd>{media.studios?.join(', ')||t('media.notAvailable')}</dd></div></dl>
   return <div className="details-page"><PageTitle title={media.title}/>
     <div className={`detail-banner${media.banner_url?' has-image':''}`} style={media.banner_url?{backgroundImage:`url("${media.banner_url}")`}:undefined}><div className="detail-banner-shade"/><div className="shell detail-banner-inner"><Link className="detail-back" to={`/${mediaType}`}>{t('common.back')}</Link></div></div>
-    <div className="shell detail-body"><div data-media-source="" className="detail-intro" id="overview"><aside className="detail-sidebar"><div className="detail-poster"><Poster media={media} priority/></div><div className="detail-save-actions">{mediaType==='anime'&&first&&!episodes.isPending&&<Link className="button button-primary" to={watchPath(id,first)}><Play size={16}/>{resume?t('playback.resume',{time:resumeText(resume)}):t('playback.play')}</Link>}<SaveButton media={media} kind="library"/><SaveButton media={media}/></div>
+    <div className="shell detail-body"><div data-media-source="" className="detail-intro" id="overview"><aside className="detail-sidebar"><div className="detail-poster"><Poster media={media} priority/></div><div className="detail-save-actions">
+      {mediaType==='anime'&&playbackEnabled&&(first&&!episodes.isPending?
+        <Link className="button button-primary" to={watchPath(id,first)}><Play size={16}/>{resume?t('playback.resume',{time:resumeText(resume)}):t('playback.play')}</Link>:
+        <div className="grid gap-1 text-center text-xs text-muted">
+          <Button variant="secondary" disabled aria-describedby="playback-status"><Play size={16}/>{t('playback.play')}</Button>
+          <p role="status" id="playback-status">{episodes.isPending||inventory.isFetching?t('playback.checking'):
+            inventory.isError?t('playback.checkFailed'):t('playback.empty')}</p>
+          {!episodes.isPending&&!inventory.isFetching&&<button className="underline underline-offset-2 hover:text-ink"
+            onClick={()=>void inventory.refetch()}>{t('playback.recheck')}</button>}
+        </div>)}
+      <SaveButton media={media} kind="library"/><SaveButton media={media}/></div>
     </aside><div className="detail-main"><p className="eyebrow">{media.format}{media.year&&` / ${media.year}`}</p><h1>{media.title}</h1>{media.original_title&&<p className="detail-original">{media.original_title}</p>}
       <div className="detail-highlights"><span className="detail-score"><Star size={16} fill="currentColor"/>{media.score?.toFixed(1)??t('media.notRated')}<small>{t('media.sourceScore')}</small></span><span>{status}</span><span>{unitCount(media.total_units??null,media.media_type)}</span></div>
       <section className="synopsis-section"><h2>{t('media.synopsis')}</h2><SpoilerText><ExpandableSynopsis text={media.synopsis??t('media.noSynopsis')}/></SpoilerText></section>

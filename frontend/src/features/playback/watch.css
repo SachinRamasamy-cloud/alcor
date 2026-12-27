@@ -20,7 +20,8 @@
 .alcor-video .vjs-menu-button-popup > button { display: block; }
 .alcor-video .vjs-poster img { object-fit: cover; }
 .alcor-watch .alcor-video .vjs-big-play-button {
-  inset: 50% auto auto 50%;
+  inset: calc(50% - var(--control) / 2) auto auto 50%;
+  margin: 0;
   transform: translate(-50%,-50%);
   width: 2.2em;
   height: 2.2em;
@@ -28,6 +29,12 @@
   border-radius: 50%;
   background: #171717d9;
   border: 1px solid #ffffff66;
+}
+/* Show seeking and speed on the poster, then let Video.js manage auto-hide. */
+.alcor-watch .alcor-video:not(.vjs-has-started) .vjs-control-bar {
+  display: flex;
+  visibility: visible;
+  opacity: 1;
 }
 .alcor-watch .alcor-video .vjs-control-bar {
   height: var(--control);

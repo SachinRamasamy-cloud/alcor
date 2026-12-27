@@ -287,3 +287,10 @@ Packaging check: first generated patch failed on an original file lacking a fina
 - The original player extended 168px below 1280x720 and 117px below 1905x870. Mobile had the heading above the video. Fit the frame to the viewport, move the title below and keep captions clear of the timeline. Video.js caption button baseline spacing added another pixel of overflow. Block layout fixed it. All five viewport checks passed.
 - An initial speed test matched both the wrapper and button. Targeted the named button instead. A Windows CLI grep expression was interpreted as a pipe, so reran the full file. Corrected separator encoding during diff review. The final 10 browser checks passed, including the expected code 4 invalid-source fallback.
 - TypeScript still reports the same 15 unrelated test diagnostics as the baseline. Vite built with a 709.79 kB watch chunk warning. No compiler, dependency or budget settings changed.
+
+## PB-05 - 27 December 2026
+
+- Empty inventory silently removed Play, including when the resolver was offline. Both recovery tests failed before the change. Added status, disabled Play and retry for playback-enabled anime. Verified recovery for empty and HTTP 503 results. Jujutsu Kaisen has no configured stream.
+- A combined background launch and probe was blocked. Running the pinned Commons launcher directly restored inventory. Live Chromium initially got connection refused on 5173. Restarting Vite restored playback and quality switching. Fixture media error 4 is intentional for fallback.
+- Mobile inspection showed the inherited play button margin displaced the center. Reset it and test alignment. Diff review caught PowerShell substitution of punctuation. Use ASCII copy. Typecheck still has 15 existing catalogue and recommendations test errors. Watch bundle size warning remains.
+- Metadata probes to /anime/anilist-* returned 422 because that endpoint expects internal IDs. Verified all 11 identities through AniList GraphQL and checked availability separately using the playback inventory endpoint.
