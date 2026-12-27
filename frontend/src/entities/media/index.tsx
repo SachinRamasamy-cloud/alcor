@@ -16,7 +16,7 @@ export function Poster({ media, priority = false }: { media: Media; priority?: b
 export function MediaCard({ media, actions, context }: { media: Media; actions?: ReactNode; context?:ReactNode }) {
   const titleId=useId()
   const reduced=useMotionReduced()
-  return <m.article layout={reduced?false:'position'} initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.22,ease:'easeOut'}} data-media-source="" className="media-card" aria-labelledby={titleId}><m.div className="poster-wrap" whileHover={reduced?undefined:{ scale: 1.02 }} transition={{ duration: .16 }}>
+  return <m.article initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.22,ease:'easeOut'}} data-media-source="" className="media-card" aria-labelledby={titleId}><m.div className="poster-wrap" whileHover={reduced?undefined:{ scale: 1.02 }} transition={{ duration: .16 }}>
     <Link to={mediaPath(media)} aria-label={t('media.open', { title: media.title })}><Poster media={media} /></Link>
   </m.div><div className="card-body"><Link id={titleId} to={mediaPath(media)} className="card-title" title={media.title}>{media.title}</Link>
   </div>

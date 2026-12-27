@@ -14,7 +14,7 @@ import {mediaPath} from '../../shared/api/anilist'
 import {useAuth} from '../../shared/auth'
 import {useBackend} from '../../shared/api/backend'
 import {t} from '../../shared/content'
-import {Button,ErrorState,Loading,Modal} from '../../shared/ui'
+import {Button,ErrorState,Loading,Modal,focusWithoutScroll} from '../../shared/ui'
 import {captureFlyOrigin,type FlyOrigin} from '../../shared/motion'
 import {libraryStatusLabel} from './labels'
 import {FavoriteButton} from './favorites'
@@ -65,13 +65,20 @@ function ResolvedManagement({media,close,origin,...recommendation}:{media:Media;
   if(resolved.isPending||saved.isPending)return <Loading variant="card-menu"/>
   return <Management media={resolved.data} entry={saved.data??null} origin={origin} close={close} {...recommendation}/>
 }
+export function stableFocusFallback(button: HTMLElement): HTMLElement | null {
+  const card=button.closest('[data-media-source]')
+  return card?.closest<HTMLElement>('.media-grid,.browse-rail,.infinite-batch,.infinite-pages')
+    ?? button.closest<HTMLElement>('.infinite-batch,.infinite-pages,section,.page-body,main')
+    ?? document.getElementById('main')
+}
 function SignedInActions({media,presentation='card',...recommendation}:{media:Media;presentation?:'card'|'hero'}&RecommendationAction){
   const [open,setOpen]=useState(false),{ready}=useBackend(),saved=useSavedEntry(media)
   const [origin,setOrigin]=useState<FlyOrigin>()
   const focusFallback=useRef<HTMLElement|null>(null)
   const trigger=useRef<HTMLButtonElement|null>(null)
-  return <Menu.Root open={open} onOpenChange={setOpen} modal={false}><Menu.Trigger asChild><button ref={trigger} className={presentation==='hero'?'button button-secondary':'card-save'} aria-label={t('media.manageLabel',{title:media.title})} title={ready?saved.data?libraryStatusLabel(saved.data):t('media.cardActions'):t('backend.actionUnavailable')} disabled={!ready} onPointerDown={event=>{setOrigin(captureFlyOrigin(event.currentTarget));focusFallback.current=event.currentTarget.closest('section')?.querySelector<HTMLElement>('h2')??document.querySelector<HTMLElement>('h1')}} onKeyDown={event=>{if(['Enter',' ','ArrowDown'].includes(event.key)){setOrigin(captureFlyOrigin(event.currentTarget));focusFallback.current=event.currentTarget.closest('section')?.querySelector<HTMLElement>('h2')??document.querySelector<HTMLElement>('h1')}}}><MoreHorizontal size={18} aria-hidden="true"/>{presentation==='hero'&&t('media.cardActions')}</button></Menu.Trigger>
-    <Menu.Portal><Menu.Content className="select-popup card-actions-popup" align="end" sideOffset={8} collisionPadding={12} aria-label={t('media.manageLabel',{title:media.title})} onInteractOutside={event=>{if(event.target instanceof Element&&event.target.closest('[role="dialog"],.dialog-overlay'))event.preventDefault()}} onCloseAutoFocus={event=>{if(!trigger.current?.isConnected&&focusFallback.current?.isConnected){event.preventDefault();if(!focusFallback.current.hasAttribute('tabindex'))focusFallback.current.setAttribute('tabindex','-1');focusFallback.current.focus()}}}>
+  function rememberFallback(button:HTMLElement){setOrigin(captureFlyOrigin(button));focusFallback.current=stableFocusFallback(button)}
+  return <Menu.Root open={open} onOpenChange={setOpen} modal={false}><Menu.Trigger asChild><button ref={trigger} className={presentation==='hero'?'button button-secondary':'card-save'} aria-label={t('media.manageLabel',{title:media.title})} title={ready?saved.data?libraryStatusLabel(saved.data):t('media.cardActions'):t('backend.actionUnavailable')} disabled={!ready} onPointerDown={event=>rememberFallback(event.currentTarget)} onKeyDown={event=>{if(['Enter',' ','ArrowDown'].includes(event.key))rememberFallback(event.currentTarget)}}><MoreHorizontal size={18} aria-hidden="true"/>{presentation==='hero'&&t('media.cardActions')}</button></Menu.Trigger>
+    <Menu.Portal><Menu.Content className="select-popup card-actions-popup" align="end" sideOffset={8} collisionPadding={12} aria-label={t('media.manageLabel',{title:media.title})} onInteractOutside={event=>{if(event.target instanceof Element&&event.target.closest('[role="dialog"],.dialog-overlay'))event.preventDefault()}} onCloseAutoFocus={event=>{event.preventDefault();focusWithoutScroll(trigger.current?.isConnected?trigger.current:focusFallback.current?.isConnected?focusFallback.current:document.getElementById('main'))}}>
       {open&&ready&&<ResolvedManagement media={media} origin={origin} close={()=>setOpen(false)} {...recommendation}/>} {!ready&&<p role="status">{t('backend.actionUnavailable')}</p>}
     </Menu.Content></Menu.Portal></Menu.Root>
 }

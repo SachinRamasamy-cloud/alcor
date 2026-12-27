@@ -257,3 +257,7 @@ Packaging check: first generated patch failed on an original file lacking a fina
 - Review identified that ignoring rating changes while the global worker flag was disabled could leave stale models on restart. Removed that trigger gate; consent still gates enqueuing. Added stale desired-revision reconciliation and guarded tests. Real SQL execution remains pending.
 - CPU benchmark identified scalar pairwise diversity overhead (87.15 ms median for 300 candidates). Vectorized shared-known-feature cosine reduced observed median to 6.70 ms; an independent scalar oracle checks random missing-data cases. These are synthetic CPU measurements, not production latency promises.
 - Worker startup now rejects administrator/runtime credentials; generation/epoch/revision/lease and opt-out publication checks have controlled-boundary tests. Do not label the missing real-RLS checks as passed.
+
+## 19 December 2026 — Save scroll-to-top and jitter
+
+- E054: Adding a title to the wishlist or library from a card menu jumped the page to the top and made it look refreshed. Cause: the saved card left the discovery list; the menu trigger was gone, so `onCloseAutoFocus` focused the page or section heading without `preventScroll`. Card reflow also ran Motion `layout="position"`. Correction: card-menu and Modal focus calls now use `preventScroll`; the fallback is the stable list container or `main` instead of a heading; card reflow animation was removed. Verified by focused unit tests and typecheck; visual browser validation remains pending.
