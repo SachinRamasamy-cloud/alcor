@@ -28,7 +28,7 @@ it('continues a mounted feed after the temporary cursor store is cleared',async(
   await waitFor(()=>expect(result.current.isSuccess).toBe(true))
   queries.removeQueries({queryKey:['private','A','recommendation-cursors']})
   await act(async()=>{await result.current.fetchNextPage()})
-  expect(result.current.data?.pages).toHaveLength(2)
+  await waitFor(()=>expect(result.current.data?.pages).toHaveLength(2))
   expect(vi.mocked(loadFeed).mock.calls[1][0].cursor).toEqual(next)
   expect(result.current.error).toBeNull()
   expect(queries.getQueryCache().findAll({queryKey:['private','A','recommendation-cursors']})).toHaveLength(0)

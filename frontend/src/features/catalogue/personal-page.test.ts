@@ -9,7 +9,7 @@ const source = async (_:string,params:URLSearchParams):Promise<CataloguePage> =>
   return {page,data:items.slice((page-1)*24,page*24),has_more:page<3,next_cursor:page<3?String(page+1):null,source:'AniList',is_partial:true,is_stale:false}
 }
 it('excludes completed titles before assembling the final page and retains overflow',async()=>{
-  const exclude=async()=>Array.from({length:30},(_,i)=>i+1)
+  const exclude=async()=>Array.from({length:30},(_,i)=>`anilist:anime:${i+1}`)
   const params=new URLSearchParams('mode=hide_watched')
   const first=await personalPage('/anime',params,'owner',undefined,source,exclude)
   expect(first.data.map(m=>m.id)).toEqual(items.slice(30,54).map(m=>m.id))

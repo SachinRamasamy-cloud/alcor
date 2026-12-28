@@ -1,3 +1,4 @@
+import {candidateResponse} from '../features/recommendations/candidate-fixture'
 import { cleanup,render,screen,within } from '@testing-library/react'
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -20,7 +21,7 @@ vi.mock('../features/library',()=>({SaveButton:()=> <button>Save title</button>,
 vi.mock('../features/library/actions',()=>({CardActions:()=> <button>Save title</button>,CardStatus:()=>null}))
 vi.mock('../features/library/favorites',()=>({useFavorites:()=>({data:{data:[favorite],total:1,preferences_version:1,next_cursor:null},isPending:false})}))
 vi.mock('../widgets/continue',()=>({ContinueSections:()=> <h2>Continue watching</h2>}))
-beforeEach(()=>{setTokenProvider(async()=>({token:'test-only',userId:'owner'}));vi.stubGlobal('fetch',vi.fn(async()=>new Response('[]')))})
+beforeEach(()=>{setTokenProvider(async()=>({token:'test-only',userId:'owner'}));vi.stubGlobal('fetch',vi.fn(async(url:unknown,options?:RequestInit)=>String(url).endsWith('/candidate-state')?candidateResponse(options):new Response('[]')))})
 afterEach(()=>{cleanup();state.ready=true;vi.unstubAllGlobals();setTokenProvider(async()=>null)})
 function mount(){render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage/></MemoryRouter></QueryClientProvider>)}
 it('shows suggestions with a reason, favorites, continue and wishlist without repeating favorites in suggestions',async()=>{

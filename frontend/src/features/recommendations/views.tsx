@@ -48,7 +48,9 @@ function FeedShelf({kind,type,mode,filters,seeds=[],knownFavorites=[],version,fa
   const query=useRecommendationFeed({kind,type,mode,filters,seeds,knownFavorites,preferenceVersion:version,favoriteVersion,favoriteCursor,enabled})
   const status=query.personalUnavailable?<DiscoveryNotice unavailable refetch={query.refetch}/>:query.isPending?<Loading variant="shelf"/>:query.error?<ErrorState error={query.error} retry={()=>{void query.refetch()}}/>:undefined
   const items=query.data?.items.slice(0,12)??[],to=recommendationLink(kind,type,mode,{filters,seeds:seeds.map(seed=>kind==='similar'?`anilist-${seed.source_ids?.anilist}`:seed.id),version,favoriteCursor})
-  return <><BrowseShelf title={title} items={items.map(item=>item.media)} to={to} emptyMessage={t('recommendations.empty')} recommendationContext={kind}
+  const genres=filters.getAll('include_genres')
+  const description=kind==='taste'&&genres.length?t('dashboard.basedOnGenres',{genres:genres.join(', ')}):undefined
+  return <><BrowseShelf description={description} title={title} items={items.map(item=>item.media)} to={to} emptyMessage={t('recommendations.empty')} recommendationContext={kind}
     controls={controls} status={status}
     context={media=><RecommendationContext item={items.find(item=>sameTitle(item.media,media))!} kind={kind} filters={filters} exposureContext={query.exposureContext}/>}/>
     {query.data?.limited&&<p className="coverage-note">{t('recommendations.limited')}</p>}</>

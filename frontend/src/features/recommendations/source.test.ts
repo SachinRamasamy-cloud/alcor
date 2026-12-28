@@ -19,7 +19,7 @@ it('batches public seed lookups, preserves provider order and origins, and filte
   expect(window.items[0].origins.map(origin=>origin.anilistId)).toEqual([1,2]);expect(window.items[0].ratings).toEqual({'1':5,'2':2})
   expect(window.seedWindows?.['1'].items[0].origins.map(origin=>origin.anilistId)).toEqual([1])
   expect(window.seedWindows?.['2'].items[0].origins.map(origin=>origin.anilistId)).toEqual([2])
-  const result=await loadFeed({source:async()=>({...window,hasMore:false}),filters:new URLSearchParams(),owner:'a',mode:'new_to_me',signal:new AbortController().signal,exclude:async()=>[10]})
+  const result=await loadFeed({source:async()=>({...window,hasMore:false}),filters:new URLSearchParams(),owner:'a',mode:'new_to_me',signal:new AbortController().signal,exclude:async()=>['anilist:anime:10']})
   expect(result.items.map(item=>item.media.id)).toEqual(['anilist-11','anilist-12'])
   expect(window.items).toHaveLength(3);expect(fetcher).toHaveBeenCalledOnce()
 })

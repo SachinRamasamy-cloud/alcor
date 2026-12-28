@@ -1,3 +1,4 @@
+import {candidateResponse} from '../recommendations/candidate-fixture'
 import {afterEach,expect,it,vi} from 'vitest'
 import {act,cleanup,render,screen,waitFor} from '@testing-library/react'
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
@@ -25,14 +26,14 @@ afterEach(()=>{cleanup();vi.unstubAllGlobals();setTokenProvider(async()=>null);s
 
 it('refills watched first pages in source order, keeps overflow, and stops once filled',async()=>{
   const source=vi.fn(async(page:number):Promise<ShelfWindow>=>({popular:{items:titles((page-1)*24+1,24),hasMore:true}}))
-  const exclude=vi.fn(async()=>Array.from({length:24},(_,i)=>i+1))
+  const exclude=vi.fn(async()=>Array.from({length:24},(_,i)=>`anilist:anime:${i+1}`))
   const result=await refillShelves('anime',{popular:[]},'new_to_me','a',signal(),source,exclude)
   expect(source.mock.calls).toEqual([[1],[2]])
   expect(result.pools.popular.map(item=>item.id)).toEqual(titles(25,24).map(item=>item.id))
   expect(result.limited).toEqual([]);expect(result.exhausted).toEqual([])
 })
 it('distinguishes the three-page scan limit from actual source exhaustion',async()=>{
-  const exclude=async()=>Array.from({length:100},(_,i)=>i+1)
+  const exclude=async()=>Array.from({length:100},(_,i)=>`anilist:anime:${i+1}`)
   const source=vi.fn(async(page:number)=>({popular:{items:titles(page,1),hasMore:true}}))
   const limited=await refillShelves('anime',{popular:[]},'hide_watched','a',signal(),source,exclude)
   expect(source).toHaveBeenCalledTimes(3);expect(limited).toMatchObject({limited:['popular'],exhausted:[],pools:{popular:[]}})
@@ -56,8 +57,8 @@ it('never sends old-account eligibility after an abandoned public source window 
 
 it('retains only verified initial candidates when replacement metadata fails',async()=>{
   setTokenProvider(async()=>({token:'test-only',userId:'a'}))
-  vi.stubGlobal('fetch',vi.fn<typeof fetch>(async url=>String(url).includes('graphql.anilist.co')?
-    new Response('{}',{status:503}):new Response('[1]')))
+  vi.stubGlobal('fetch',vi.fn<typeof fetch>(async (url,options)=>String(url).includes('graphql.anilist.co')?
+    new Response('{}',{status:503}):candidateResponse(options,[1])))
   function Scene(){const result=useDiscoveryShelves('anime',{popular:[media(1),media(2)]},'new_to_me');return <><output>{result.refillError?'replacement failed':'loading'}</output>{result.shelves.popular.map(item=><span key={item.id}>{item.title}</span>)}</>}
   const queries=new QueryClient({defaultOptions:{queries:{retry:false}}})
   render(<QueryClientProvider client={queries}><Scene/></QueryClientProvider>)
@@ -69,9 +70,9 @@ it('retains only verified initial candidates when replacement metadata fails',as
 it('publishes replacements after eligibility, removes confirmed completion immediately and isolates accounts',async()=>{
   setTokenProvider(async()=>({token:'test-only',userId:state.owner}))
   let finish!:(response:Response)=>void
-  const fetcher=vi.fn<typeof fetch>(async(url)=>{
+  const fetcher=vi.fn<typeof fetch>(async(url,options)=>{
     if(String(url).includes('graphql.anilist.co'))return new Promise<Response>(resolve=>{finish=resolve})
-    return new Response(state.owner==='a'?'[1]':'[2]')
+    return candidateResponse(options,state.owner==='a'?[1]:[2])
   });vi.stubGlobal('fetch',fetcher)
   const initial={popular:[media(1),media(2)]},queries=new QueryClient({defaultOptions:{queries:{retry:false}}})
   function Scene(){const result=useDiscoveryShelves('anime',initial,'new_to_me');return <><output>{result.refilling?'finding':'ready'}</output>{result.shelves.popular.map(item=><span key={item.id}>{item.title}</span>)}</>}

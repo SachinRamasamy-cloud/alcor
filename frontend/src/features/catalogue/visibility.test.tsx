@@ -1,3 +1,4 @@
+import {candidateResponse} from '../recommendations/candidate-fixture'
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
 import {act,cleanup,render,screen,waitFor} from '@testing-library/react'
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
@@ -26,7 +27,7 @@ function home(path='/?mode=new_to_me'){
   return queries
 }
 it('filters the Home hero and shelves together, preserves continue, and carries mode to View all',async()=>{
-  const fetcher=vi.fn<typeof fetch>(async()=>new Response('[1,2]'));vi.stubGlobal('fetch',fetcher)
+  const fetcher=vi.fn<typeof fetch>(async(_url:unknown,options?:RequestInit)=>candidateResponse(options,[1,2]));vi.stubGlobal('fetch',fetcher)
   home()
   expect(await screen.findByRole('heading',{name:'Story 3',level:1})).toBeVisible()
   expect(screen.queryByRole('article',{name:'Story 1'})).toBeNull()
@@ -59,11 +60,11 @@ it('preserves an explicit Show All override',()=>{
   expect(screen.getByRole('article',{name:'Story 1'})).toBeVisible();expect(fetcher).not.toHaveBeenCalled()
 })
 it('uses the approved New to Me default for signed-in Home',async()=>{
-  vi.stubGlobal('fetch',vi.fn(async()=>new Response('[1,2]')));home('/')
+  vi.stubGlobal('fetch',vi.fn(async(_url:unknown,options?:RequestInit)=>candidateResponse(options,[1,2])));home('/')
   expect(await screen.findByRole('heading',{name:'Story 3',level:1})).toBeVisible()
 })
 it('keeps eligibility caches separate when switching accounts',async()=>{
-  vi.stubGlobal('fetch',vi.fn(async()=>new Response(state.userId==='a'?'[1]':'[2]')))
+  vi.stubGlobal('fetch',vi.fn(async(_url:unknown,options?:RequestInit)=>candidateResponse(options,state.userId==='a'?[1]:[2])))
   function CandidateList(){const result=useDiscoveryVisibility(titles,'hide_watched');return <div>{result.items.map(item=><span key={item.id}>{item.title}</span>)}</div>}
   const queries=new QueryClient(),tree=()=> <QueryClientProvider client={queries}><CandidateList/></QueryClientProvider>
   const view=render(tree())
@@ -73,7 +74,7 @@ it('keeps eligibility caches separate when switching accounts',async()=>{
   expect(queries.getQueryCache().getAll().map(query=>query.queryKey[1])).toEqual(['a','b'])
 })
 it('batches large shelf sets within the existing 100-reference contract',async()=>{
-  const fetcher=vi.fn<typeof fetch>(async()=>new Response('[]'));vi.stubGlobal('fetch',fetcher)
+  const fetcher=vi.fn<typeof fetch>(async(_url:unknown,options?:RequestInit)=>candidateResponse(options,[]));vi.stubGlobal('fetch',fetcher)
   const items=Array.from({length:205},(_,index)=>fromAniList({id:index+1,type:'ANIME',title:{english:String(index)}}))
   await exclusions(items,'new_to_me','a')
   expect(fetcher.mock.calls.map(call=>JSON.parse(call[1]!.body as string).candidates.length)).toEqual([100,100,5])
@@ -81,6 +82,6 @@ it('batches large shelf sets within the existing 100-reference contract',async()
 it('deduplicates canonical aliases without merging a sequel or anime/manga namespaces',()=>{
   const alias={...titles[0],id:'canonical-1'},sequel=titles[1],manga={...titles[0],id:'manga-1',media_type:'manga' as const}
   expect(visibleTitles([titles[0],alias,sequel,manga],[]).map(item=>item.id)).toEqual(['anilist-1','anilist-2','manga-1'])
-  expect(visibleTitles([titles[0],alias,sequel],[1]).map(item=>item.id)).toEqual(['anilist-2'])
+  expect(visibleTitles([titles[0],alias,sequel],['anilist:anime:1']).map(item=>item.id)).toEqual(['anilist-2'])
   expect(discoveryLink('/search?type=anime&genre=Fantasy','hide_watched')).toBe('/search?type=anime&genre=Fantasy&mode=hide_watched')
 })

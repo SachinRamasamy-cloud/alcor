@@ -1,3 +1,4 @@
+import {candidateResponse} from '../features/recommendations/candidate-fixture'
 import {afterEach,expect,it,vi} from 'vitest'
 import {cleanup,render,screen,within} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
@@ -16,7 +17,7 @@ function mount(){render(<QueryClientProvider client={new QueryClient({defaultOpt
 it('adds distinct source-labelled member shelves, filters history and shares the public source request',async()=>{
   setTokenProvider(async()=>({token:'test-only',userId:'a'}))
   state.window.mockResolvedValue({trending:{items:items(1),hasMore:true},airing:{items:items(101),hasMore:true},upcoming:{items:items(201),hasMore:true}})
-  vi.stubGlobal('fetch',vi.fn(async()=>new Response('[1]')))
+  vi.stubGlobal('fetch',vi.fn(async(_url:unknown,options?:RequestInit)=>candidateResponse(options,[1])))
   mount()
   const trending=await screen.findByRole('region',{name:'Trending now'})
   expect(within(trending).queryByRole('article',{name:'Story 1'})).toBeNull()
@@ -35,7 +36,7 @@ it('leaves the existing guest Home intact without extra source requests',()=>{
 it('loads the distinct member airing shelf with its exact continuation filters',async()=>{
   setTokenProvider(async()=>({token:'test-only',userId:'a'}))
   state.window.mockResolvedValue({airing:{items:items(301),hasMore:false}})
-  vi.stubGlobal('fetch',vi.fn(async()=>new Response('[]')))
+  vi.stubGlobal('fetch',vi.fn(async(_url:unknown,options?:RequestInit)=>candidateResponse(options,[])))
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AiringShelf mode="hide_watched"/></MemoryRouter></QueryClientProvider>)
   const rail=await screen.findByRole('region',{name:'Currently airing'})
   expect(rail.closest('section')!.querySelector('a.subtle-link')!.getAttribute('href')).toBe('/search?type=anime&sort=popular&status=RELEASING&mode=hide_watched')

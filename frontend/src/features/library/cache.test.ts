@@ -36,7 +36,7 @@ it('publishes committed completion across owned aliases, eligibility and list co
   const completed={...planned,status:'completed',ever_completed:true,version:5} as Entry
   publishLibraryEntry(queries,'a',completed)
   expect(queries.getQueryData(canonical)).toEqual(completed);expect(queries.getQueryData(alias)).toEqual(completed)
-  expect(queries.getQueryData(legacy)).toEqual([completed]);expect(queries.getQueryData(exclusions)).toEqual([1])
+  expect(queries.getQueryData(legacy)).toEqual([completed]);expect(queries.getQueryData(exclusions)).toEqual(['anilist:anime:1'])
   expect(queries.getQueryData(page)).toMatchObject({data:[],has_more:true,next_cursor:'f:2:0'})
   expect(queries.getQueryData(wishlist)).toMatchObject({data:[],total:0})
   expect(queries.getQueryData(foreign)).toEqual(planned);expect(queries.getQueryData(publicKey)).toEqual({anime:[media]})
@@ -49,7 +49,7 @@ it('cancels stale eligibility reads before publishing the confirmed exclusion',a
   const pending=queries.fetchQuery({queryKey:key,queryFn:()=>new Promise<number[]>(resolve=>{complete=resolve}),staleTime:0}).catch(()=>undefined)
   publishLibraryEntry(queries,'a',{...planned,ever_completed:true,status:'in_progress'})
   complete([]);await pending
-  expect(queries.getQueryData(key)).toEqual([1])
+  expect(queries.getQueryData(key)).toEqual(['anilist:anime:1'])
 })
 it('preserves historical exclusions on repeats/removal and applies planned inclusion only to active planned records',()=>{
   const history={...planned,ever_completed:true,status:'in_progress'} as Entry

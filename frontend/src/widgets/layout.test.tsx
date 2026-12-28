@@ -1,3 +1,4 @@
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query'
 import {cleanup,fireEvent,render,screen,within} from '@testing-library/react'
 import {MemoryRouter,Route,Routes} from 'react-router-dom'
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
@@ -10,7 +11,7 @@ vi.mock('../features/library',()=>({useLibrary:()=>({data:{total:0}})}))
 vi.mock('./footer',()=>({Footer:()=>null}))
 beforeEach(()=>vi.stubGlobal('scrollTo',vi.fn()))
 afterEach(()=>{cleanup();state.userId='owner';vi.clearAllMocks();vi.unstubAllGlobals()})
-function mount(){render(<MemoryRouter><Routes><Route element={<Layout/>}><Route index element={<h1>Home content</h1>}/></Route></Routes></MemoryRouter>)}
+function mount(){render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><Routes><Route element={<Layout/>}><Route index element={<h1>Home content</h1>}/></Route></Routes></MemoryRouter></QueryClientProvider>)}
 it('keeps Home in signed-in navigation and moves account destinations into the profile menu',async()=>{
   mount()
   const nav=screen.getByRole('navigation',{name:'Open menu'})

@@ -1,3 +1,4 @@
+import {candidateResponse} from '../features/recommendations/candidate-fixture'
 import {cleanup,render,screen,within} from '@testing-library/react'
 import {MemoryRouter} from 'react-router-dom'
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
@@ -13,11 +14,11 @@ const other=fromAniList({id:11,type:'ANIME',title:{english:'An unrelated romance
 vi.mock('../shared/auth',()=>({useAuth:()=>({userId:state.personal?'owner':null})}))
 vi.mock('../shared/api/anilist',async original=>({...await original<typeof import('../shared/api/anilist')>(),aniCatalogue:async(path:string,params:URLSearchParams)=>{state.request(path,params.toString());return {data:[media,other],has_more:false}},aniShelfWindow:async()=>({airing:{items:[],hasMore:false}})}))
 function wrapper({children}:{children:ReactNode}){return <QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>{children}</QueryClientProvider>}
-vi.mock('./public',()=>({CataloguePage:()=> <h1>Full filtered results</h1>}))
+vi.mock('./public',()=>({CataloguePage:({shelves}:{shelves?:ReactNode})=>shelves??<h1>Full filtered results</h1>}))
 vi.mock('../features/library',()=>({SaveButton:()=> <button>Save title</button>}))
 vi.mock('../features/catalogue',()=>({useBrowse:()=>({data:{latest:[media],popular:[media],trending:[media],top:[media],ongoing:[media]},isPending:false}),useCatalogue:(path:string,params:URLSearchParams)=>{state.request(path,params.toString());return {data:{data:[media]},isPending:false}}}))
 vi.mock('../features/profile',async original=>({...await original<typeof import('../features/profile')>(),useSetup:()=>({data:state.personal?{preferences:{data:{preferred_genres:['Fantasy'],intelligence_profile:{...defaultAnswers()}}},favorites:[]}:undefined})}))
-beforeEach(()=>{setTokenProvider(async()=>({token:'test-only',userId:'owner'}));vi.stubGlobal('fetch',vi.fn<typeof fetch>(async url=>new Response(JSON.stringify(String(url).includes('/preferences')?{version:1,data:{preferred_genres:['Fantasy'],discovery_mode:'new_to_me',intelligence_profile:defaultAnswers()}}:String(url).includes('/favorites')?{data:[],total:0,preferences_version:1,next_cursor:null}:[]))))})
+beforeEach(()=>{setTokenProvider(async()=>({token:'test-only',userId:'owner'}));vi.stubGlobal('fetch',vi.fn<typeof fetch>(async (url,options)=>String(url).endsWith('/candidate-state')?candidateResponse(options):new Response(JSON.stringify(String(url).includes('/preferences')?{version:1,data:{preferred_genres:['Fantasy'],discovery_mode:'new_to_me',intelligence_profile:defaultAnswers()}}:String(url).includes('/favorites')?{data:[],total:0,preferences_version:1,next_cursor:null}:[]))))})
 afterEach(()=>{cleanup();state.personal=false;vi.clearAllMocks();vi.unstubAllGlobals();setTokenProvider(async()=>null)})
 it('shows general shelves for guests and preserves existing filtered links',()=>{
   const view=render(<MemoryRouter initialEntries={['/anime']}><BrowsePage/></MemoryRouter>,{wrapper})

@@ -6,6 +6,14 @@ export default tseslint.config(
   { ignores: ['dist', 'test-results', 'playwright-report', 'src/shared/api/schema.d.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
+  {files:['tests/recommendation-adapters.test.cjs'],languageOptions:{globals:{window:'readonly'}}},
+  {
+    files: ['tests/*.test.cjs'],
+    languageOptions: {sourceType:'commonjs', globals:Object.fromEntries(
+      '__dirname AbortController crypto Event EventTarget global Headers process require Response setImmediate URLSearchParams'.split(' ').map(key=>[key,'readonly'])
+    )},
+    rules: {'@typescript-eslint/no-require-imports':'off'},
+  },
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },

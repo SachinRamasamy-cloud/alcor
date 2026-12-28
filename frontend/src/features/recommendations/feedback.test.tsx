@@ -15,7 +15,7 @@ let queries:QueryClient
 beforeEach(()=>{state.owner='a';queries=new QueryClient({defaultOptions:{queries:{retry:false}}});setTokenProvider(async()=>({token:'test-only',userId:state.owner}))})
 afterEach(()=>{cleanup();queries.clear();onlineManager.setOnline(true);setTokenProvider(async()=>null);vi.unstubAllGlobals()})
 it('applies recommendation-only dismissal before Show All pagination while general Show All stays unchanged',async()=>{
-  const exclude=vi.fn(async()=>[10]),base={source:async()=>({items:[item],hasMore:false}),mode:'all' as const,owner:'a',signal:new AbortController().signal,filters:new URLSearchParams(),exclude}
+  const exclude=vi.fn(async()=>['anilist:anime:10']),base={source:async()=>({items:[item],hasMore:false}),mode:'all' as const,owner:'a',signal:new AbortController().signal,filters:new URLSearchParams(),exclude}
   expect((await loadFeed({...base,recommendation:true})).items).toHaveLength(0)
   expect(exclude).toHaveBeenCalledWith([media],'all','a',expect.any(AbortSignal),true)
   exclude.mockClear();expect((await loadFeed(base)).items).toHaveLength(1);expect(exclude).not.toHaveBeenCalled()
