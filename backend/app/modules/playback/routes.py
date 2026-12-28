@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from app.core.auth import current_user
 from app.core.errors import AppError
+from app.infrastructure.rate_policy import private_rate_policy
 from app.modules.playback.provider import Listing, LocalProvider, Streams
 
 
@@ -16,6 +17,7 @@ def provider(request: Request):
     if not (cfg.playback_manifest or cfg.playback_anivexa_manifest) or cfg.app_env not in {
         "development",
         "test",
+        "production",
     }:
         raise AppError(404, "PLAYBACK_DISABLED", "Playback is disabled.")
     if cfg.app_env == "development" and (
@@ -66,12 +68,21 @@ def health():
     return {"status": "ok"}
 
 
-@router.get("/playback/media/{reference}/episodes")
+async def limit_discovery(request: Request):
+    if request.app.state.settings.app_env != "production":
+        return
+    scope, budget = private_rate_policy(request.method, request.url.path)
+    peer = request.client.host if request.client else "unknown"
+    if await request.app.state.limiter.check(f"playback:{peer}:{scope}", budget):
+        raise AppError(429, "RATE_LIMITED", "Try again later.", retryable=True)
+
+
+@router.get("/playback/media/{reference}/episodes", dependencies=[Depends(limit_discovery)])
 def inventory(reference: str, library: Library) -> list[Listing]:
     return library.inventory(reference)
 
 
-@router.post("/playback/resolve")
+@router.post("/playback/resolve", dependencies=[Depends(limit_discovery)])
 def resolve(body: Selection, library: Library, response: Response) -> Streams:
     response.headers["Cache-Control"] = "no-store"
     return library.resolve(body.reference, body.episode_key)

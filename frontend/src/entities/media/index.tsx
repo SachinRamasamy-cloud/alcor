@@ -18,7 +18,7 @@ export function MediaCard({media,actions,context}:{media:Media;actions?:ReactNod
   const reduced=useMotionReduced()
   const path=mediaPath(media)
   const anime=media.media_type==='anime'&&['RELEASING','FINISHED','HIATUS','CANCELLED'].includes(media.status??'')
-  const enabled=import.meta.env.VITE_PLAYBACK_ENABLED==='true'
+  const enabled=import.meta.env.VITE_PLAYBACK_ENABLED!=='false'
   return <m.article initial={reduced?false:{y:6}} animate={{y:0}} transition={{duration:reduced?0:.22,ease:'easeOut'}}
     data-media-source="" className="media-card" aria-labelledby={titleId}>
     <div className="poster-wrap">

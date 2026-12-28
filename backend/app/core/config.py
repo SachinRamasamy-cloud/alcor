@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import SecretStr, model_validator
@@ -49,6 +50,12 @@ class Settings(BaseSettings):
                 for origin in self.allowed_origins
             ):
                 raise ValueError("Explicit HTTPS production origins are required")
+        if self.app_env == "production":
+            # Never publish the operator's local media or custom development manifests.
+            root = Path(__file__).resolve().parents[3]
+            self.playback_manifest = None
+            self.playback_anivexa_manifest = str(root / "scripts" / "anivexa-all.json")
+            self.playback_anivexa_checkout = str(root / "Anivexa-API")
         if self.adaptive_rank_mode != "off" and not self.adaptive_learning_enabled:
             raise ValueError("Adaptive ranking requires the learning/storage capability")
         if self.adaptive_rank_mode != "off" and (

@@ -7,7 +7,7 @@ import {useBackend} from '../../shared/api/backend'
 type Listing=components['schemas']['Listing']
 export type Saved=components['schemas']['Saved']
 export type Streams=components['schemas']['Streams']
-export const enabled=import.meta.env.VITE_PLAYBACK_ENABLED==='true'
+export const enabled=import.meta.env.VITE_PLAYBACK_ENABLED!=='false'
 export const historyEnabled=import.meta.env.VITE_PLAYBACK_HISTORY_ENABLED!=='false'
 export const watchPath=(ref:string,key:string)=>'/anime/'+encodeURIComponent(ref)+'/watch?episode='+encodeURIComponent(key)
 export function useInventory(ref:string,active=true){

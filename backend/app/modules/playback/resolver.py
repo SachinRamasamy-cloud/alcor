@@ -1,4 +1,4 @@
-"""Optional local Node companion for the development API."""
+"""Optional local Node companion for native playback."""
 
 import asyncio
 import json
@@ -26,7 +26,7 @@ async def ready(client):
 async def local_resolver(settings):
     checkout = settings.playback_anivexa_checkout
     manifest = settings.playback_anivexa_manifest
-    if settings.app_env != "development" or not checkout or not manifest:
+    if settings.app_env not in {"development", "production"} or not checkout or not manifest:
         yield
         return
     child = None

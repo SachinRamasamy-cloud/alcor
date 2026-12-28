@@ -314,3 +314,44 @@ def test_native_providers(tmp_path, monkeypatch):
         assert sources[0]["type"] == "application/vnd.apple.mpegurl"
         episode["id"] = WATCH.replace("6654", "1535")
         assert c.post(BASE + "/resolve", json=BODY).status_code == 404
+
+
+def test_production_native_only(monkeypatch):
+    settings = Settings(
+        _env_file=None,
+        app_env="production",
+        metadata_provider="disabled",
+        allowed_origins=["https://alcor.example"],
+        supabase_url="https://auth.example",
+        jwt_issuer="https://auth.example",
+        playback_manifest="private.json",
+    )
+    app = create_app(settings)
+    assert app.state.playback is not None
+    assert app.state.playback.local is None
+    assert app.state.playback.current().rules == "all"
+    assert Path(settings.playback_anivexa_checkout).name == "Anivexa-API"
+    episode = dict(number=1, airDate="2020-01-01", audio="sub", id=WATCH)
+    monkeypatch.setattr(
+        anivexa, "fetch", lambda route, port: {"commons": {"episodes": {"sub": [episode]}}}
+    )
+
+    async def check(scope, budget):
+        assert scope.startswith("playback:")
+        return 0
+
+    monkeypatch.setattr(app.state.limiter, "check", check)
+    client = TestClient(app)
+    response = client.get(
+        f"{BASE}/media/{REF}/episodes", headers={"Origin": "https://alcor.example"}
+    )
+    assert response.headers["access-control-allow-origin"] == "https://alcor.example"
+    assert response.json()[0]["key"] == "1"
+    assert client.get(BASE + "/files/private").status_code == 404
+    assert client.get("/api/v1/me/playback").status_code == 401
+
+    async def limited(scope, budget):
+        return 1
+
+    monkeypatch.setattr(app.state.limiter, "check", limited)
+    assert client.post(BASE + "/resolve", json=BODY).status_code == 429

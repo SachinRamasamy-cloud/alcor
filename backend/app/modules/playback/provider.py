@@ -255,7 +255,7 @@ class ManifestLibrary:
 
 
 def load_provider(settings):
-    if settings.app_env in {"development", "test"} and (
+    if settings.app_env in {"development", "test", "production"} and (
         settings.playback_manifest or settings.playback_anivexa_manifest
     ):
         return ManifestLibrary(settings)
