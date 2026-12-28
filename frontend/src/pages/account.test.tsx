@@ -20,6 +20,19 @@ function mount(child = <LibraryPage />) {
 beforeEach(() => { history.replaceState(null, '', '/wishlist'); state.userId = 'account-a'; vi.clearAllMocks(); setTokenProvider(async () => state.userId ? { token: 'test-only', userId: state.userId } : null) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 describe('library integration', () => {
+  it('switches saved titles between grid and list without losing actions or refetching',async()=>{
+    const request=vi.fn(async()=>new Response(JSON.stringify({data:[entry],total:1,page:1,total_pages:1})))
+    vi.stubGlobal('fetch',request)
+    mount()
+    const manage=await screen.findByRole('button',{name:'Manage Test title'})
+    const reads=request.mock.calls.length
+    fireEvent.click(screen.getByRole('button',{name:'List view'}))
+    expect(screen.getByRole('button',{name:'List view'})).toHaveAttribute('aria-pressed','true')
+    expect(manage).toBeVisible()
+    expect(request.mock.calls.length).toBe(reads)
+    fireEvent.click(screen.getByRole('button',{name:'Grid view'}))
+    expect(screen.getByRole('button',{name:'Grid view'})).toHaveAttribute('aria-pressed','true')
+  })
   it('keeps search/type/status when changing sort and resets page continuation',async()=>{
     history.replaceState(null,'','/library?q=amber&media_type=anime&status=planned&page=3')
     const request=vi.fn<typeof fetch>(async url=>{

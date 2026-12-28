@@ -1,3 +1,4 @@
+import {candidateResponse} from '../../src/features/recommendations/candidate-fixture'
 import {test,expect} from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 for(const width of [375,1440])test(`favorites use the shared cards without inventing consumption at ${width}px`,async({page})=>{
@@ -13,6 +14,11 @@ for(const width of [375,1440])test(`favorites use the shared cards without inven
         preferences:{version,data:{timezone:'UTC',motion:'system',notifications:false,include_planned:true,discovery_mode:'new_to_me',spoiler_mode:false,favorite_media_ids:favorite?[media.id]:[]}}}});return
     }
     if(url.pathname.endsWith('/favorites')){await route.fulfill({json:{data:favorite?[media]:[],total:Number(favorite),preferences_version:version,next_cursor:null}});return}
+    if(url.pathname.endsWith('/candidate-state')){
+      const response=candidateResponse({body:request.postData()},[],version)
+      await route.fulfill({json:await response.json()})
+      return
+    }
     if(url.pathname.endsWith('/discovery-exclusions')||url.pathname.endsWith('/media-status')||url.pathname.endsWith('/watch-sessions')){await route.fulfill({json:[]});return}
     if(url.pathname.endsWith('/collections')){await route.fulfill({json:{data:[]}});return}
     unhandled.push(url.pathname);await route.fulfill({status:404,json:{error:{code:'NOT_FOUND'}}})

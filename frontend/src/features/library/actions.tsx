@@ -1,5 +1,4 @@
 import {useLayoutEffect,useRef,useState} from 'react'
-import * as Menu from '@radix-ui/react-dropdown-menu'
 import {Link} from 'react-router-dom'
 import {useQuery} from '@tanstack/react-query'
 import {Ban,BookOpen,FolderPlus,ListChecks,MoreHorizontal,Pause,Play,SlidersHorizontal,X} from 'lucide-react'
@@ -14,7 +13,7 @@ import {mediaPath} from '../../shared/api/anilist'
 import {useAuth} from '../../shared/auth'
 import {useBackend} from '../../shared/api/backend'
 import {t} from '../../shared/content'
-import {Button,ErrorState,Loading,Modal,focusWithoutScroll} from '../../shared/ui'
+import {Button,ErrorState,Loading,Modal} from '../../shared/ui'
 import {captureFlyOrigin,type FlyOrigin} from '../../shared/motion'
 import {libraryStatusLabel} from './labels'
 import {FavoriteButton} from './favorites'
@@ -42,16 +41,14 @@ function Management({media,entry:initialEntry,close,origin,recommendationContext
   useLayoutEffect(()=>{account.current=userId;return()=>{account.current=null}},[userId])
   function change(status:Entry['status']){const owner=userId;write.mutate({id:media.id,status,version:entry?.version},{onSuccess:()=>{if(account.current===owner)close()}})}
   return <>
-    {(!entry||entry.status==='planned')&&<><SaveButton menuItem media={media} origin={origin} onSaved={close}/><Button menuItem disabled={write.isPending} onClick={()=>change('in_progress')}><Play size={16} aria-hidden="true"/>{t(media.media_type==='anime'?'library.startWatching':'library.startReading')}</Button></>}
-    {(!entry||['planned','in_progress','on_hold','dropped','completed'].includes(entry.status))&&<CompleteTitle menuItem media={media} entry={entry??undefined} label={t(media.media_type==='anime'?'library.markWatched':'library.markRead')} onComplete={close}/>}
-    {entry?<StatusActions menuItem entry={entry} close={close}/>:<Button menuItem disabled={write.isPending} onClick={()=>change('not_interested')}><Ban size={16} aria-hidden="true"/>{t('status.not_interested')}</Button>}
-    <Menu.Separator className="select-separator"/>
-    <FavoriteButton menuItem media={media}/>
-    {recommendationContext&&<RecommendationFeedbackAction menuItem media={media} context={recommendationContext} version={feedbackVersion} onDone={close}/>}
-    <Button menuItem onClick={()=>setEditor('collections')}><FolderPlus size={16} aria-hidden="true"/>{t('collections.add')}</Button>
-    {entry&&<Button menuItem onClick={()=>setEditor('details')}><SlidersHorizontal size={16} aria-hidden="true"/>{t('personal.title')}</Button>}
-    <Menu.Separator className="select-separator"/>
-    <Menu.Item asChild><Link className="select-option card-action-option" to={`${mediaPath(media)}#your-progress`}><ListChecks size={16} aria-hidden="true"/>{t('media.yourProgress')}</Link></Menu.Item>
+    {(!entry||entry.status==='planned')&&<><SaveButton media={media} origin={origin} onSaved={close}/><Button disabled={write.isPending} onClick={()=>change('in_progress')}><Play size={16} aria-hidden="true"/>{t(media.media_type==='anime'?'library.startWatching':'library.startReading')}</Button></>}
+    {(!entry||['planned','in_progress','on_hold','dropped','completed'].includes(entry.status))&&<CompleteTitle media={media} entry={entry??undefined} label={t(media.media_type==='anime'?'library.markWatched':'library.markRead')} onComplete={close}/>}
+    {entry?<StatusActions entry={entry} close={close}/>:<Button disabled={write.isPending} onClick={()=>change('not_interested')}><Ban size={16} aria-hidden="true"/>{t('status.not_interested')}</Button>}
+    <FavoriteButton media={media}/>
+    {recommendationContext&&<RecommendationFeedbackAction media={media} context={recommendationContext} version={feedbackVersion} onDone={close}/>}
+    <Button onClick={()=>setEditor('collections')}><FolderPlus size={16} aria-hidden="true"/>{t('collections.add')}</Button>
+    {entry&&<Button onClick={()=>setEditor('details')}><SlidersHorizontal size={16} aria-hidden="true"/>{t('personal.title')}</Button>}
+    <Link onClick={close} className="select-option card-action-option" to={`${mediaPath(media)}#your-progress`}><ListChecks size={16} aria-hidden="true"/>{t('media.yourProgress')}</Link>
     <Modal open={Boolean(editor)} onOpenChange={open=>{if(!open)setEditor(null)}} title={t(editor==='collections'?'collections.add':'personal.title')}>
       {editor==='collections'?<><CollectionPicker media={media}/><Link className="subtle-link" to="/collections">{t('collections.title')}</Link></>:editor==='details'?<PersonalDetails media={media} showFavorite={false}/>:null}
     </Modal>
@@ -74,13 +71,24 @@ export function stableFocusFallback(button: HTMLElement): HTMLElement | null {
 function SignedInActions({media,presentation='card',...recommendation}:{media:Media;presentation?:'card'|'hero'}&RecommendationAction){
   const [open,setOpen]=useState(false),{ready}=useBackend(),saved=useSavedEntry(media)
   const [origin,setOrigin]=useState<FlyOrigin>()
-  const focusFallback=useRef<HTMLElement|null>(null)
-  const trigger=useRef<HTMLButtonElement|null>(null)
-  function rememberFallback(button:HTMLElement){setOrigin(captureFlyOrigin(button));focusFallback.current=stableFocusFallback(button)}
-  return <Menu.Root open={open} onOpenChange={setOpen} modal={false}><Menu.Trigger asChild><button ref={trigger} className={presentation==='hero'?'button button-secondary':'card-save'} aria-label={t('media.manageLabel',{title:media.title})} title={ready?saved.data?libraryStatusLabel(saved.data):t('media.cardActions'):t('backend.actionUnavailable')} disabled={!ready} onPointerDown={event=>rememberFallback(event.currentTarget)} onKeyDown={event=>{if(['Enter',' ','ArrowDown'].includes(event.key))rememberFallback(event.currentTarget)}}><MoreHorizontal size={18} aria-hidden="true"/>{presentation==='hero'&&t('media.cardActions')}</button></Menu.Trigger>
-    <Menu.Portal><Menu.Content className="select-popup card-actions-popup" align="end" sideOffset={8} collisionPadding={12} aria-label={t('media.manageLabel',{title:media.title})} onInteractOutside={event=>{if(event.target instanceof Element&&event.target.closest('[role="dialog"],.dialog-overlay'))event.preventDefault()}} onCloseAutoFocus={event=>{event.preventDefault();focusWithoutScroll(trigger.current?.isConnected?trigger.current:focusFallback.current?.isConnected?focusFallback.current:document.getElementById('main'))}}>
-      {open&&ready&&<ResolvedManagement media={media} origin={origin} close={()=>setOpen(false)} {...recommendation}/>} {!ready&&<p role="status">{t('backend.actionUnavailable')}</p>}
-    </Menu.Content></Menu.Portal></Menu.Root>
+  const [fallback,setFallback]=useState<HTMLElement|null>(null)
+  return <>
+    <button type="button" aria-haspopup="dialog" aria-expanded={open}
+      className={presentation==='hero'?'button button-secondary':'card-save'}
+      aria-label={t('media.manageLabel',{title:media.title})}
+      title={ready?saved.data?libraryStatusLabel(saved.data):t('media.cardActions'):t('backend.actionUnavailable')}
+      disabled={!ready} onClick={event=>{
+        setOrigin(captureFlyOrigin(event.currentTarget))
+        setFallback(stableFocusFallback(event.currentTarget))
+        setOpen(true)
+      }}><MoreHorizontal size={18} aria-hidden="true"/>{presentation==='hero'&&t('media.cardActions')}</button>
+    <Modal open={open} onOpenChange={setOpen} title={media.title} focusFallback={fallback}>
+      <div className="personal-dialog-actions">
+        {open&&ready&&<ResolvedManagement media={media} origin={origin} close={()=>setOpen(false)} {...recommendation}/>}
+        {!ready&&<p role="status">{t('backend.actionUnavailable')}</p>}
+      </div>
+    </Modal>
+  </>
 }
 export function CardActions({media,presentation='card',...recommendation}:{media:Media;presentation?:'card'|'hero'}&RecommendationAction){
   const {userId}=useAuth()

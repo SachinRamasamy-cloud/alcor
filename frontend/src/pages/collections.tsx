@@ -34,7 +34,7 @@ export function CollectionsPage() {
 function CollectionItemsBatch({id,offset,controls,onManage}:{id:string;offset:number;controls:InfiniteControls<number>;onManage:(item:{media:Media;position:number;version:number})=>void}){
   const query=useCollection(id,offset),data=query.data
   return <InfiniteBatch items={data?.items} pending={query.isPending} fetching={query.isFetching} error={query.error} retry={()=>{void query.refetch()}} next={data?.next_offset??null} controls={controls} identity={item=>mediaIdentity(item.media)} variant="collection-detail" empty={<p className="my-8 text-sm text-muted">{t('collections.noItems')}</p>}>
-    {items=><div className="media-grid">{items.map(item=><MediaCard key={item.media.id} media={item.media} actions={<button className="card-save" aria-label={t('media.manageLabel',{title:item.media.title})} onClick={()=>onManage({...item,version:data!.version})}><MoreHorizontal size={18}/></button>}/>)}</div>}</InfiniteBatch>
+    {items=><div className="media-grid">{items.map(item=><MediaCard key={item.media.id} media={item.media} context={<p className="card-meta">{t('collections.position')}: {item.position}</p>} actions={<button className="card-save" aria-label={t('media.manageLabel',{title:item.media.title})} onClick={()=>onManage({...item,version:data!.version})}><MoreHorizontal size={18}/></button>}/>)}</div>}</InfiniteBatch>
 }
 function CollectionListBatch({position,controls}:{position:PagePosition;controls:InfiniteControls<PagePosition>}){
   const query=useCollections(position.cursor,position.page)

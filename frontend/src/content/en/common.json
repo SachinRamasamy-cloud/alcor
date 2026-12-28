@@ -1,4 +1,7 @@
 {
+  "library.view": "Library layout",
+  "library.list": "List view",
+  "library.grid": "Grid view",
   "playback.play": "Play",
   "playback.checking": "Checking availability...",
   "playback.unlisted": "Episodes unavailable to play",
@@ -577,7 +580,7 @@
   "library.noMatches": "No saved titles match these filters.",
   "library.noMatchesBody": "Try another title or alias, or clear the filters.",
   "library.pageEmpty": "There are no saved titles on this page.",
-  "recommendations.becauseSimilar": "Similar to {title}.",
+  "recommendations.becauseSimilar": "Suggested by AniList for {title}.",
   "recommendations.becauseGenre": "Matches your selected {genre} genre.",
   "recommendations.becauseTheme": "Matches your selected {theme} theme.",
   "recommendations.becauseStudio": "Matches your selected studio: {studio}.",

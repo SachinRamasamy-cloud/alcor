@@ -1,3 +1,4 @@
+import {candidateResponse} from '../../src/features/recommendations/candidate-fixture'
 import {test,expect} from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 for(const width of [375,1440])test(`card completion keeps the locked layout and moves focus safely at ${width}px`,async({page})=>{
@@ -13,6 +14,11 @@ for(const width of [375,1440])test(`card completion keeps the locked layout and 
       await route.fulfill({json:{entry,changed:true}});return
     }
     if(url.pathname.endsWith('/media-status')){await route.fulfill({json:recorded?[entry]:[]});return}
+    if(url.pathname.endsWith('/candidate-state')){
+      const response=candidateResponse({body:request.postData()},recorded?[701]:[])
+      await route.fulfill({json:await response.json()})
+      return
+    }
     if(url.pathname.endsWith('/discovery-exclusions')){await route.fulfill({json:recorded?[701]:[]});return}
     if(url.pathname.endsWith('/watch-sessions')){await route.fulfill({json:[]});return}
     if(url.pathname.endsWith('/collections')){await route.fulfill({json:{data:[]}});return}

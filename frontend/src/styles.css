@@ -173,7 +173,7 @@ main:focus { outline: none; box-shadow: none; }
 @media (hover: hover) and (pointer: fine) {
   .media-card .card-actions { opacity: 0; pointer-events: none; }
   .media-card:hover .card-actions, .media-card:focus-within .card-actions, .media-card .card-actions:has([data-state=open]) { opacity: 1; pointer-events: auto; }
-  .media-card .card-save { width: 32px; height: 32px; border-radius: 8px; }
+  .media-card .card-save { border-radius: 8px; }
   .media-card .card-save svg { width: 16px; height: 16px; }
   .media-card .skeleton-card-save { visibility: hidden; }
 }
