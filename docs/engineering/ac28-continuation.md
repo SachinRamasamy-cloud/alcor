@@ -22,3 +22,9 @@ Use a dedicated, trusted directory outside the checkout. Set PLAYBACK_MANIFEST t
 Use `anilist-<season ID>.<regular episode key>.<UTC date YYYYMMDD>.<audio code>.webm` or .mp4. Example filename for a synthetic fixture is `anilist-1.2.20200101.ja.webm`. Supply the exact season identity, unpadded positive integer key, earliest permitted UTC day (midnight) and lowercase 2-3 letter language. Move only complete authorized files into place. Use the original explicit array format instead for precise timestamps, extras, captions or multiple renditions. Do not mix both formats. Ambiguous entries or invalid dates fail closed. Unmatched names and links are ignored. No nested folders. No title inference or rights lookup.
 
 Reopen details to refresh availability. Each playback request, including ranges, scans this directory. Large collections may cost more I/O and have not been benchmarked. Replace the marker with [] to withdraw the collection. Previously delivered bytes cannot be revoked.
+
+## AC-28 UI integration evidence
+
+Connected the filtered home candidates, details, trailers and metadata-only rows. Browser fixtures at 320 and 1280 exercise no resolution before episode selection. Library layout switches preserve mounted actions, sort, filters and versioned writes. Card management uses the existing accessible dialog with captured entry and fallback focus. Test inputs follow the typed candidate-state contract. CommonJS lint settings apply only to Node fixtures. No production eligibility flag changed.
+
+Owner refinement supersedes the five formats. L2, shared MediaCard and BrowseShelf use Popular anime portrait dimensions everywhere, counts and genre tags on hover/focus only. Play intent on released anime goes through details inventory and progress checks. No resolution on hover, no action for manga or future anime, and no invented availability. Verify hover, keyboard and narrow viewport with Playwright.

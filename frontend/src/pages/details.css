@@ -1,0 +1,24 @@
+.details-page .detail-banner{height:clamp(300px,46svh,540px);background-color:#26292c}
+.details-page .detail-banner-shade{background:linear-gradient(#080b1080,transparent 46%,#fff 100%)}
+.details-page .detail-banner-inner{padding-top:100px;display:flex;justify-content:space-between;gap:10px}
+.detail-banner .trailer-trigger,.detail-banner .preview-options button{background:#101214cf}
+.detail-banner .preview-options{top:auto;bottom:24%;right:5%}
+.details-page .detail-main h1{font-size:clamp(32px,4vw,56px);letter-spacing:-.045em;line-height:1.12;overflow-wrap:anywhere}
+.details-page .detail-main{padding-top:0}
+.details-page .detail-poster{border:4px solid white;border-radius:18px;box-shadow:0 16px 42px #121a251c}
+.details-page .detail-info-panel{background:#f7f8fa;border:0;border-radius:16px}
+.details-page .detail-section-nav a{font-weight:600}
+.details-page .airing-date{margin-top:18px;font-size:14px;font-weight:500}
+.details-page .episode-section,.details-page .personal-media-section{scroll-margin-top:96px}
+@media(max-width:767px){
+  .details-page .detail-banner{height:270px}
+  .details-page .detail-banner-inner{padding-top:90px}
+  .details-page .detail-main{padding-top:24px}
+  .details-page .detail-save-actions .button{white-space:normal;padding-inline:8px;line-height:1.35}
+  .details-page .detail-section-nav{gap:14px}
+}
+@media(max-width:380px){
+  .details-page .detail-sidebar{grid-template-columns:minmax(0,1fr);margin-top:-68px}
+  .details-page .detail-poster{width:128px}
+  .details-page .detail-save-actions{margin:0}
+}

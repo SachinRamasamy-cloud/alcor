@@ -27,6 +27,8 @@ import {useDiscoveryMode} from '../features/catalogue/policy'
 import {HomeDiscovery} from '../widgets/discovery-home'
 import {popularCandidates} from '../features/catalogue/popular-cache'
 import {HomePersonalShelves,SimilarShelf} from '../features/recommendations/views'
+import {TrailerButton,TrailerPreview} from '../features/trailer'
+import './details.css'
 import {HomeHero} from '../widgets/home-hero'
 import type {DiscoveryMode} from '../features/catalogue/policy'
 
@@ -38,7 +40,7 @@ function PageTitle({ title }: { title: string }) {
 function WishlistAction({ media }: { media: Media }) { return <CardActions media={media}/> }
 function Section({ title, to, items }: { title: MessageKey; to: string; items: Media[] }) {
   if (!items.length) return null
-  return <section className="home-section"><div className="section-heading"><h2><Link className="shelf-title-link" to={to}>{t(title)}<ChevronRight size={20} aria-hidden="true"/></Link></h2></div><div className="mobile-media-rail" role="region" aria-label={t(title)} tabIndex={0}><MediaGrid items={items} actions={media => <WishlistAction media={media} />} context={media=><CardStatus media={media}/>} /></div></section>
+  return <section className="home-section"><div className="section-heading"><h2><Link className="shelf-title-link" to={to}>{t(title)}<ChevronRight size={20} aria-hidden="true"/></Link></h2><Link className="subtle-link" to={to}>{t('home.all')}</Link></div><div className="mobile-media-rail" role="region" aria-label={t(title)} tabIndex={0}><MediaGrid items={items} actions={media => <WishlistAction media={media} />} context={media=><CardStatus media={media}/>} /></div></section>
 }
 function filterLabel(key:string,value:string):string {
   if(key==='has_score')return t('discovery.ratedOnly')
@@ -54,7 +56,7 @@ function filterLabel(key:string,value:string):string {
 }
 export function HomePage() {
   const [params]=useSearchParams(),mode=useDiscoveryMode(params)
-  return <div className="shell"><PageTitle title={t('nav.home')}/><HomeHero/><HomeShelves mode={mode}/></div>
+  return <div className="shell"><PageTitle title={t('nav.home')}/><HomeShelves mode={mode}/></div>
 }
 function HomeShelves({mode}:{mode:DiscoveryMode}) {
   const home = useHome()
@@ -64,7 +66,7 @@ function HomeShelves({mode}:{mode:DiscoveryMode}) {
   if (home.error) return <ErrorState error={home.error} retry={() => { void home.refetch() }} />
   if(visibility.pending)return <Loading variant="catalogue"/>
   const anime=visibility.shelves.anime??[],manga=visibility.shelves.manga??[]
-  return <><DiscoveryNotice unavailable={visibility.unavailable} refetch={visibility.refetch}/>
+  return <>{!visibility.unavailable&&<HomeHero items={anime}/>}<DiscoveryNotice unavailable={visibility.unavailable} refetch={visibility.refetch}/>
     <ContinueSections />
     {visibility.refillError&&<ErrorState error={visibility.refillError} retry={()=>{void visibility.retryRefill()}}/>}
     {visibility.limited.length>0&&<p className="coverage-note">{t('discovery.shelfWindow')} <Link to={discoveryLink('/search',mode)}>{t('home.all')}</Link></p>}
@@ -107,8 +109,9 @@ export function CataloguePage({shelves}:{shelves?:ReactNode}) {
   const resetFilters=[...params].some(([key])=>!['page','cursor','type'].includes(key))&&<button className="reset-button filter-reset" onClick={()=>setParams(type?{type}:{})}>{t('catalogue.reset')}</button>
   return <div className="shell page-body catalogue-page search-page"><PageTitle title={t(showingShelves&&type?type==='anime'?'nav.anime':'nav.manga':titleKey)} /><div className="page-heading"><h1>{t(location.pathname==='/search'?'catalogue.searchSlogan':type?type==='anime'?'nav.anime':'nav.manga':titleKey)}</h1></div>
     <div className="search-panel"><div className="search-and-filters"><SearchField key={location.pathname} value={params.get('q')??''} onCommit={value=>change('q',value)} busy={catalogue.isFetching} label={t(type?type==='anime'?'browse.searchAnime':'browse.searchManga':'catalogue.searchPlaceholder')} debounceMs={400} showSubmit={false} showHint={false}/>
-      <DiscoveryControls params={params} mode={mode} onChange={setParams} items={catalogue.data?.data} label={t('catalogue.filters')} onOpen={()=>setFiltersOpened(true)}><section className="catalogue-basic-filters">{mediaTypes}{filters}{activeFilters}{resetFilters}</section></DiscoveryControls>
+      <DiscoveryControls params={params} mode={mode} onChange={setParams} items={catalogue.data?.data} label={t('catalogue.filters')} onOpen={()=>setFiltersOpened(true)}>{showingShelves&&<section className="catalogue-basic-filters">{mediaTypes}{filters}{activeFilters}{resetFilters}</section>}</DiscoveryControls>
     </div></div>
+    {!showingShelves&&<section className="catalogue-basic-filters">{mediaTypes}{filters}{activeFilters}{resetFilters}</section>}
     {params.get('q') && <p className="results-label">{t('catalogue.resultsFor', { query: params.get('q')! })}</p>}
     {!showingShelves&&catalogue.personalUnavailable&&<p role="status" className="coverage-note">{t('discovery.filterUnavailable')}</p>}
     {showingShelves?shelves:<InfinitePages key={JSON.stringify([userId,ready,location.pathname,requestParams.toString()])} initial={{page:Math.max(1,Number(params.get('page'))||1),cursor:params.get('cursor')??''}}>{(position,controls)=><CatalogueBatch path={type?`/${type}`:'/search'} params={requestParams} position={position} controls={controls} reset={()=>setParams(type?{type}:{})}/>}</InfinitePages>}
@@ -137,14 +140,14 @@ export function DetailsPage() {
   if (detail.isPending) return <Loading variant="details" page />
   if (detail.error) return <ErrorState error={detail.error} retry={() => { void detail.refetch() }} />
   const media = detail.data
-  const {rows,playable}=mergeEpisodes(media,episodes.data?.data??[],inventory.data??[])
+  const {rows,playable}=mergeEpisodes(media,episodes.data?.data??[],inventory.isError?[]:inventory.data??[])
   const resume=recent.data?.find(r=>r.reference===id&&playable.has(r.episode_key)&&r.position_seconds>0&&r.position_seconds<r.duration_seconds)
   const first=resume?.episode_key??rows.find(row=>playable.has(row.key))?.key
   const releaseKey=`release.${media.status}` as MessageKey
   const status=media.status&&['FINISHED','RELEASING','NOT_YET_RELEASED','HIATUS','CANCELLED'].includes(media.status)?t(releaseKey):media.status??t('media.notAvailable')
   const facts=<dl className="detail-info-panel" aria-label={t('media.relatedInfo')}><div><dt>{t('catalogue.format')}</dt><dd>{media.format??t('media.notAvailable')}</dd></div><div><dt>{t('media.status')}</dt><dd>{status}</dd></div><div><dt>{t('catalogue.year')}</dt><dd>{media.year??t('media.notAvailable')}</dd></div><div><dt>{t(mediaType==='anime'?'media.episodes':'media.chapters')}</dt><dd>{media.total_units??t('media.notAvailable')}</dd></div><div><dt>{t('media.studio')}</dt><dd>{media.studios?.join(', ')||t('media.notAvailable')}</dd></div></dl>
   return <div className="details-page"><PageTitle title={media.title}/>
-    <div className={`detail-banner${media.banner_url?' has-image':''}`} style={media.banner_url?{backgroundImage:`url("${media.banner_url}")`}:undefined}><div className="detail-banner-shade"/><div className="shell detail-banner-inner"><Link className="detail-back" to={`/${mediaType}`}>{t('common.back')}</Link></div></div>
+    <div className={`detail-banner${media.banner_url?' has-image':''}`} style={media.banner_url?{backgroundImage:`url("${media.banner_url}")`}:undefined}>{mediaType==='anime'&&<TrailerPreview key={id} media={media}/>}<div className="detail-banner-shade"/><div className="shell detail-banner-inner"><Link className="detail-back" to={`/${mediaType}`}>{t('common.back')}</Link>{mediaType==='anime'&&<TrailerButton key={id} media={media}/>}</div></div>
     <div className="shell detail-body"><div data-media-source="" className="detail-intro" id="overview"><aside className="detail-sidebar"><div className="detail-poster"><Poster media={media} priority/></div><div className="detail-save-actions">
       {mediaType==='anime'&&playbackEnabled&&(first&&!episodes.isPending?
         <Link className="button button-primary" to={watchPath(id,first)}><Play size={16}/>{resume?t('playback.resume',{time:resumeText(resume)}):t('playback.play')}</Link>:
@@ -157,13 +160,17 @@ export function DetailsPage() {
         </div>)}
       <SaveButton media={media} kind="library"/><SaveButton media={media}/></div>
     </aside><div className="detail-main"><p className="eyebrow">{media.format}{media.year&&` / ${media.year}`}</p><h1>{media.title}</h1>{media.original_title&&<p className="detail-original">{media.original_title}</p>}
-      <div className="detail-highlights"><span className="detail-score"><Star size={16} fill="currentColor"/>{media.score?.toFixed(1)??t('media.notRated')}<small>{t('media.sourceScore')}</small></span><span>{status}</span><span>{unitCount(media.total_units??null,media.media_type)}</span></div>
+      <div className="detail-highlights"><span className="detail-score"><Star size={16} fill="currentColor"/>{media.score?.toFixed(1)??t('media.notRated')}<small>{t('media.sourceScore')}</small></span><span>{status}</span><span>{unitCount(media.total_units??null,media.media_type)}</span>
+        {mediaType==='anime'&&media.duration!=null&&media.duration>0&&<span>{t('media.minutes',{count:media.duration})}</span>}
+      </div>
+      {mediaType==='anime'&&media.next_airing_episode&&media.next_airing_at&&Date.parse(media.next_airing_at)>detail.dataUpdatedAt?
+        <p className="airing-date">{t('media.episodeLabel',{number:media.next_airing_episode})} &middot; <time dateTime={media.next_airing_at}>{formatDate(media.next_airing_at)}</time></p>:null}
       <section className="synopsis-section"><h2>{t('media.synopsis')}</h2><SpoilerText><ExpandableSynopsis text={media.synopsis??t('media.noSynopsis')}/></SpoilerText></section>
       {facts}
       <div className="hero-genres">{media.genres.map(genre=><Link key={genre} to={`/${mediaType}?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</div>
       <nav className="detail-section-nav" aria-label={t('media.sections')}><a href="#overview">{t('media.overview')}</a><a href="#episodes">{t(mediaType==='anime'?'media.episodes':'media.chapters')}</a><a href="#your-progress">{t('media.yourProgress')}</a></nav>
     <section id="episodes" className="episode-section"><div className="section-heading"><h2>{t(mediaType==='anime'?'media.episodes':'media.chapters')}</h2></div>
-      {mediaType==='anime'&&episodes.isPending?<Loading variant="episodes"/>:mediaType==='anime'&&playbackEnabled&&rows.length?<EpisodeList key={id} episodes={rows} reference={id} playable={playable}/>:mediaType==='anime'&&episodes.error?<ErrorState error={episodes.error} retry={()=>{void episodes.refetch()}}/>:mediaType==='anime'&&episodes.data?.data.length?<EpisodeList key={id} episodes={episodes.data.data}/>:<p className="mt-4 text-sm text-muted">{t(mediaType==='anime'?'media.episodesMissing':'media.chaptersMissing')}</p>}
+      {mediaType==='anime'&&episodes.isPending?<Loading variant="episodes"/>:mediaType==='anime'&&rows.length?<EpisodeList key={id} episodes={rows} reference={playbackEnabled?id:undefined} playable={playable}/>:mediaType==='anime'&&episodes.error?<ErrorState error={episodes.error} retry={()=>{void episodes.refetch()}}/>:<p className="mt-4 text-sm text-muted">{t(mediaType==='anime'?'media.episodesMissing':'media.chaptersMissing')}</p>}
     </section><SimilarShelf media={media} mode={mode}/><section id="your-progress" className="personal-media-section"><PersonalMedia media={media}/></section>
     </div></div><div className="source-note"><span>{t('media.updated',{date:formatDate(media.source.retrieved_at)})}</span><a href={media.source.url} target="_blank" rel="noreferrer">{t('media.external')}<ArrowUpRight size={12}/></a></div>
     </div></div>
