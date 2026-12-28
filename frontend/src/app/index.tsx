@@ -24,7 +24,6 @@ const Callback = lazy(() => import('../pages/account').then(m => ({ default: m.A
 const Complete = lazy(() => import('../pages/account').then(m => ({ default: m.AuthCompletePage })))
 const Password = lazy(() => import('../pages/account').then(m => ({ default: m.PasswordPage })))
 const Setup = lazy(() => import('../pages/setup').then(m => ({ default: m.SetupPage })))
-const Dashboard = lazy(() => import('../pages/dashboard').then(m => ({ default: m.DashboardPage })))
 const Collections = lazy(() => import('../pages/collections').then(m => ({default:m.CollectionsPage})))
 const History = lazy(() => import('../pages/reports').then(m=>({default:m.HistoryPage})))
 const Statistics = lazy(() => import('../pages/reports').then(m=>({default:m.StatisticsPage})))
@@ -41,7 +40,7 @@ function Index(){return <Home/>}
 function AccountMotion({children}:{children:ReactNode}){const{userId}=useAuth();return <FlyToTargetProvider scopeKey={userId??'guest'}>{children}</FlyToTargetProvider>}
 export function App() {
   return <Boundary><QueryClientProvider client={queryClient}><LazyMotion features={domMax}><MotionConfig reducedMotion="user"><BrowserRouter><FeedbackProvider><BackendProvider><AuthProvider><PreferenceEffects><AccountMotion><Routes><Route element={<Layout />}>
-    <Route index element={<Index />} /><Route path="dashboard" element={<Dashboard/>}/>{['anime','manga'].map(path=><Route key={path} path={path} element={<Browse/>}/>)}{['search', 'discover'].map(path => <Route key={path} path={path} element={<Catalogue />} />)}
+    <Route index element={<Index />} />{['anime','manga'].map(path=><Route key={path} path={path} element={<Browse/>}/>)}{['search', 'discover'].map(path => <Route key={path} path={path} element={<Catalogue />} />)}
     {import.meta.env.VITE_PLAYBACK_ENABLED!=='false'&&<Route path="anime/:id/watch" element={<Watch/>}/>}
     <Route path="anime/:id" element={<Details />} /><Route path="manga/:id" element={<Details />} />
     <Route path="auth/complete" element={<Complete/>}/><Route path="auth/password" element={<Password/>}/>

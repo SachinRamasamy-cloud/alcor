@@ -23,7 +23,7 @@ import {SearchField} from '../features/catalogue/search-field'
 import {SelectMenu} from '../shared/ui/select-menu'
 import {hasLibraryFilters,type LibraryReadFilters} from '../features/library/query'
 
-export async function finishSignedIn(userId:string,fallback='/dashboard') {
+export async function finishSignedIn(userId:string,fallback='/') {
   const pending=readPending(true)
   if(pending){
     const current=(await authClient?.auth.getSession())?.data.session
@@ -84,7 +84,7 @@ export function AuthCompletePage(){
   useEffect(()=>{
     if(loading||!ready||!userId)return
     let active=true
-    if(completion.current?.user!==userId)completion.current={user:userId,promise:finishSignedIn(userId,'/dashboard')}
+    if(completion.current?.user!==userId)completion.current={user:userId,promise:finishSignedIn(userId,'/')}
     void completion.current.promise.then(path=>{if(active)navigate(params.get('setup')==='1'?'/setup':path,{replace:true})}).catch(cause=>{if(active)setError(cause instanceof Error?cause:new Error(t('errors.auth')))})
     return()=>{active=false}
   },[userId,loading,ready,params,navigate])
