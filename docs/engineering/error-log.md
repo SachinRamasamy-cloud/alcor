@@ -309,3 +309,8 @@ Packaging check: first generated patch failed on an original file lacking a fina
 
 - Git TLS on clone failed until the environment CA bundle was selected. Shell push lacks GitHub credentials. Use the connected GitHub account with checked parent and tree.
 - Slow dependency writes interrupted the first npm and uv installs. Retrying from temporary storage. Owner requested incremental main snapshots even before verification. These are development checkpoints. Build, runtime and production validation remain pending.
+
+### AC-28 continuation on c1d805f
+- Before integration, npm.cmd run typecheck reported 15 diagnostics. Discovery mocks still return integers instead of namespaced keys and a feed cursor lacks its algorithm version. Align fixture inputs without relaxing expectations.
+- npm.cmd test -- --maxWorkers=4 reported 43 failures and 174 passes. Legacy eligibility replies, hero/card/navigation expectations, account sort and recommendation tests diverge from the checkpoint. Recheck after integration.
+- npm.cmd run lint reported 100 errors in three CommonJS test files. The browser lint configuration lacks CommonJS and Node globals. Backend pytest passed 200 with 52 skipped.
