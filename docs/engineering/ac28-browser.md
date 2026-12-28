@@ -13,3 +13,7 @@ Windows, Node 24, backend Python 3.12. Node --check scripts/anivexa-local.mjs an
 ## AC-28F | Development startup
 
 L4 extension requested by owner. Development FastAPI lifespan manages Node only with explicit checkout and native manifest. Reuse healthy manual service, stop only owned child, omit backend secrets from environment. Remove checkout setting for manual mode. No new dependency. Startup and reuse tests passed with .venv/Scripts/python.exe -m pytest -q tests/test_resolver.py tests/test_anivexa.py tests/test_playback.py (30 with existing Starlette warning). Ruff check app/modules/playback app/main.py app/core/config.py tests/test_anivexa.py tests/test_resolver.py passed. Two local Uvicorn starts returned native health on 4001. Independent review and release pending.
+
+## AC-28G | Playback loading state
+
+L2. Owner reported external CTA on 205896 while discovery was pending. Show disabled Play with the existing availability message until metadata and inventory arrive. Keep eligibility checks. No new API or dependency. Frontend node_modules/.bin/playwright.cmd test -c playback.config.ts availability.spec.ts variants.spec.ts watch.spec.ts controls.spec.ts --workers=1 passed 13 including delayed inventory, empty results and 503 recovery. Existing uncommitted provider UI was present and excluded from commits. Human review and release pending.

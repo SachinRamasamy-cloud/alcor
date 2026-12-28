@@ -154,7 +154,12 @@ export function DetailsPage() {
   return <div className="details-page"><PageTitle title={media.title}/>
     <div className={`detail-banner${media.banner_url?' has-image':''}`} style={media.banner_url?{backgroundImage:`url("${media.banner_url}")`}:undefined}>{mediaType==='anime'&&<TrailerPreview key={id} media={media}/>}<div className="detail-banner-shade"/><div className="shell detail-banner-inner"><Link className="detail-back" to={`/${mediaType}`}>{t('common.back')}</Link>{mediaType==='anime'&&<TrailerButton key={id} media={media}/>}</div></div>
     <div className="shell detail-body"><div data-media-source="" className="detail-intro" id="overview"><aside className="detail-sidebar"><div className="detail-poster"><Poster media={media} priority/></div><div className="detail-save-actions">
-      {mediaType==='anime'&&playbackEnabled&&(first&&!episodes.isPending?
+      {mediaType==='anime'&&playbackEnabled&&(inventory.isPending||episodes.isPending?
+        <div className="grid gap-1 text-center text-xs text-muted">
+          <Button variant="secondary" disabled><Play size={16}/>{t('playback.play')}</Button>
+          <p role="status">{t('playback.checking')}</p>
+        </div>:
+        first?
         <Link className="button button-primary" to={watchPath(id,first)}><Play size={16}/>{resume?t('playback.resume',{time:resumeText(resume)}):t('playback.play')}</Link>:
         <div className="grid gap-1 text-center text-xs text-muted">
           <Button variant="secondary" disabled aria-describedby="playback-status"><Play size={16}/>{t('playback.play')}</Button>

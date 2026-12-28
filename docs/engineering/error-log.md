@@ -344,3 +344,8 @@ The live playback API returned 503 after removal because the running server stil
 
 - Old manual command failed ENOENT for deleted playback-commons.json. Launcher now identifies the replacement. Verified development Uvicorn starts Node and GET /health reports native true. Ruff initially flagged blocking startup operations. Moved disk read and process creation off the event loop and reran successfully.
 - GET /api/v1/ready returned 503. Docker reported Redis exited and compose start redis failed because Windows denied port 56379. Personal readiness unresolved. Guest playback was verified separately.
+
+## AC-28G | Availability
+
+External CTA appeared during discovery. Added explicit pending state and delayed inventory test. First test file write temporarily replaced two existing cases. Restored them unchanged and appended the new case. Full focused rerun passed 13 including both original cases. Code 4 logs came from deliberate broken media fixtures.
+PowerShell introduced a trailing carriage return when staging the isolated UI hunk. Normalized the staged line and repeated the diff check.
