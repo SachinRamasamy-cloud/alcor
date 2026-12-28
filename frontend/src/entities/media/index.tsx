@@ -42,6 +42,6 @@ export function MediaCard({media,actions,context}:{media:Media;actions?:ReactNod
     {actions&&<div className="card-actions">{actions}</div>}
   </m.article>
 }
-export function MediaGrid({items,actions,context}:{items:Media[];actions?:(media:Media)=>ReactNode;context?:(media:Media)=>ReactNode}){
-  return <div className="media-grid">{items.map(media=><MediaCard media={media} key={media.id} actions={actions?.(media)} context={context?.(media)}/>)}</div>
+export function MediaGrid({items,actions,context,nested=false}:{nested?:boolean;items:Media[];actions?:(media:Media)=>ReactNode;context?:(media:Media)=>ReactNode}){
+  return <div className={nested?'media-batch':'media-grid'}>{items.map(media=><MediaCard media={media} key={media.id} actions={actions?.(media)} context={context?.(media)}/>)}</div>
 }

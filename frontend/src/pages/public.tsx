@@ -109,7 +109,7 @@ export function CataloguePage({shelves}:{shelves?:ReactNode}) {
   const resetFilters=[...params].some(([key])=>!['page','cursor','type'].includes(key))&&<button className="reset-button filter-reset" onClick={()=>setParams(type?{type}:{})}>{t('catalogue.reset')}</button>
   return <div className="shell page-body catalogue-page search-page"><PageTitle title={t(showingShelves&&type?type==='anime'?'nav.anime':'nav.manga':titleKey)} /><div className="page-heading"><h1>{t(location.pathname==='/search'?'catalogue.searchSlogan':type?type==='anime'?'nav.anime':'nav.manga':titleKey)}</h1></div>
     <div className="search-panel"><div className="search-and-filters"><SearchField key={location.pathname} value={params.get('q')??''} onCommit={value=>change('q',value)} busy={catalogue.isFetching} label={t(type?type==='anime'?'browse.searchAnime':'browse.searchManga':'catalogue.searchPlaceholder')} debounceMs={400} showSubmit={false} showHint={false}/>
-      <DiscoveryControls params={params} mode={mode} onChange={setParams} items={catalogue.data?.data} label={t('catalogue.filters')} onOpen={()=>setFiltersOpened(true)}>{showingShelves&&<section className="catalogue-basic-filters">{mediaTypes}{filters}{activeFilters}{resetFilters}</section>}</DiscoveryControls>
+      <DiscoveryControls params={params} mode={mode} onChange={setParams} items={catalogue.data?.data} onOpen={()=>setFiltersOpened(true)}>{showingShelves&&<section className="catalogue-basic-filters">{mediaTypes}{filters}{activeFilters}{resetFilters}</section>}</DiscoveryControls>
     </div></div>
     {!showingShelves&&<section className="catalogue-basic-filters">{mediaTypes}{filters}{activeFilters}{resetFilters}</section>}
     {params.get('q') && <p className="results-label">{t('catalogue.resultsFor', { query: params.get('q')! })}</p>}
@@ -126,7 +126,7 @@ function CatalogueBatch({path,params,position,controls,reset}:{path:string;param
   const next=data?.has_more&&data.next_cursor&&data.next_cursor!==position.cursor?{page:position.page+1,cursor:data.next_cursor}:null
   return <>{controls.index===0&&data?.source==='Saved library'&&<p className="coverage-note">{t('catalogue.savedCoverage')}</p>}<InfiniteBatch items={data?.data} pending={query.isPending} fetching={query.isFetching} error={query.error} retry={()=>{void query.refetch()}} next={next} controls={controls} identity={mediaIdentity}
     empty={<div className="state-box"><h2>{t('catalogue.noResults')}</h2><p>{t('catalogue.noResultsBody')}</p><Button variant="secondary" onClick={reset}>{t('catalogue.reset')}</Button></div>}>
-    {items=><MediaGrid items={items} actions={media=><WishlistAction media={media}/>} context={media=><CardStatus media={media}/>}/>}</InfiniteBatch></>
+    {items=><MediaGrid nested items={items} actions={media=><WishlistAction media={media}/>} context={media=><CardStatus media={media}/>}/>}</InfiniteBatch></>
 }
 
 export function DetailsPage() {
@@ -165,7 +165,7 @@ export function DetailsPage() {
         </div>)}
       <SaveButton media={media} kind="library"/><SaveButton media={media}/></div>
     </aside><div className="detail-main"><p className="eyebrow">{media.format}{media.year&&` / ${media.year}`}</p><h1>{media.title}</h1>{media.original_title&&<p className="detail-original">{media.original_title}</p>}
-      <div className="detail-highlights"><span className="detail-score"><Star size={16} fill="currentColor"/>{media.score?.toFixed(1)??t('media.notRated')}<small>{t('media.sourceScore')}</small></span><span>{status}</span><span>{unitCount(media.total_units??null,media.media_type)}</span>
+      <div className="detail-highlights"><span className="detail-score"><Star size={16} fill="currentColor"/>{media.score?.toFixed(1)??t('media.notRated')}<small>{media.source.name==='AniList'?t('media.anilistScore'):t('media.sourceScore')}</small></span><span>{status}</span><span>{unitCount(media.total_units??null,media.media_type)}</span>
         {mediaType==='anime'&&media.duration!=null&&media.duration>0&&<span>{t('media.minutes',{count:media.duration})}</span>}
       </div>
       {mediaType==='anime'&&media.next_airing_episode&&media.next_airing_at&&Date.parse(media.next_airing_at)>detail.dataUpdatedAt?
@@ -175,7 +175,11 @@ export function DetailsPage() {
       <div className="hero-genres">{media.genres.map(genre=><Link key={genre} to={`/${mediaType}?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</div>
       <nav className="detail-section-nav" aria-label={t('media.sections')}><a href="#overview">{t('media.overview')}</a><a href="#episodes">{t(mediaType==='anime'?'media.episodes':'media.chapters')}</a><a href="#your-progress">{t('media.yourProgress')}</a></nav>
     <section id="episodes" className="episode-section"><div className="section-heading"><h2>{t(mediaType==='anime'?'media.episodes':'media.chapters')}</h2></div>
-      {mediaType==='anime'&&episodes.isPending?<Loading variant="episodes"/>:mediaType==='anime'&&rows.length?<EpisodeList key={id} episodes={rows} reference={playbackEnabled?id:undefined} playable={playable}/>:mediaType==='anime'&&episodes.error?<ErrorState error={episodes.error} retry={()=>{void episodes.refetch()}}/>:<p className="mt-4 text-sm text-muted">{t(mediaType==='anime'?'media.episodesMissing':'media.chaptersMissing')}</p>}
+      {mediaType==='anime'&&episodes.error&&<ErrorState error={episodes.error} retry={()=>{void episodes.refetch()}}/>}
+      {mediaType==='anime'&&episodes.isPending?<Loading variant="episodes"/>:
+        mediaType==='anime'&&rows.length?<EpisodeList key={id} episodes={rows} reference={playbackEnabled?id:undefined} playable={playable}/>:
+        (mediaType!=='anime'||!episodes.error)&&<p className="mt-4 text-sm text-muted">{t(mediaType==='anime'?'media.episodesMissing':'media.chaptersMissing')}</p>}
+
     </section><SimilarShelf media={media} mode={mode}/><section id="your-progress" className="personal-media-section"><PersonalMedia media={media}/></section>
     </div></div><div className="source-note"><span>{t('media.updated',{date:formatDate(media.source.retrieved_at)})}</span><a href={media.source.url} target="_blank" rel="noreferrer">{t('media.external')}<ArrowUpRight size={12}/></a></div>
     </div></div>

@@ -379,6 +379,7 @@
   "catalogue.providerPending": "The catalogue is unavailable right now. Please try again later.",
   "catalogue.direct": "Catalogue data",
   "catalogue.directBody": "Browse independently while personal services start.",
+  "media.anilistScore": "AniList score",
   "media.sourceScore": "Community score",
   "discovery.backendFilter": "Sign in to use personal filters and saved searches.",
   "discovery.filterUnavailable": "Personal filtering is temporarily unavailable. General catalogue results may include titles in your history.",

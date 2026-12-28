@@ -161,7 +161,7 @@ main:focus { outline: none; box-shadow: none; }
 .card-genres { display: flex; flex-wrap: wrap; gap: 5px; min-height: 25px; margin-block: 1px 4px; }
 .card-genres span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 4px; padding: 4px 7px; font-size: 10px; line-height: 1.5; background: #f5f5f5; color: #626262; }
 .score-pill { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 4px; background: #fff; color: #171717; border-radius: 4px; padding: 4px 6px; font-size: 10px; font-weight: 500; pointer-events: none; }
-.card-actions { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; align-items: center; gap: 0; padding: 2px; border-radius: 10px; background: #171717b3; }
+.card-actions { position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; align-items: center; gap: 0; padding: 2px; border-radius: 10px; background: #171717b3; }
 .card-actions-popup { z-index: 50; width: 248px; max-height: var(--radix-dropdown-menu-content-available-height); padding: 6px; }
 .card-actions-popup .card-action-option { width: 100%; min-height: 44px; gap: 11px; padding: 10px 12px; border: 0; border-radius: 5px; text-align: left; font-size: 13px; line-height: 1.5; cursor: pointer; }
 .card-actions-popup .card-action-option:focus-visible { outline: none; background: #f0f0f0; }
@@ -452,8 +452,8 @@ main:focus { outline: none; box-shadow: none; }
 .coverage-note, .results-label { color: #626262; font-size: 11px; margin-block: 20px; }
 .pagination { display: flex; gap: 12px; justify-content: center; margin-top: 36px; }
 .infinite-pages { display: grid; row-gap: 24px; }
-.infinite-pages.media-grid > .infinite-batch, .infinite-pages.media-grid > .infinite-batch > .media-grid { display: contents; }
-.infinite-pages.media-grid > :not(.infinite-batch), .infinite-pages.media-grid > .infinite-batch > :not(.media-grid) { grid-column: 1 / -1; }
+.infinite-pages.media-grid > .infinite-batch, .infinite-pages.media-grid > .infinite-batch > :is(.media-grid,.media-batch) { display: contents; }
+.infinite-pages.media-grid > :not(.infinite-batch), .infinite-pages.media-grid > .infinite-batch > :not(.media-grid,.media-batch) { grid-column: 1 / -1; }
 .infinite-batch { min-width: 0; }
 .infinite-more { display: flex; justify-content: center; min-height: 76px; align-items: center; }
 .infinite-more .button { border-radius: 999px; }
