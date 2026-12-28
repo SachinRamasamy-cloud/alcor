@@ -153,7 +153,7 @@ async def test_saved_overlay_uses_verified_source_mapping_and_owner(database):
 
 
 async def test_shared_redis_second_and_minute_budgets():
-    a, b = RateLimiter("redis://127.0.0.1:56379/0"), RateLimiter("redis://127.0.0.1:56379/0")
+    a, b = RateLimiter("redis://127.0.0.1:16379/0"), RateLimiter("redis://127.0.0.1:16379/0")
     scope = f"test:{uuid4()}"
     try:
         results = await asyncio.gather(*[(a if i % 2 else b).check(scope, 4) for i in range(10)])

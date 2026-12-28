@@ -28,7 +28,7 @@ From `backend`, after starting compose:
 python -m uv run python ../scripts/bootstrap_local_db.py
 $env:APP_ENV = 'development'
 $env:DATABASE_URL = 'postgresql+asyncpg://alcor_app:alcor_local@127.0.0.1:55432/alcor'
-$env:REDIS_URL = 'redis://127.0.0.1:56379/0'
+$env:REDIS_URL = 'redis://127.0.0.1:16379/0'
 $env:MIGRATION_DATABASE_URL = 'postgresql+asyncpg://alcor_migrate:alcor_local_migration@127.0.0.1:55432/alcor'
 python -m uv run alembic upgrade head
 ```
