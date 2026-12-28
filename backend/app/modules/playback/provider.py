@@ -47,13 +47,16 @@ class Entry(EpisodeIdentity):
     subtitles: list[Track] = Field(default_factory=list)
 
 
+VIDEO_TYPE = r"^(application/(vnd\.apple\.mpegurl|dash\+xml)|video/[a-z0-9][a-z0-9!#$&^_.+-]{0,126})$"
+
+
 class Video(BaseModel):
     server: str | None = None
     mode: Literal["sub", "dub"] | None = None
     url: str
     audio: str
     quality: str
-    type: Literal["video/mp4", "video/webm", "application/vnd.apple.mpegurl"]
+    type: str = Field(pattern=VIDEO_TYPE)
 
 
 class Caption(BaseModel):

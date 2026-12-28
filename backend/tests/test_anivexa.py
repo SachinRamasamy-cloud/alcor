@@ -355,3 +355,23 @@ def test_production_native_only(monkeypatch):
 
     monkeypatch.setattr(app.state.limiter, "check", limited)
     assert client.post(BASE + "/resolve", json=BODY).status_code == 429
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "application/dash+xml",
+        "video/ogg",
+        "video/quicktime",
+        "video/x-matroska",
+        "video/webm",
+        "video/mp4",
+    ],
+)
+def test_native_video_types(kind):
+    url = "https://cdn.example/object?sig=xyz"
+    mime = anivexa.browser_type(url, kind)
+    assert mime == kind
+    assert anivexa.Video(url=url, type=mime, quality="Auto", audio="ja").type == kind
+    for invalid in ("text/html", "video/", "video/mp4\n", "embed", {}, None):
+        assert anivexa.browser_type(url, invalid) is None

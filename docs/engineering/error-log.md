@@ -403,3 +403,8 @@ Verification on Windows (exit 0). npm.cmd test -- src/shared/auth src/pages/call
 
 - GitHub main verified via git ls-remote. Playwright Chromium on alcor-bzi.pages.dev loaded index-DtRxFDUG.js, showed Play for anilist-211778 and opened episode 1. Public inventory and resolve requests returned 200. Source count varied between requests.
 - Playback failed. Chromium reported missing or mismatched CORS headers on multiple HLS hosts, an upstream 403 and a direct MP4 connection timeout. Automatic SUB fallback exhausted sources or timed out at 90 seconds. DUB selection did not reach metadata within the check. A localhost repeat also exhausted the available SUB sources. No seek or signed-in validation. No proxy or changes to provider access controls. Needs a host authorizing direct browser delivery to Pages.
+
+### 2026-12-28 | PB-formats
+- Reported Naruto episode 1. Browser blocked missing CORS headers, one host denied the HLS request (403), MP4 timed out. Video.js code 4 is ambiguous. Separate /me/media/resolve 503 is catalogue identity resolution, exact cause unknown without response or server trace. Host availability and production playback unresolved. No server relay.
+- Native resolver regression returned zero of five MIME/path examples and six Python type cases failed before expansion. Fixed normalization and API validation. Node and pytest reruns passed. Local Anivexa-API absent at repo root, used fixtures and Chromium DASH instead.
+- Direct OpenAPI export failed to import app from scripts. Set PYTHONPATH=. from backend, regenerated both contracts and rebuilt successfully. Protocol display truncation recovered by reading the missing range.

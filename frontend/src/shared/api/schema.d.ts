@@ -2628,11 +2628,8 @@ export interface components {
             quality: string;
             /** Server */
             server?: string | null;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "video/mp4" | "video/webm" | "application/vnd.apple.mpegurl";
+            /** Type */
+            type: string;
             /** Url */
             url: string;
         };

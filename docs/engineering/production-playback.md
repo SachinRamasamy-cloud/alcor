@@ -13,3 +13,18 @@ Owner explicitly approved production deployment with safeguards in this session.
 Windows checks passed. From backend, .venv/Scripts/python.exe -m pytest tests/test_playback.py tests/test_anivexa.py tests/test_collection_playback.py tests/test_foundation.py -q -rs (34 passed, Windows symlink and opt-in services skipped), Ruff check on config, playback and test_anivexa. node --test scripts/anivexa-discovery.test.mjs (3 passed). From frontend, npm.cmd run test -- src/features/playback (6 passed), npm.cmd run build (watch size warning), ESLint on changed files, npx.cmd playwright test -c playback.config.ts --workers=1 --reporter=list (20 passed, 2 skipped), availability.spec.ts rerun with blank flag (3 passed). git diff --check passed.
 
 Compared deployed base hashes. Installed Node checkout 2.3.0 with locked dependencies on Instabox. Backed up four API modules in ~/pb68-before.tar.gz, copied updated modules and resolver scripts, sudo systemctl restart alcor-api. Restore archive under ~/alcor and restart to revert. Live Python urllib with Pages origin returned ready and playback health 200, guest history 401, 12 episodes and 9 episode-one sources including MP4 and HLS for 211778. Pages browser verification and independent review pending.
+
+## PB-formats work order | 2026-12-28
+
+G0–G1 L2, fix/playback-format-detection from e39cc73. Owner requests broader browser format support. Native Anivexa to Video.js 8.24.2 only. Normalize recognized labels and infer missing types from signed URL paths. Reject explicit embeds, DRM, invalid types and unsafe targets. Preserve restricted mode, account, progress and anonymous HTTPS delivery. No new dependencies, proxy, local file changes or scientific work. Test Node normalization and rejection, FastAPI resolution, existing browser fallback and build. Stop at unapproved API changes, security changes or repeated unexplained failures. Human review and release pending.
+
+ADR PB-formats | Owner approved all video types in this session. Expand Video.type from a fixed list to video MIME types plus HLS and DASH. Normalize known file labels in Node, validate MIME syntax again in Python, regenerate OpenAPI and TypeScript. Prefer browser capability detection over a new transcoding service. Test DASH and native labels through both layers. Codec support and upstream delivery remain external.
+
+### PB-formats acceptance record
+L2 local candidate identified by the commit containing this record. Node resolver, Python Video and adapter, generated schemas, tests and engineering records only. No unrelated changes or dependencies. Windows checks passed (exit 0).
+
+- Root, node --test scripts/anivexa-discovery.test.mjs (5 passed), git diff --cached --check.
+- Backend, .venv/Scripts/ruff.exe format tests/test_anivexa.py and .venv/Scripts/ruff.exe check app/modules/playback tests/test_anivexa.py. With PYTHONPATH=. run .venv/Scripts/python.exe ../scripts/export_openapi.py. .venv/Scripts/python.exe -m pytest tests/test_anivexa.py tests/test_playback.py tests/test_collection_playback.py tests/test_foundation.py -q -rs (40 passed, Windows symlink and opt-in services skipped, Starlette warning).
+- Frontend, npm.cmd run contracts, npx.cmd eslint tests/playback/dash.spec.ts, npm.cmd run build (chunk size warning), npx.cmd playwright test -c playback.config.ts --workers=1 --reporter=list (21 passed, 2 skipped). Chromium played and sought generated H.264 DASH with CORS. Existing broken-source fixtures deliberately trigger error 4 before fallback.
+
+G2 locally verified. Integration, independent review, production validation and release pending. No claim of universal decoding or working remote hosts. See error log. No scientific impact.

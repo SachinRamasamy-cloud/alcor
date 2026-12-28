@@ -1,3 +1,24 @@
+const formats = new Map([
+  ...['hls','m3u8','application/x-mpegurl','application/vnd.apple.mpegurl',
+    'audio/mpegurl','audio/x-mpegurl'].map(label => [label,'hls']),
+  ...['dash','mpd','application/dash+xml'].map(label => [label,'application/dash+xml']),
+  ...['mp4','video/mp4','m4v','video/x-m4v'].map(label => [label,'mp4']),
+  ['webm','webm'], ['video/webm','webm'], ['ogg','video/ogg'], ['ogv','video/ogg'],
+  ['mov','video/quicktime'], ['mkv','video/x-matroska'], ['avi','video/x-msvideo'],
+  ['mpeg','video/mpeg'], ['mpg','video/mpeg'], ['ts','video/mp2t'], ['3gp','video/3gpp'],
+  ['flv','video/x-flv'], ['wmv','video/x-ms-wmv'], ['3g2','video/3gpp2']
+])
+
+function mediaType(label, target) {
+  if (label != null && typeof label !== 'string') return
+  const type = label?.split(';',1)[0].trim().toLowerCase()
+  if (!type || type === 'application/octet-stream') {
+    const ext = /\.([a-z0-9]+)$/i.exec(target.pathname)?.[1]
+    return formats.get(ext?.toLowerCase())
+  }
+  return formats.get(type) ?? (/^video\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/.test(type) ? type : undefined)
+}
+
 // The all-provider mode delegates catalogue selection to the installed worker.
 export async function nativeDiscovery(path, request) {
   if (/^\/episodes\/[1-9]\d{0,9}$/.test(path)) {
@@ -24,10 +45,11 @@ export async function nativeDiscovery(path, request) {
   const streams = []
   for (const source of result.streams) {
     if (!source || source.key || source.playlist_key || source.drm || source.isActive === false) continue
-    const {url,type,audio=mode} = source
-    if (audio !== mode || !['mp4','webm','hls','m3u8'].includes(type) ||
-        typeof url !== 'string' || !URL.canParse(url)) continue
+    const {url,audio=mode} = source
+    if (audio !== mode || typeof url !== 'string' || !URL.canParse(url)) continue
     const target = new URL(url)
+    const type = mediaType(source.type, target)
+    if (!type) continue
     if (target.protocol !== 'https:' || target.username || target.password || target.port ||
         !/^[a-z0-9.-]+\.[a-z]+$/.test(target.hostname) || /\.(local|localhost)$/.test(target.hostname)) continue
     // Only browser media fields leave the worker. Never forward provider headers.

@@ -64,3 +64,26 @@ test('all native providers, browser media only, no private metadata', async () =
   assert.deepEqual((await nativeDiscovery(watch,request)).streams,[{url,type:'hls',audio:'sub'}])
   assert.equal(await nativeDiscovery(watch+'?x',request),undefined)
 })
+
+test('native playback recognizes MIME labels and missing types without trusting embeds', async () => {
+  const {nativeDiscovery} = await import('./anivexa-discovery.mjs')
+  const url = 'https://cdn.example/video.WEBM?sig=x.mp4'
+  const streams = ['Application/X-MPEGURL', 'application/vnd.apple.mpegurl',
+    'video/mp4; codecs="avc1.42E01E"', 'WEBM', undefined, 'embed', {}, 'text/html']
+    .map(type => ({url,type}))
+  streams.push({url:'https://cdn.example/object?file=.mp4'})
+  const result = await nativeDiscovery(watch, async () => ({anilistId:1535,episode:1,audio:'sub',streams}))
+  assert.deepEqual(result.streams.map(s => s.type), ['hls','hls','mp4','webm','webm'])
+  assert.ok(result.streams.every(s => s.url === url))
+})
+
+test('native adaptive and direct browser formats', async () => {
+  const {nativeDiscovery} = await import('./anivexa-discovery.mjs')
+  const streams = ['dash','MPD','application/dash+xml','ogg','mov','m4v','mkv','video/av1']
+    .map(type => ({url:'https://cdn.example/object', type}))
+  const result = await nativeDiscovery(watch, async () => ({anilistId:1535,episode:1,audio:'sub',streams}))
+  assert.deepEqual(result.streams.map(s => s.type), [
+    'application/dash+xml','application/dash+xml','application/dash+xml',
+    'video/ogg','video/quicktime','mp4','video/x-matroska','video/av1'
+  ])
+})

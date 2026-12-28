@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
 from app.core.errors import AppError
 from app.modules.playback.provider import (
+    VIDEO_TYPE,
     Caption,
     EpisodeIdentity,
     Listing,
@@ -224,7 +225,9 @@ def browser_type(url, kind):
         return None
     if kind in ("hls", "m3u8"):
         return "application/vnd.apple.mpegurl"
-    return f"video/{kind}" if kind in ("mp4", "webm") else None
+    if kind in ("mp4", "webm"):
+        return f"video/{kind}"
+    return kind if isinstance(kind, str) and re.fullmatch(VIDEO_TYPE, kind) else None
 
 
 def streams_for(row):
