@@ -1,4 +1,6 @@
 {
+  "media.playTitle": "Play {title}",
+  "media.viewEpisodes": "View episodes for {title}",
   "library.view": "Library layout",
   "library.list": "List view",
   "library.grid": "Grid view",

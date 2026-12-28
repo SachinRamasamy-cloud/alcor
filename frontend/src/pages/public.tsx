@@ -3,7 +3,7 @@ import {useQueryClient} from '@tanstack/react-query'
 import { DiscoveryControls } from '../features/discovery'
 import { SpoilerText } from '../features/preferences'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronRight, Star, ArrowUpRight } from 'lucide-react'
 import { useCatalogue, useEpisodes, useGenres, useHome, useMedia, SearchField } from '../features/catalogue'
 import { ContinueSections } from '../widgets/continue'
@@ -132,7 +132,8 @@ function CatalogueBatch({path,params,position,controls,reset}:{path:string;param
 export function DetailsPage() {
   const [params]=useSearchParams(),mode=useDiscoveryMode(params)
   const { id = '' } = useParams()
-  const mediaType = useLocation().pathname.startsWith('/manga') ? 'manga' : 'anime'
+  const {pathname,state}=useLocation()
+  const mediaType = pathname.startsWith('/manga') ? 'manga' : 'anime'
   const detail = useMedia(mediaType, id)
   const episodes = useEpisodes(id, mediaType === 'anime' && Boolean(detail.data))
   const inventory=useInventory(id,mediaType==='anime'&&!!detail.data)
@@ -143,6 +144,10 @@ export function DetailsPage() {
   const {rows,playable}=mergeEpisodes(media,episodes.data?.data??[],inventory.isError?[]:inventory.data??[])
   const resume=recent.data?.find(r=>r.reference===id&&playable.has(r.episode_key)&&r.position_seconds>0&&r.position_seconds<r.duration_seconds)
   const first=resume?.episode_key??rows.find(row=>playable.has(row.key))?.key
+  if(playbackEnabled&&mediaType==='anime'&&state?.playRequested===true&&first&&
+    !episodes.isFetching&&!inventory.isFetching&&!recent.isFetching&&!episodes.isPending){
+    return <Navigate replace to={watchPath(id,first)}/>
+  }
   const releaseKey=`release.${media.status}` as MessageKey
   const status=media.status&&['FINISHED','RELEASING','NOT_YET_RELEASED','HIATUS','CANCELLED'].includes(media.status)?t(releaseKey):media.status??t('media.notAvailable')
   const facts=<dl className="detail-info-panel" aria-label={t('media.relatedInfo')}><div><dt>{t('catalogue.format')}</dt><dd>{media.format??t('media.notAvailable')}</dd></div><div><dt>{t('media.status')}</dt><dd>{status}</dd></div><div><dt>{t('catalogue.year')}</dt><dd>{media.year??t('media.notAvailable')}</dd></div><div><dt>{t(mediaType==='anime'?'media.episodes':'media.chapters')}</dt><dd>{media.total_units??t('media.notAvailable')}</dd></div><div><dt>{t('media.studio')}</dt><dd>{media.studios?.join(', ')||t('media.notAvailable')}</dd></div></dl>
