@@ -374,7 +374,6 @@
   "discovery.saveNew": "Save as new filters",
   "discovery.removePreset": "Remove saved filters?",
   "discovery.presetSaved": "Filters saved.",
-  "backend.waking": "Browse freely. Saving and tracking will be available shortly.",
   "backend.offline": "Saving and tracking are temporarily unavailable. You can keep browsing.",
   "backend.actionUnavailable": "Saving and tracking are not ready yet. Please try again shortly.",
   "catalogue.providerPending": "The catalogue is unavailable right now. Please try again later.",

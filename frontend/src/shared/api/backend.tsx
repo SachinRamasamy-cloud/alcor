@@ -44,6 +44,9 @@ export function BackendProvider({ children }: { children: ReactNode }) {
 export function BackendNotice() {
   const { phase, retry } = useBackend()
   const {userId}=useAuth()
-  if (phase === 'ready' || !userId) return null
-  return <div className="backend-notice"><div className="shell backend-notice-inner"><p role="status">{t(phase === 'waking' ? 'backend.waking' : 'backend.offline')}</p>{phase === 'offline' && <Button variant="secondary" onClick={retry}>{t('common.retry')}</Button>}</div></div>
+  if (phase !== 'offline' || !userId) return null
+  return <div className="backend-notice"><div className="shell backend-notice-inner">
+    <p role="status">{t('backend.offline')}</p>
+    <Button variant="secondary" onClick={retry}>{t('common.retry')}</Button>
+  </div></div>
 }
