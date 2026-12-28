@@ -6,19 +6,19 @@ Use the existing FastAPI contracts, development/test loopback guard, exact episo
 
 Acceptance requires exact inventory and watch identity, rejection of future and ambiguous mappings, blocked unapproved destinations, outage isolation, no external lookup on progress writes, existing playback regressions, real browser decoding and seeking. No production or staging access. Roll back by disabling the local settings, restarting the app and stopping the launcher.
 
-## Reproduce the local run
+## Reproduce the opt-in Commons integration test
 
-From the repository root in PowerShell, use a separate terminal for the resolver. Node 24.18 was used. The third-party source stays outside this repository.
+The sample is test data only. For normal local playback use [local file discovery](ac28-continuation.md) with PLAYBACK_ANIVEXA_MANIFEST unset. For the opt-in test only, from the repository root in PowerShell, use a separate terminal for the resolver. Node 24.18 was used. The third-party source stays outside this repository.
 
 ```powershell
 $repo = "$env:LOCALAPPDATA/ALCOR/Anivexa-API"
 git clone https://github.com/walterwhite-69/Anivexa-API.git $repo
 git -C $repo checkout --detach 49c8fa3213a0752a4c64122a83ddb4b9794fa33b
 npm.cmd --prefix $repo ci --ignore-scripts
-node scripts/anivexa-local.mjs $repo scripts/playback-commons.json
+node scripts/anivexa-local.mjs $repo backend/tests/fixtures/commons.json
 ```
 
-For an existing checkout run just the last command after setting $repo. Use the absolute path to scripts/playback-commons.json for PLAYBACK_ANIVEXA_MANIFEST in backend/.env. Use VITE_PLAYBACK_ENABLED=true in frontend/.env.local with the existing same-origin API proxy. Set PLAYBACK_HISTORY_ENABLED=false and VITE_PLAYBACK_HISTORY_ENABLED=false until the intended database is verified. Restart FastAPI on 127.0.0.1 port 8000 and Vite on 5173. Open [The Dull Sword](http://127.0.0.1:5173/anime/anilist-6654/watch?episode=1). No change to local file manifest syntax. Stop the resolver with Ctrl+C.
+For an existing checkout run just the last command after setting $repo. Use the absolute path to backend/tests/fixtures/commons.json for PLAYBACK_ANIVEXA_MANIFEST in backend/.env. Use VITE_PLAYBACK_ENABLED=true in frontend/.env.local with the existing same-origin API proxy. Set PLAYBACK_HISTORY_ENABLED=false and VITE_PLAYBACK_HISTORY_ENABLED=false until the intended database is verified. Restart FastAPI on 127.0.0.1 port 8000 and Vite on 5173. Open [The Dull Sword](http://127.0.0.1:5173/anime/anilist-6654/watch?episode=1). No change to local file manifest syntax. Stop the resolver with Ctrl+C.
 
 The [public-domain film](https://commons.wikimedia.org/wiki/File:Kouichi_Jun%27ichi_-_Namakura_Gatana_(1917)_-_4-minute_restored_version.webm) is AniList 6654, AniZip key 1, AniDB episode 102737. It is a single silent Japanese short. The Commons extension uses Anivexa getMedia, confirms release, probes the two Wikimedia renditions and sends the browser to Wikimedia directly. Wikimedia receives the viewer's network request. Mode sub selects the original version, zxx indicates silent audio. No subtitles are supplied for this film.
 
@@ -34,3 +34,9 @@ Windows, Python 3.12. The initial backend playback baseline passed 10 and skippe
 - With the local stack running, `$env:ALCOR_LIVE_PLAYBACK='1'` then `npx playwright test -c playback.config.ts --workers=1` passed all 4. Chromium decoded 258.8 seconds of available duration, played past one second, sought past 81 seconds and continued across 480p to 240p. The other three cases exercise generated fixtures on 8017/5187, including simulated account resume. The live test is opt-in.
 
 Only this Commons film was verified. Native provider playback, a series episode, 500-title coverage, live authenticated resume, physical mobile, broader browser coverage, independent review and release remain unverified. The owner selected Supabase for playback history. Its dashboard showed 007_source_identity. Neither the existing development database nor Supabase was migrated for PB-02.
+
+## AC-28 | Remove the bundled playback catalogue
+
+Work order, 28 December 2026. L2 configuration and fixture relocation, no expansion of the L4 provider boundary. Owner requests removal of the Commons preset. Preserve all assertions, the optional operator adapter, API, history and identity rules. Move the sample into tests, retire the sample launcher process and use existing local discovery in a new empty private media directory. Verify the playback suites, lint, diff, local health, empty inventories and absence of stale resolution. Baseline 25 passed. Roll back by reverting this focused commit and restoring the prior local configuration and launcher. No new provider approval, migration or release.
+
+Acceptance evidence. From backend, .venv/Scripts/python.exe -m pytest -q tests/test_anivexa.py tests/test_playback.py passed 25 before and after with one Starlette deprecation warning. .venv/Scripts/ruff.exe check tests/test_anivexa.py passed. Local-only backend/.env now uses a fresh empty discovery directory under %LOCALAPPDATA%/ALCOR/Media. The sample resolver was stopped. GET /api/v1/playback/health and GET /api/v1/playback/media/{reference}/episodes returned 200 with empty inventories for anilist-6654 and anilist-1535. POST /api/v1/playback/resolve for anilist-6654 episode 1 returned 404 SOURCE_NOT_FOUND as expected. No browser, remote provider or release validation. Human review pending.

@@ -11,7 +11,7 @@ from app.main import create_app
 from app.modules.playback import anivexa
 
 BASE = "/api/v1/playback"
-CATALOG = Path(__file__).parents[2] / "scripts/playback-commons.json"
+CATALOG = Path(__file__).parent / "fixtures/commons.json"
 REF = "anilist-6654"
 WATCH = "watch/commons/6654/sub/commons-1"
 BODY = {"reference": REF, "episode_key": "1"}
