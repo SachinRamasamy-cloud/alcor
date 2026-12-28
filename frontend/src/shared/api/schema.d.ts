@@ -1998,6 +1998,8 @@ export interface components {
             kind: "regular" | "extra";
             /** Label */
             label: string;
+            /** Modes */
+            modes?: ("sub" | "dub")[] | null;
             /**
              * Released At
              * Format: date-time
@@ -2620,8 +2622,12 @@ export interface components {
         Video: {
             /** Audio */
             audio: string;
+            /** Mode */
+            mode?: ("sub" | "dub") | null;
             /** Quality */
             quality: string;
+            /** Server */
+            server?: string | null;
             /**
              * Type
              * @enum {string}

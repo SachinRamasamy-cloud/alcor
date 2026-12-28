@@ -95,3 +95,20 @@ def test_hls_only_registered_files(library, destination):
         variant = c.get(master.text.splitlines()[-1])
         assert "segment.ts" not in variant.text
         assert c.get(variant.text.splitlines()[-2]).content == b"test"
+
+
+def test_refresh_local_without_invalidating_unchanged_assets(library):
+    path, row = library
+    with client(path) as c:
+        base = "/api/v1/playback"
+        url = f"{base}/media/{REF}/episodes"
+        selection = {"reference": REF, "episode_key": row["key"]}
+        token = c.post(base + "/resolve", json=selection).json()["sources"][0]["url"]
+        path.write_text(json.dumps([row, dict(row, key="002", label="2")]))
+        assert [ep["key"] for ep in c.get(url).json()] == ["001", "002"]
+        assert c.get(token).status_code == 200
+        path.write_text("invalid")
+        assert c.get(token).status_code == 503
+        path.write_text("[]")
+        assert c.get(token).status_code == 404
+        assert c.get(url).json() == []

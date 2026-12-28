@@ -144,3 +144,85 @@ def test_future_duplicate_and_loopback(tmp_path, monkeypatch):
         assert c.get(BASE + "/health").status_code == 503
     with client(env="development") as c:
         assert c.get(BASE + "/health").status_code == 403
+
+
+def test_dynamic_inventory_and_revocation(tmp_path, monkeypatch):
+    path = tmp_path / "approved.json"
+    path.write_text("[]")
+    row = dict(
+        json.loads(CATALOG.read_text())[0],
+        provider="video",
+        audio="ja",
+        sources=[dict(url="https://video.example/a.mp4", quality="HD")],
+    )
+    second = dict(row, key="2", label="2", source_episode_id="anidb:42")
+    another = dict(row, reference="anilist-77", source_episode_id="anidb:43")
+    calls = []
+
+    def fetch(route):
+        calls.append(route)
+        if route.startswith("episodes/down/"):
+            return {}
+        if route.startswith("episodes/video/"):
+            aid = route.split("/")[2].split("?")[0]
+            return {
+                "video": {
+                    "episodes": {
+                        mode: [
+                            dict(number=i, audio=mode, id=f"watch/video/{aid}/{mode}/video-{i}")
+                            for i in (1, 2, 3)
+                        ]
+                        for mode in ("sub", "dub")
+                    }
+                }
+            }
+        return dict(
+            anilistId=6654,
+            episode=1,
+            audio=route.split("/")[3],
+            streams=[dict(url=row["sources"][0]["url"], type="mp4")],
+        )
+
+    monkeypatch.setattr(anivexa, "fetch", fetch)
+    with client(path) as c:
+        url = f"{BASE}/media/{REF}/episodes"
+        assert c.get(url).json() == []
+        path.write_text(
+            json.dumps(
+                [
+                    dict(row, provider="down"),
+                    row,
+                    dict(row, mode="dub", audio="en"),
+                    second,
+                    another,
+                ]
+            )
+        )
+        inventory = c.get(url).json()
+        assert [item["key"] for item in inventory] == ["1", "2"]
+        assert inventory[0]["modes"] == ["sub", "dub"]
+        assert len(c.get(f"{BASE}/media/anilist-77/episodes").json()) == 1
+        assert len(calls) == 3 and all(path.startswith("episodes/") for path in calls)
+        sources = c.post(BASE + "/resolve", json=BODY).json()["sources"]
+        assert [(s["server"], s["mode"]) for s in sources] == [("video", "sub"), ("video", "dub")]
+        calls.clear()
+        assert c.app.state.playback.languages(REF, "1") == ({"ja", "en"}, set())
+        path.write_text(json.dumps([row, dict(row, provider="other", label="wrong")]))
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 503
+        path.write_text("[]")
+        assert c.get(url).json() == []
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 404
+        assert calls == []
+
+
+def test_duplicate_inventory_key_is_ambiguous(monkeypatch):
+    episode = dict(id=WATCH, audio="sub", number=1)
+
+    def fetch(path):
+        assert path.startswith("episodes/")
+        return {"commons": {"episodes": {"sub": [episode, episode, episode]}}}
+
+    monkeypatch.setattr(anivexa, "fetch", fetch)
+    with client() as c:
+        assert c.get(f"{BASE}/media/{REF}/episodes").json() == []
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 503

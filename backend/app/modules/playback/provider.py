@@ -3,6 +3,7 @@
 import re
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Lock
 from typing import Literal
 from uuid import uuid4
 
@@ -24,7 +25,7 @@ class Source(BaseModel):
     quality: str = Field(default="Auto", max_length=24)
 
 
-class Listing(BaseModel):
+class EpisodeIdentity(BaseModel):
     model_config = ConfigDict(extra="forbid")
     key: str = Field(min_length=1, max_length=128)
     label: str = Field(min_length=1, max_length=128)
@@ -33,7 +34,11 @@ class Listing(BaseModel):
     source_episode_id: str | None = None
 
 
-class Entry(Listing):
+class Listing(EpisodeIdentity):
+    modes: list[Literal["sub", "dub"]] | None = None
+
+
+class Entry(EpisodeIdentity):
     reference: str = Field(
         pattern=r"^((anilist|mal)-[1-9][0-9]*|[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12})$"
     )
@@ -42,6 +47,8 @@ class Entry(Listing):
 
 
 class Video(BaseModel):
+    server: str | None = None
+    mode: Literal["sub", "dub"] | None = None
     url: str
     audio: str
     quality: str
@@ -90,23 +97,31 @@ def rewrite_playlist(path, register, depth):
 
 
 class LocalProvider:
-    def __init__(self, path: Path | None):
+    def __init__(self, path: Path | None, content=None, previous=None):
+        self.tokens = {}
         self.assets = {}
         self.playlists = {}
         self.entries = {}
         if path is None:
             return
         root = path.resolve(strict=True).parent
-        for item in TypeAdapter(list[Entry]).validate_json(path.read_bytes()):
+        for item in TypeAdapter(list[Entry]).validate_json(
+            content if content is not None else path.read_bytes()
+        ):
             identity = item.reference, item.key
             if identity in self.entries:
                 raise ValueError("Duplicate episode")
 
-            def register(name, depth=0, release=item.released_at):
+            def register(
+                name, depth=0, release=item.released_at, episode=(identity, item.source_episode_id)
+            ):
                 target = root / name
                 if target.resolve().parent != root or target.is_symlink():
                     raise ValueError("Invalid media path")
-                token = uuid4().hex
+                asset = (episode, target, release)
+                token = previous.tokens.get(asset) if previous else None
+                token = token or uuid4().hex
+                self.tokens[asset] = token
                 self.assets[token] = (target, release)
                 if target.suffix == ".m3u8" and target.is_file():
                     self.playlists[token] = rewrite_playlist(target, register, depth)
@@ -171,16 +186,43 @@ class LocalProvider:
         return {s.audio for s in streams.sources}, {s.language for s in streams.subtitles}
 
 
-def load_provider(settings):
-    if settings.app_env in {"development", "test"}:
-        try:
-            local = Path(settings.playback_manifest) if settings.playback_manifest else None
-            if settings.playback_anivexa_manifest:
-                from app.modules.playback.anivexa import PlaybackLibrary
+class ManifestLibrary:
+    """One immutable provider snapshot per request, including range requests."""
 
-                return PlaybackLibrary(local, Path(settings.playback_anivexa_manifest))
-            if local:
-                return LocalProvider(local)
-        except (ValueError, OSError, RuntimeError):
-            return None
+    def __init__(self, settings):
+        self.local = Path(settings.playback_manifest) if settings.playback_manifest else None
+        remote = settings.playback_anivexa_manifest
+        self.remote = Path(remote) if remote else None
+        self.lock = Lock()
+        self.snapshot = None
+        self.contents = None
+
+    def current(self):
+        with self.lock:
+            try:
+                local = self.local.read_bytes() if self.local else None
+                remote = self.remote.read_bytes() if self.remote else None
+                if self.contents != (local, remote):
+                    if remote is not None:
+                        from app.modules.playback.anivexa import PlaybackLibrary
+
+                        updated = PlaybackLibrary(self.local, remote, local, self.snapshot)
+                    else:
+                        updated = LocalProvider(self.local, local, self.snapshot)
+                    self.snapshot = updated
+                    self.contents = local, remote
+                return self.snapshot
+            except (ValueError, OSError, RuntimeError):
+                self.snapshot = self.contents = None
+                raise AppError(503, "PROVIDER_UNAVAILABLE", "Check the media library.") from None
+
+    def languages(self, ref, key):
+        return self.current().languages(ref, key)
+
+
+def load_provider(settings):
+    if settings.app_env in {"development", "test"} and (
+        settings.playback_manifest or settings.playback_anivexa_manifest
+    ):
+        return ManifestLibrary(settings)
     return None

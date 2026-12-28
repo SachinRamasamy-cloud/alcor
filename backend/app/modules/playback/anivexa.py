@@ -10,7 +10,14 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
 from app.core.errors import AppError
-from app.modules.playback.provider import Caption, Listing, LocalProvider, Streams, Video
+from app.modules.playback.provider import (
+    Caption,
+    EpisodeIdentity,
+    Listing,
+    LocalProvider,
+    Streams,
+    Video,
+)
 
 
 class Destination(BaseModel):
@@ -40,7 +47,7 @@ class ApprovedTrack(Destination):
     language: str = Field(pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]+)*$")
 
 
-class Mapping(Listing):
+class Mapping(EpisodeIdentity):
     model_config = ConfigDict(extra="forbid")
     reference: str = Field(pattern=r"^anilist-[1-9][0-9]{0,9}$")
     key: str = Field(pattern=r"^[1-9][0-9]{0,8}$")
@@ -88,18 +95,26 @@ def fetch(path):
         return {}
 
 
-def matching(row, payload):
-    provider = payload.get(row.provider)
-    episodes = provider.get("episodes") if isinstance(provider, dict) else None
-    items = episodes.get(row.mode) if isinstance(episodes, dict) else None
-    if not isinstance(items, list):
-        return False
-    matches = [ep for ep in items if isinstance(ep, dict) and str(ep.get("number")) == row.key]
-    return (
-        len(matches) == 1
-        and matches[0].get("id") == row.watch
-        and matches[0].get("audio") == row.mode
-    )
+def matching(row, responses):
+    """Index once per provider/title per request. Duplicate keys stay ambiguous."""
+    path = row.inventory_path
+    if path not in responses:
+        provider = fetch(path).get(row.provider)
+        episodes = provider.get("episodes") if isinstance(provider, dict) else None
+        index = {}
+        for mode in ("sub", "dub"):
+            items = episodes.get(mode) if isinstance(episodes, dict) else None
+            if not isinstance(items, list):
+                continue
+            for ep in items:
+                if not isinstance(ep, dict):
+                    continue
+                identity = mode, str(ep.get("number"))
+                index[identity] = (
+                    ep.get("id") if identity not in index and ep.get("audio") == mode else None
+                )
+        responses[path] = index
+    return responses[path].get((row.mode, row.key)) == row.watch
 
 
 def streams_for(row):
@@ -124,17 +139,24 @@ def streams_for(row):
         kind = url.rsplit(".", 1)[1]
         if stream.get("type") == kind and stream.get("audio", row.mode) == row.mode:
             results.append(
-                Video(url=url, audio=row.audio, quality=approved[url], type="video/" + kind)
+                Video(
+                    server=row.provider,
+                    mode=row.mode,
+                    url=url,
+                    audio=row.audio,
+                    quality=approved[url],
+                    type="video/" + kind,
+                )
             )
     return results
 
 
 class PlaybackLibrary(LocalProvider):
-    def __init__(self, local: Path | None, manifest: Path):
-        super().__init__(local)
+    def __init__(self, local: Path | None, manifest: bytes, content, previous):
+        super().__init__(local, content, previous)
         self.remote: dict[tuple[str, str], list[Mapping]] = {}
         seen = set()
-        for row in TypeAdapter(list[Mapping]).validate_json(manifest.read_bytes()):
+        for row in TypeAdapter(list[Mapping]).validate_json(manifest):
             identity = row.reference, row.key
             variants = self.remote.setdefault(identity, [])
             if (
@@ -157,13 +179,12 @@ class PlaybackLibrary(LocalProvider):
         for (reference, _), variants in self.remote.items():
             if reference != ref or variants[0].released_at > datetime.now(UTC):
                 continue
+            modes = []
             for row in variants:
-                path = row.inventory_path
-                if path not in responses:
-                    responses[path] = fetch(path)
-                if matching(row, responses[path]):
-                    listings.append(row.listing)
-                    break
+                if matching(row, responses) and row.mode not in modes:
+                    modes.append(row.mode)
+            if modes:
+                listings.append(variants[0].listing.model_copy(update={"modes": modes}))
         return listings
 
     def resolve(self, ref, key):
@@ -171,8 +192,9 @@ class PlaybackLibrary(LocalProvider):
         if not variants or variants[0].released_at > datetime.now(UTC):
             return super().resolve(ref, key)
         sources = []
+        responses = {}
         for row in variants:
-            if matching(row, fetch(row.inventory_path)):
+            if matching(row, responses):
                 sources.extend(streams_for(row))
         if not sources:
             raise AppError(503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True)

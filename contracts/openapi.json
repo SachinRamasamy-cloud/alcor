@@ -2528,6 +2528,24 @@
             "title": "Label",
             "type": "string"
           },
+          "modes": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "sub",
+                    "dub"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modes"
+          },
           "released_at": {
             "format": "date-time",
             "title": "Released At",
@@ -4255,9 +4273,35 @@
             "title": "Audio",
             "type": "string"
           },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sub",
+                  "dub"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
           "quality": {
             "title": "Quality",
             "type": "string"
+          },
+          "server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server"
           },
           "type": {
             "enum": [

@@ -27,7 +27,7 @@ def provider(request: Request):
         raise AppError(403, "FORBIDDEN", "Local playback only.")
     if request.app.state.playback is None:
         raise AppError(503, "PROVIDER_UNAVAILABLE", "Check the media library.")
-    return request.app.state.playback
+    return request.app.state.playback.current()
 
 
 router = APIRouter(prefix="/api/v1", tags=["playback"], dependencies=[Depends(provider)])
