@@ -1,5 +1,6 @@
 """Operator-curated local media. No network fetch or client-supplied file paths."""
 
+import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
@@ -186,6 +187,36 @@ class LocalProvider:
         return {s.audio for s in streams.sources}, {s.language for s in streams.subtitles}
 
 
+def local_inventory(path: Path) -> bytes:
+    """Index only a dedicated, explicitly admitted, flat collection."""
+    content = path.read_bytes()
+    if not content.lstrip().startswith(b"{"):
+        return content
+    if path.is_symlink() or json.loads(content) != {"discover": "anilist-v1"}:
+        raise ValueError("Invalid discovery configuration")
+    rows = []
+    for file in path.parent.iterdir():
+        match = re.fullmatch(
+            r"(anilist-[1-9][0-9]{0,9})\.([1-9][0-9]{0,8})\.([0-9]{8})\.([a-z]{2,3})\.(mp4|webm)",
+            file.name,
+        )
+        if not match or file.is_symlink() or not file.is_file() or file.stat().st_nlink != 1:
+            continue
+        ref, key, date, language, _ = match.groups()
+        release = datetime.strptime(date, "%Y%m%d").replace(tzinfo=UTC)
+        rows.append(
+            dict(
+                reference=ref,
+                key=key,
+                label=key,
+                released_at=release.isoformat(),
+                sources=[{"file": file.name, "audio": language}],
+            )
+        )
+    rows.sort(key=lambda item: (item["reference"], int(item["key"])))
+    return json.dumps(rows).encode()
+
+
 class ManifestLibrary:
     """One immutable provider snapshot per request, including range requests."""
 
@@ -200,7 +231,7 @@ class ManifestLibrary:
     def current(self):
         with self.lock:
             try:
-                local = self.local.read_bytes() if self.local else None
+                local = local_inventory(self.local) if self.local else None
                 remote = self.remote.read_bytes() if self.remote else None
                 if self.contents != (local, remote):
                     if remote is not None:
