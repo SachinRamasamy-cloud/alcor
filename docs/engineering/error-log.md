@@ -398,3 +398,8 @@ Verification on Windows (exit 0). npm.cmd test -- src/shared/auth src/pages/call
 - Missing shell helper and unset branch upstream. Recreated helper and ran git pull --ff-only origin main (current). Missing optional _headers and unmatched PowerShell wildcards confirmed via directory listings and rg directory searches.
 - New production test failed with no provider. Enabled native-only production startup and default client playback. Removed duplicate validator block found in diff review. 34 tests passed, 2 skipped. Browser fallback fixtures intentionally emit decode errors. See production-playback.md.
 - SSH nested quote parsing failed before install. Shell script over stdin succeeded. Two upstreams failed to match 211778 in preflight, others supplied inventory. First public readiness probe returned non-JSON during restart, exact cause unknown. Recheck with status capture passed through episode resolution. No guarantee of individual host availability.
+
+## Pages playback check | 05a57c6
+
+- GitHub main verified via git ls-remote. Playwright Chromium on alcor-bzi.pages.dev loaded index-DtRxFDUG.js, showed Play for anilist-211778 and opened episode 1. Public inventory and resolve requests returned 200. Source count varied between requests.
+- Playback failed. Chromium reported missing or mismatched CORS headers on multiple HLS hosts, an upstream 403 and a direct MP4 connection timeout. Automatic SUB fallback exhausted sources or timed out at 90 seconds. DUB selection did not reach metadata within the check. A localhost repeat also exhausted the available SUB sources. No seek or signed-in validation. No proxy or changes to provider access controls. Needs a host authorizing direct browser delivery to Pages.
