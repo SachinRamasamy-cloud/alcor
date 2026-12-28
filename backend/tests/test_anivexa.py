@@ -375,3 +375,57 @@ def test_native_video_types(kind):
     assert anivexa.Video(url=url, type=mime, quality="Auto", audio="ja").type == kind
     for invalid in ("text/html", "video/", "video/mp4\n", "embed", {}, None):
         assert anivexa.browser_type(url, invalid) is None
+
+
+def test_partial_native_timeout_preserves_alternatives(tmp_path, monkeypatch):
+    path = tmp_path / "all.json"
+    path.write_text('{"providers":"all"}')
+    episode = dict(number=1, airDate="2020-01-01", audio="sub", id=WATCH)
+    url = "https://cdn.example/movie.m3u8"
+    pending = True
+
+    def fetch(route, port):
+        if route == "episodes/6654":
+            return {
+                name: {"episodes": {"sub": [dict(episode, id=WATCH.replace("commons", name))]}}
+                for name in ("commons", "slow")
+            }
+        if route.startswith("watch/slow/") and pending:
+            return None
+        stream = dict(type="hls", url=url if route == WATCH else url + "?late")
+        return dict(anilistId=6654, audio="sub", episode=1, streams=[stream, stream])
+
+    monkeypatch.setattr(anivexa, "fetch", fetch)
+    with client(path) as c:
+        partial = c.post(BASE + "/resolve", json=BODY).json()
+        assert partial["pending"]
+        assert [s["url"] for s in partial["sources"]] == [url]
+        pending = False
+        complete = c.post(BASE + "/resolve", json=BODY).json()
+        assert not complete["pending"]
+        assert [s["url"] for s in complete["sources"]] == [url, url + "?late"]
+
+
+def test_only_slow_native_provider_gets_one_more_wait(tmp_path, monkeypatch):
+    path = tmp_path / "all.json"
+    path.write_text('{"providers":"all"}')
+    episode = dict(number=1, airDate="2020-01-01", audio="sub", id=WATCH)
+    url = "https://cdn.example/movie.m3u8"
+    calls = []
+
+    def fetch(route, port):
+        if route == "episodes/6654":
+            return {"commons": {"episodes": {"sub": [episode]}}}
+        calls.append(route)
+        if len(calls) != 2:
+            return None
+        return dict(anilistId=6654, audio="sub", episode=1, streams=[dict(type="hls", url=url)])
+
+    monkeypatch.setattr(anivexa, "fetch", fetch)
+    with client(path) as c:
+        result = c.post(BASE + "/resolve", json=BODY).json()
+        assert result["sources"][0]["url"] == url
+        assert not result["pending"]
+        assert calls == [WATCH, WATCH]
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 503
+        assert calls == [WATCH] * 4

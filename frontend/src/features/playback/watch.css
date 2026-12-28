@@ -4,10 +4,23 @@
   padding-block: 18px 48px;
 }
 .alcor-watch [data-vjs-player] {
+  position: relative;
   aspect-ratio: 16 / 9;
   overflow: clip;
   border-radius: 14px;
   background: black;
+}
+.watch-host { height: 100%; }
+.watch-recovery {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  padding: 12px;
+  text-align: center;
+  background: #111;
+  color: white;
 }
 .alcor-watch .alcor-video {
   --control: 46px;

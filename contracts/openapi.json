@@ -4057,6 +4057,11 @@
       },
       "Streams": {
         "properties": {
+          "pending": {
+            "default": false,
+            "title": "Pending",
+            "type": "boolean"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/Video"

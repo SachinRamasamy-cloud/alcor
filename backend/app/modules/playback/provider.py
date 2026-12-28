@@ -67,6 +67,7 @@ class Caption(BaseModel):
 class Streams(BaseModel):
     sources: list[Video]
     subtitles: list[Caption]
+    pending: bool = False
 
 
 def rewrite_playlist(path, register, depth):

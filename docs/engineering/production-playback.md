@@ -32,3 +32,21 @@ G2 locally verified. Integration, independent review, production validation and 
 ### PB-formats deployment acceptance | 2026-12-28
 L2 e55ae3e. Owner confirmed review and approval for main and backend. Scope and contracts as above. Windows rerun of the Node, Ruff check, pytest, build and Playwright commands above passed with the same counts and skips. git diff --check origin/main HEAD passed before fast-forward. Hosted CI status unverified.
 Instabox archive SHA-256 checked, Node tests 5/5. Compared installed anivexa.py, provider.py and anivexa-discovery.mjs to staged sources with cmp. Restarted alcor-api via systemctl. Rollback from ~/alcor with tar xzf ~/pbf.zc3ZtK/before.tar.gz then sudo systemctl restart alcor-api. Public GET health, ready, playback/health and playback/media/anilist-211778/episodes returned 200 with Pages CORS. POST playback/resolve episode 1 returned 7 HLS, 1 DASH and 1 MP4. Backend deployed. Live decoding, upstream access, signed-in flows and Pages rebuild unverified. Monitor readiness per error log.
+
+## PB-recovery work order | 2026-12-28
+
+G0-G1 L2 from 47bd9d8 on main. Owner requests playback fixes, direct main push and Instabox update. Local Naruto 20/1 failed. Anivexa 2.3.0 marks alternate media isActive false by index. Timed samples exceeded the 12s native watch wait. Browser exhaustion only offers page reload. Source availability and browser access vary independently.
+
+Scope is the native resolver, playback adapter, Streams, generated contracts, watch UI, tests and engineering records. No scientific, storage, auth, dependency, restricted manifest or proxy changes. Preserve exact episode identity, release checks, HTTPS, no private headers or DRM material, explicit mode changes, same account history and quotas. Stop on unsafe rollout or baseline mismatch. Verify Node, pytest, generated schemas, lint/build, Chrome fallback, seek and actual host delivery separately. Back up live modules and restore on deployment regression. Owner authorized rollout. Independent review pending.
+
+ADR PB-recovery. Retain alternate browser media and share concurrent lookups only while pending. Report partial native watch resolution through an additive default-false pending flag. Allow one additional resolution on exhaustion for late results using the existing budget. Preserve 503 on total failure. Avoid blocking every working stream on the slowest server or persisting signed URLs. Offer explicit other audio and existing provider links when exhausted.
+
+### PB-recovery verification
+
+Candidate identified by this commit. No unrelated changes or added dependencies. Windows checks exited 0.
+
+- Root, node --test scripts/anivexa-discovery.test.mjs (7 passed), git diff --check.
+- Backend, .venv/Scripts/ruff.exe format --check app/modules/playback/anivexa.py tests/test_anivexa.py and .venv/Scripts/ruff.exe check app/modules/playback tests/test_anivexa.py. Set PYTHONPATH=. and run .venv/Scripts/python.exe ../scripts/export_openapi.py. Run .venv/Scripts/python.exe -m pytest tests/test_anivexa.py tests/test_resolver.py tests/test_playback.py tests/test_collection_playback.py tests/test_foundation.py -q -rs (45 passed, symlink privilege and service opt-in skipped, Starlette warning).
+- Frontend, npm.cmd run contracts, npx.cmd eslint src/features/playback/watch.tsx tests/playback/recovery.spec.ts, npm.cmd run test -- src/features/playback src/shared/api/provider-links.test.ts (9 passed), npm.cmd run build (chunk warning), npx.cmd playwright test -c playback.config.ts --workers=1 --reporter=list (24 passed, 2 live skips). Broken media tests intentionally cause Video.js code 4.
+
+Audit limits. Native mode uses all installed connectors. The alternate restricted directory manifest is inactive. ALCOR still enforces released, unique episode matches, HTTPS public domains and recognized browser media. No embeds, private headers, proxy or DRM handling. A timeout indicates incomplete discovery, not a promise of another result. A completed watch request can differ on re-resolution. Production limits remain 180 reads and 60 resolves per minute per peer. No observed 429. Signed-in live playback, upstream delivery and independent review pending. See error log. Owner requested direct rollout.

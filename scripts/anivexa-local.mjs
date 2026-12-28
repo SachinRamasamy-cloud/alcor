@@ -1,6 +1,6 @@
 // Start with node scripts/anivexa-local.mjs <Anivexa checkout> <approved JSON>.
 import {createServer} from 'node:http'
-import {discovery, nativeDiscovery} from './anivexa-discovery.mjs'
+import {discovery, nativeDiscovery, shareWatch} from './anivexa-discovery.mjs'
 import {readFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -102,8 +102,9 @@ async function nativeInventory(id) {
 // Reuse only the latest inventory for the worker's 300-second freshness window.
 // Never cache signed watch responses here.
 let latest
+const requestWatch = shareWatch(requestProvider)
 async function requestNative(path) {
-  if (!path.startsWith('/episodes/')) return requestProvider(path)
+  if (!path.startsWith('/episodes/')) return requestWatch(path)
   if (latest?.path === path && latest.until > Date.now()) return latest.pending
   const entry = {path,until:Date.now()+300000,pending:nativeInventory(path.slice(10))}
   latest = entry

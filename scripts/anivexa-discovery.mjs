@@ -19,6 +19,19 @@ function mediaType(label, target) {
   return formats.get(type) ?? (/^video\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/.test(type) ? type : undefined)
 }
 
+// A second resolution may arrive while the first is still running. Never
+// cache a completed watch response, which can contain signed media URLs.
+export function shareWatch(request) {
+  const pending = new Map()
+  return path => {
+    if (!pending.has(path)) {
+      const result = request(path).finally(() => pending.delete(path))
+      pending.set(path, result)
+    }
+    return pending.get(path)
+  }
+}
+
 // The all-provider mode delegates catalogue selection to the installed worker.
 export async function nativeDiscovery(path, request) {
   if (/^\/episodes\/[1-9]\d{0,9}$/.test(path)) {
@@ -44,7 +57,8 @@ export async function nativeDiscovery(path, request) {
       !Array.isArray(result.streams)) return
   const streams = []
   for (const source of result.streams) {
-    if (!source || source.key || source.playlist_key || source.drm || source.isActive === false) continue
+    // Anivexa marks the default selection active, including when it is an embed.
+    if (!source || source.key || source.playlist_key || source.drm) continue
     const {url,audio=mode} = source
     if (audio !== mode || typeof url !== 'string' || !URL.canParse(url)) continue
     const target = new URL(url)

@@ -87,3 +87,23 @@ test('native adaptive and direct browser formats', async () => {
     'video/ogg','video/quicktime','mp4','video/x-matroska','video/av1'
   ])
 })
+
+test('native alternatives survive provider default selection without leaking embed or private fields',async()=>{
+  const {nativeDiscovery}=await import('./anivexa-discovery.mjs')
+  const video={url:'https://cdn.example/backup.m3u8',type:'hls',isActive:false,referer:'private'}
+  const result=await nativeDiscovery(watch,async()=>({anilistId:1535,episode:1,audio:'sub',streams:[
+    {...video,type:'embed',isActive:true},video,{...video,drm:true},{...video,audio:'dub'}
+  ]}))
+  assert.deepEqual(result.streams,[{url:video.url,type:'hls',audio:'sub'}])
+})
+
+test('overlapping watch requests share only unfinished work',async()=>{
+  const {shareWatch}=await import('./anivexa-discovery.mjs')
+  let count=0
+  const get=shareWatch(async path=>{count++;if(path==='bad')throw Error('offline');return count})
+  assert.deepEqual(await Promise.all([get(watch),get(watch),get(watch+'2')]),[1,1,2])
+  assert.equal(await get(watch),3)
+  await assert.rejects(get('bad'))
+  await assert.rejects(get('bad'))
+  assert.equal(count,5)
+})

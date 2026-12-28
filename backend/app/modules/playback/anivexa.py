@@ -94,6 +94,9 @@ def fetch(path, port=4000):
                     return {}
             data = json.loads(content)
             return data if isinstance(data, dict) else {}
+    except httpx.ReadTimeout:
+        # The native worker may still be resolving the exact watch path.
+        return None if port == 4001 and path.startswith("watch/") else {}
     except (httpx.HTTPError, ValueError, RecursionError):
         return {}
 
@@ -233,6 +236,8 @@ def browser_type(url, kind):
 def streams_for(row):
     native = isinstance(row, Discovered) and row.directory is None
     payload = fetch(row.watch, 4001) if native else fetch(row.watch)
+    if native and payload is None:
+        return None
     if (
         str(payload.get("anilistId")) != row.aid
         or str(payload.get("episode")) != row.key
@@ -345,11 +350,24 @@ class PlaybackLibrary(LocalProvider):
             self.resolved_audio.pop((ref, key), None)
             rows = discover(ref, self.rules, key).get(key)
             if rows:
+                pending = False
                 if self.rules == "all":
                     with ThreadPoolExecutor() as pool:
-                        sources = [
-                            source for group in pool.map(streams_for, rows) for source in group
+                        groups = list(pool.map(streams_for, rows))
+                        slow = [
+                            row for row, group in zip(rows, groups, strict=True) if group is None
                         ]
+                        if slow and not any(groups):
+                            groups = list(pool.map(streams_for, slow))
+                            pending = False  # Already spent the second wait.
+                        else:
+                            pending = bool(slow)
+                    unique = {}
+                    for group in groups:
+                        for source in group or ():
+                            key_fields = (source.url, source.type, source.mode, source.audio)
+                            unique.setdefault(key_fields, source)
+                    sources = list(unique.values())
                 else:
                     sources = [source for row in rows for source in streams_for(row)]
                 if not sources:
@@ -357,7 +375,7 @@ class PlaybackLibrary(LocalProvider):
                         503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True
                     )
                 self.resolved_audio[ref, key] = frozenset(s.audio for s in sources)
-                return Streams(sources=sources, subtitles=[])
+                return Streams(sources=sources, subtitles=[], pending=pending)
         variants = self.remote.get((ref, key))
         if not variants or variants[0].released_at > datetime.now(UTC):
             return super().resolve(ref, key)

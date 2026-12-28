@@ -2557,6 +2557,11 @@ export interface components {
         };
         /** Streams */
         Streams: {
+            /**
+             * Pending
+             * @default false
+             */
+            pending: boolean;
             /** Sources */
             sources: components["schemas"]["Video"][];
             /** Subtitles */
