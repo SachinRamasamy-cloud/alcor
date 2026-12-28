@@ -51,7 +51,11 @@ async def pg():
                 payload = dict(id=str(mid),external_id=str(mid),media_type='anime',title=f'Synthetic {i}',genres=['Action'],total_units=12,
                   source=dict(name='Original fixture',url='https://example.test/',retrieved_at='2026-01-01T00:00:00Z',is_fixture=True))
                 await connection.execute(text("INSERT INTO catalogue.media(id,media_type,external_id,payload) VALUES(:id,'anime',:external,CAST(:payload AS jsonb))"),{'id':mid,'external':str(mid),'payload':json.dumps(payload)})
-                await connection.execute(text("INSERT INTO catalogue.media_feature_revisions(media_id,schema_id,revision,values_json,permission_id,provenance,observed_at) VALUES(:id,'narrative-v1',1,CAST(:v AS jsonb),:p,'{\"safe_for_general_audience\":true}'::jsonb,now())"),{'id':mid,'v':json.dumps(vector(float(i%2))),'p':permission})
+                await connection.execute(
+                    text("INSERT INTO catalogue.media_feature_revisions(media_id,schema_id,revision,values_json,permission_id,provenance,observed_at) VALUES(:id,'narrative-v1',1,CAST(:v AS jsonb),:p,CAST(:provenance AS jsonb),now())"),
+                    {'id': mid, 'v': json.dumps(vector(float(i % 2))), 'p': permission,
+                     'provenance': json.dumps({'safe_for_general_audience': True})},
+                )
                 await connection.execute(text("INSERT INTO catalogue.media_feature_heads VALUES(:id,'narrative-v1',1)"),{'id':mid})
 
             class Bound:

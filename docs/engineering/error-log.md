@@ -299,3 +299,8 @@ Packaging check: first generated patch failed on an original file lacking a fina
 
 - Watch hid metadata when inventory failed or lacked an episode. First browser run passed 13 of 14. Mixing metadata into playable thumbnails violated the touch test (3 instead of 2). Kept playable navigation separate and reused EpisodeList for the rest. Final browser run passed 15 of 15, including deliberate broken-source fallback.
 - Typecheck still exits 1 with the existing 15 catalogue and recommendation test type mismatches. Outside PB-06 scope. Changed-file ESLint and Vite build passed. Global typecheck remains unresolved.
+
+## 27 December 2026 - Database connectivity check
+
+- Local backend connection refused before SELECT 1. No DATABASE_URL override or listener on the Compose default 127.0.0.1:55432. Docker service stopped. Restore the intended database service and retest. No service changes made.
+- Supabase REST root returned 401 with the publishable key on HEAD and GET. Root access is restricted. Auth settings returned 200. Hosted SQL connectivity remains unverified.
