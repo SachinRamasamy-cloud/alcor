@@ -47,3 +47,19 @@ test('retry resolves fresh sources for the same episode without reloading the pa
   await expect(page.locator('body')).toHaveAttribute('data-before-retry','yes')
   expect(calls).toBe(2)
 })
+
+test('try a new provider before another mirror on the failed provider',async({page})=>{
+  await page.route('https://**/*',route=>route.abort())
+  await page.route('**/playback/resolve',async route=>{
+    const {sources:[broken,working]}=await (await route.fetch()).json()
+    await route.fulfill({json:{sources:[
+      {...broken,server:'early',mode:'sub'},
+      {...working,server:'early',mode:'sub'},
+      {...working,server:'other',mode:'dub'},
+      {...working,server:'late',mode:'sub'}
+    ],subtitles:[]}})
+  })
+  await page.goto(path)
+  await expect(page.getByRole('button',{name:'Source, audio and quality'})).toContainText('late')
+  await expect.poll(()=>page.locator('video').evaluate(v=>v.readyState)).toBeGreaterThan(0)
+})

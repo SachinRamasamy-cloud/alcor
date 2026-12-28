@@ -171,8 +171,11 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
     let loaded=false,started=false
     player.one('error',async()=>{
       attempts.current.add(source)
-      const next=sources.findIndex((candidate,i)=>
-        !attempts.current.has(i)&&candidate.audio===stream.audio&&candidate.mode===stream.mode)
+      const tried=new Set([...attempts.current].map(i=>sources[i].server))
+      const matches=(candidate:typeof stream,i:number)=>
+        !attempts.current.has(i)&&candidate.audio===stream.audio&&candidate.mode===stream.mode
+      const other=sources.findIndex((candidate,i)=>matches(candidate,i)&&!tried.has(candidate.server))
+      const next=other>=0?other:sources.findIndex(matches)
       if(next>=0)return setSource(next)
       if(streams.pending&&!checked.current){
         checked.current=true

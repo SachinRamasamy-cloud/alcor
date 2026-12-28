@@ -217,7 +217,7 @@ export async function aniRecommendations(seeds:number[],type:'anime'|'manga',pag
 export async function aniDetails(type: string, id: string, signal?: AbortSignal): Promise<Media> {
   const match = /^(anilist|mal)-(\d+)$/.exec(id)
   if (!match || Number(match[2]) < 1) throw new ApiError(404, 'NOT_FOUND')
-  const providers=type==='anime'&&import.meta.env.DEV&&import.meta.env.VITE_PLAYBACK_ENABLED!=='false'
+  const providers=type==='anime'&&import.meta.env.VITE_PLAYBACK_ENABLED!=='false'
   const extra=providers?'streamingEpisodes { title site url } externalLinks { type site url }':''
   const result = await publicQuery<{ Media: AniMedia | null }>(`query AlcorDetails($id: Int, $idMal: Int, $type: MediaType) {
     Media(id: $id, idMal: $idMal, type: $type, isAdult: false) { ${fields} ${extra} } }`,

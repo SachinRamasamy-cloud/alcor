@@ -125,3 +125,22 @@ describe('public AniList transport', () => {
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
 })
+
+it('includes filtered official viewing links on approved production anime details',async()=>{
+  vi.stubEnv('PROD',true)
+  vi.stubEnv('DEV',false)
+  vi.stubEnv('VITE_ANILIST_USE_APPROVED','true')
+  vi.stubEnv('VITE_PLAYBACK_ENABLED','')
+  vi.resetModules()
+  const {aniDetails}=await import('./anilist')
+  const link={site:'Netflix',url:'https://www.netflix.com/title/123'}
+  const media={id:20,type:'ANIME',title:{english:'Naruto'},status:'FINISHED',isAdult:false,
+    externalLinks:[{...link,type:'STREAMING'},{...link,type:'STREAMING',url:'https://other.example/'}]}
+  const fetcher=vi.fn<typeof fetch>(async()=>Response.json({data:{Media:media}}))
+  vi.stubGlobal('fetch',fetcher)
+  const result=await aniDetails('anime','anilist-20')
+  const query=JSON.parse(String(fetcher.mock.calls[0][1]?.body)).query
+  expect(query).toContain('streamingEpisodes')
+  expect(query).toContain('externalLinks')
+  expect(result.providerLinks).toEqual([link])
+})
