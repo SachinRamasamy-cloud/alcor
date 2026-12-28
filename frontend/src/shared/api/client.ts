@@ -2,6 +2,7 @@ import type { components } from './schema'
 import { t, type MessageKey } from '../content'
 
 export type Media = components['schemas']['Media'] & {
+  providerLinks?:import('./provider-links').ProviderLink[]
   trailer?: {site:string;id:string}|null
   next_airing_at?:string|null
   next_airing_episode?:number|null

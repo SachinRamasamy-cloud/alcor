@@ -9,6 +9,7 @@ import { useCatalogue, useEpisodes, useGenres, useHome, useMedia, SearchField } 
 import { ContinueSections } from '../widgets/continue'
 import {enabled as playbackEnabled,mergeEpisodes,useInventory,watchPath,useRecent,resumeText} from '../features/playback/library'
 import {Play} from 'lucide-react'
+import {ProviderOptions} from '../features/playback/provider-options'
 import { EpisodeList } from '../features/catalogue/episode-list'
 import { ExpandableSynopsis } from '../features/catalogue/synopsis'
 import { PersonalMedia } from '../features/catalogue/personal'
@@ -33,7 +34,7 @@ import {HomeHero} from '../widgets/home-hero'
 import type {DiscoveryMode} from '../features/catalogue/policy'
 
 function PageTitle({ title }: { title: string }) {
-  useEffect(() => { document.title = `${title} · ${t('brand')}` }, [title])
+  useEffect(() => { document.title = `${title} Â· ${t('brand')}` }, [title])
   return null
 }
 
@@ -141,6 +142,7 @@ export function DetailsPage() {
   if (detail.isPending) return <Loading variant="details" page />
   if (detail.error) return <ErrorState error={detail.error} retry={() => { void detail.refetch() }} />
   const media = detail.data
+  const providers=mediaType==='anime'&&playbackEnabled?media.providerLinks:undefined
   const {rows,playable}=mergeEpisodes(media,episodes.data?.data??[],inventory.isError?[]:inventory.data??[])
   const resume=recent.data?.find(r=>r.reference===id&&playable.has(r.episode_key)&&r.position_seconds>0&&r.position_seconds<r.duration_seconds)
   const first=resume?.episode_key??rows.find(row=>playable.has(row.key))?.key
@@ -161,6 +163,10 @@ export function DetailsPage() {
         </div>:
         first?
         <Link className="button button-primary" to={watchPath(id,first)}><Play size={16}/>{resume?t('playback.resume',{time:resumeText(resume)}):t('playback.play')}</Link>:
+        providers?.length?<div className="grid gap-2 text-center">
+          <a className="button button-primary" href="#providers">{t('playback.providers')}</a>
+          {inventory.isError&&<button className="text-xs underline" onClick={()=>void inventory.refetch()}>{t('playback.recheck')}</button>}
+        </div>:
         <div className="grid gap-1 text-center text-xs text-muted">
           <Button variant="secondary" disabled aria-describedby="playback-status"><Play size={16}/>{t('playback.play')}</Button>
           <p role="status" id="playback-status">{episodes.isPending||inventory.isFetching?t('playback.checking'):
@@ -177,6 +183,7 @@ export function DetailsPage() {
         <p className="airing-date">{t('media.episodeLabel',{number:media.next_airing_episode})} &middot; <time dateTime={media.next_airing_at}>{formatDate(media.next_airing_at)}</time></p>:null}
       <section className="synopsis-section"><h2>{t('media.synopsis')}</h2><SpoilerText><ExpandableSynopsis text={media.synopsis??t('media.noSynopsis')}/></SpoilerText></section>
       {facts}
+      {!!providers?.length&&<ProviderOptions key={id} links={providers}/>}
       <div className="hero-genres">{media.genres.map(genre=><Link key={genre} to={`/${mediaType}?genre=${encodeURIComponent(genre)}`}>{genre}</Link>)}</div>
       <nav className="detail-section-nav" aria-label={t('media.sections')}><a href="#overview">{t('media.overview')}</a><a href="#episodes">{t(mediaType==='anime'?'media.episodes':'media.chapters')}</a><a href="#your-progress">{t('media.yourProgress')}</a></nav>
     <section id="episodes" className="episode-section"><div className="section-heading"><h2>{t(mediaType==='anime'?'media.episodes':'media.chapters')}</h2></div>

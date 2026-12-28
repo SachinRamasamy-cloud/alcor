@@ -1,3 +1,4 @@
+import {providerLinks,type ProviderFields} from './provider-links'
 import {mergeRecommendationWindows} from '../../core/recommendations/merge'
 import type {RecommendationItem as CoreItem, RecommendationWindow as CoreWindow} from '../../core/recommendations/contracts'
 import { ApiError, type CataloguePage, type HomeResponse, type Media } from './client'
@@ -9,7 +10,7 @@ export const fields = `id idMal type title { romaji english native } synonyms de
   averageScore popularity genres tags { name isAdult isGeneralSpoiler isMediaSpoiler }
   studios(isMain: true) { nodes { name } } siteUrl isAdult`
 
-export type AniMedia = {
+export type AniMedia = ProviderFields & {
   id: number; idMal?: number | null; type: 'ANIME' | 'MANGA'
   title: { romaji?: string | null; english?: string | null; native?: string | null }
   synonyms?: string[]; description?: string | null; coverImage?: { large?: string | null }
@@ -216,11 +217,15 @@ export async function aniRecommendations(seeds:number[],type:'anime'|'manga',pag
 export async function aniDetails(type: string, id: string, signal?: AbortSignal): Promise<Media> {
   const match = /^(anilist|mal)-(\d+)$/.exec(id)
   if (!match || Number(match[2]) < 1) throw new ApiError(404, 'NOT_FOUND')
+  const providers=type==='anime'&&import.meta.env.DEV&&import.meta.env.VITE_PLAYBACK_ENABLED==='true'
+  const extra=providers?'streamingEpisodes { title site url } externalLinks { type site url }':''
   const result = await publicQuery<{ Media: AniMedia | null }>(`query AlcorDetails($id: Int, $idMal: Int, $type: MediaType) {
-    Media(id: $id, idMal: $idMal, type: $type, isAdult: false) { ${fields} } }`,
+    Media(id: $id, idMal: $idMal, type: $type, isAdult: false) { ${fields} ${extra} } }`,
   { [match[1] === 'mal' ? 'idMal' : 'id']: Number(match[2]), type: type.toUpperCase() }, signal)
   if (!result.Media || result.Media.isAdult) throw new ApiError(404, 'NOT_FOUND')
-  return fromAniList(result.Media)
+  const media=fromAniList(result.Media)
+  if(providers)media.providerLinks=providerLinks(result.Media,id)
+  return media
 }
 
 export async function aniCatalogue(path: string, params: URLSearchParams, signal?: AbortSignal): Promise<CataloguePage> {
