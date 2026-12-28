@@ -192,7 +192,10 @@ def local_inventory(path: Path) -> bytes:
     content = path.read_bytes()
     if not content.lstrip().startswith(b"{"):
         return content
-    if path.is_symlink() or json.loads(content) != {"discover": "anilist-v1"}:
+    # Keep every pair so a duplicate key cannot accidentally opt a directory in.
+    if path.is_symlink() or json.loads(content, object_pairs_hook=list) != [
+        ("discover", "anilist-v1")
+    ]:
         raise ValueError("Invalid discovery configuration")
     rows = []
     for file in path.parent.iterdir():
