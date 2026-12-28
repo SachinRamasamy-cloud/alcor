@@ -34,3 +34,16 @@ Owner refinement supersedes the five formats. L2, shared MediaCard and BrowseShe
 ### Multi-title playback proof
 
 From frontend, set $env:ALCOR_TEST_COLLECTION='1' and run npx.cmd playwright test -c playback.config.ts --workers=1. Unset that variable for the regular suite. The separate fixture starts the existing test stack with a temporary operator marker and three generated WebM files. Metadata is synthetic. Chromium decoded series 1 episode 2 and series 2 episode 1. No resolve before selection, no link for the missing episode. Passed 1. No live inventory, accounts or rights changed.
+
+## AC-28 merge readiness | 28 December 2026
+
+Base c1d805f, source a0b68db on ac28/integration. L4 overall, L2 UI. See git diff --stat c1d805f a0b68db for 57 paths including tests, engineering records and generated API types. No new dependencies, schema migrations, entitlement changes, recommendation algorithm changes or hosted writes. The two concurrent implementation slots separated home and provider, then player and integration. Cross-stream rework included home props, test fixtures and owner-requested uniform cards. No measured serial comparison.
+
+Reproduction on Windows, Node 24.18 and backend Python virtual environment. Results below exited 0 unless noted.
+
+- backend: python -m pytest -q (206 passed, 53 skipped including Windows symlink and unavailable integrations), ruff check app/modules/playback tests/test_collection_playback.py and ruff format --check app/modules/playback tests/test_collection_playback.py passed. Compared create_api().openapi() to contracts/openapi.json, equal. frontend npm.cmd run contracts left generated types unchanged.
+- frontend: npm.cmd test -- --maxWorkers=3 --reporter=dot passed 224 tests before final alignment fixes. npm.cmd run test:core passed 41, npm.cmd run test:adapters passed 26. Final npm.cmd run lint and npm.cmd run build passed. npm.cmd test -- src/entities/media src/features/catalogue/visibility.test.tsx src/widgets/home-hero.test.tsx src/shared/api/backend-notice.test.tsx src/features/playback --maxWorkers=3 passed 20.
+- General Chromium exit 1. See error-log.md for 56 passes, 28 failures and 12 successful reruns. Sixteen failures remain open. Targeted passes are not a passing full-browser gate.
+- Live GET through 5173 and 8000 returned HTTP 200 for playback health, empty inventory for anilist-1535, and one listed episode for anilist-6654. Active operator configuration holds one Commons record. History flags are off. Automatic remote discovery without an operator feed, real series coverage, hosted resume, equivalent editions, physical device validation and performance budgets remain unverified.
+- git diff --check c1d805f HEAD passed. No scientific changes. Human review, independent security approval, CI, validation, merge and release pending. Decision BLOCKED for release. No push or deployment.
+- With ALCOR_LIVE_PLAYBACK=1, npx.cmd playwright test -c playback.config.ts --workers=1 passed all 19 controlled cases but failed live Commons once on availability (exit 1). The isolated commons.spec.ts passed both before and on a final retry with --global-timeout=55000. ALCOR_TEST_COLLECTION=1 passed 1 again. Treat live service reliability as unresolved.
