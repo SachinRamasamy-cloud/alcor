@@ -1,0 +1,7 @@
+# AC-28 home | c1d805f | L2
+
+Use filtered HomeShelves anime and existing featured eligibility, motion, trailer and spoiler policies. No extra source requests, playback claims, tracking or dependency changes. Worktree ac28/home owns featured widget, shelf presentation, media cards and their styles, labels and tests. Coordinator owns Home wiring.
+
+Check omission of unreleased or incomplete items, detail links, cycling, pause, reduced motion and failed artwork. Preserve card actions and source metadata across featured, poster, landscape, square and compact cards. Browser and combined discovery tests with coordinator. Revert feature commit with Home wiring to roll back. Human review and release pending.
+
+Local evidence (Windows, Node 24). npm.cmd ci --offline --ignore-scripts succeeded. With VITE_CANDIDATE_STATE_ENABLED=false matching the legacy exclusion fixtures, npm.cmd run test -- src/entities/media src/widgets/home-hero.test.tsx src/widgets/discovery-home.test.tsx --reporter=dot passed 8/8. Default candidate-state mode rejects two old array-response mocks. Do not infer default service coverage. Changed TSX ESLint clean. Standalone typecheck requires coordinator HomeHero items wiring and resolution of existing test diagnostics. Lighting uses a blurred duplicate image with no pixel access. Carousel advances every eight seconds and pauses when inactive. Browser validation pending.

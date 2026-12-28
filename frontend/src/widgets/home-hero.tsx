@@ -1,54 +1,73 @@
 import {useEffect,useRef,useState} from 'react'
-import {useQuery} from '@tanstack/react-query'
 import {Link} from 'react-router-dom'
-import {ArrowRight} from 'lucide-react'
-import {Poster} from '../entities/media'
-import {aniShelfWindow,mediaPath} from '../shared/api/anilist'
+import {ArrowRight,ChevronLeft,ChevronRight,Pause,Play} from 'lucide-react'
+import {qualifiesFeatured} from '../features/catalogue/featured'
+import {SpoilerText} from '../features/preferences'
+import {TrailerButton,TrailerPreview} from '../features/trailer'
+import {mediaPath} from '../shared/api/anilist'
 import type {Media} from '../shared/api/client'
 import {t} from '../shared/content'
-import {ErrorState} from '../shared/ui'
+import {useMotionReduced} from '../shared/motion'
+import './featured.css'
 
-const sections=['latest','top']
-
-function PosterColumn({title,items,direction,pending}:{title:string;items:Media[];direction:'up'|'down';pending:boolean}){
-  return <div className="intro-poster-column">
-    <div className={`intro-poster-window${items.length<2?' is-static':''}`} role="group" aria-label={title}>
-      {pending?<div className="intro-poster-status" role="status">{t('hero.loading')}</div>:!items.length?<div className="intro-poster-status">{t('browse.empty')}</div>:
-        <div className={`intro-poster-track scroll-${direction}`}>
-          {[false,true].map(duplicate=><ul key={String(duplicate)} className="intro-poster-group" aria-hidden={duplicate||undefined} inert={duplicate||undefined}>{items.map((media,index)=><li key={media.id}>
-            <Link className="intro-poster-card" to={mediaPath(media)} aria-label={t('media.open',{title:media.title})} onFocus={event=>event.currentTarget.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})}>
-              <Poster media={media} priority={!duplicate&&index<2}/><span className="intro-poster-caption">{media.title}</span>
-            </Link>
-          </li>)}</ul>)}
-        </div>}
-    </div>
-  </div>
+function Artwork({media}:{media:Media}){
+  const [failed,setFailed]=useState<string[]>([])
+  const src=[media.banner_url,media.image_url].find(url=>url&&!failed.includes(url)&&qualifiesFeatured({...media,image_url:url}))
+  if(!src)return null
+  return <>
+    <img className="feature-art" src={src} alt="" fetchPriority="high" onError={()=>setFailed(previous=>[...previous,src])}/>
+    <img className="feature-light" src={src} alt="" aria-hidden="true"/>
+  </>
 }
 
-export function HomeHero(){
-  const root=useRef<HTMLElement>(null),[inView,setInView]=useState(true),[hidden,setHidden]=useState(()=>document.hidden)
-  const source=useQuery({queryKey:['public','anilist','shelf-window','anime',1,'latest,top'],queryFn:({signal})=>aniShelfWindow('anime',1,signal,sections),staleTime:300000,retry:false})
-  const latest=source.data?.latest.items??[],top=source.data?.top.items??[]
-  const pending=source.isPending,suspended=hidden||!inView
+export function HomeHero({items}:{items:Media[]}){
+  const candidates=items.filter(qualifiesFeatured)
+  const count=candidates.length
+  const [index,setIndex]=useState(0)
+  const [paused,setPaused]=useState(false)
+  const [hover,setHover]=useState(false)
+  const reduced=useMotionReduced()
+  const root=useRef<HTMLElement>(null)
+  const rotating=count>1&&!paused&&!reduced
   useEffect(()=>{
-    const update=()=>setHidden(document.hidden)
-    document.addEventListener('visibilitychange',update)
-    return()=>document.removeEventListener('visibilitychange',update)
-  },[])
-  useEffect(()=>{
-    if(!root.current||typeof IntersectionObserver==='undefined')return
-    const observer=new IntersectionObserver(([entry])=>setInView(entry.isIntersecting))
-    observer.observe(root.current)
-    return()=>observer.disconnect()
-  },[])
-  return <section ref={root} className={`intro-hero${suspended?' is-paused':''}`} aria-labelledby="home-intro-title">
-    <div className="intro-hero-copy"><img className="intro-brand-mark" src="/brand/alcor-mark.png" width={80} height={80} alt=""/><p className="intro-brand-name">{t('brand')}</p>
-      <h1 id="home-intro-title">{t('hero.title')}</h1><p className="intro-hero-tagline">{t('hero.tagline')}</p><p className="intro-hero-description">{t('hero.description')}</p>
-      <div className="intro-hero-actions"><Link className="button button-primary" to="/discover">{t('hero.explore')}<ArrowRight size={16}/></Link><Link className="button button-secondary" to="/library">{t('nav.library')}</Link></div>
+    const section=root.current
+    if(!section||!rotating||hover)return
+    let visible=true
+    const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{visible=entry.isIntersecting})
+    observer?.observe(section)
+    const timer=setInterval(()=>{
+      if(visible&&!document.hidden&&!document.fullscreenElement&&!document.querySelector('[role=dialog]'))
+        setIndex(current=>(current+1)%count)
+    },8000)
+    return()=>{clearInterval(timer);observer?.disconnect()}
+  },[rotating,hover,count])
+  if(!count)return null
+  const current=index%count
+  const media=candidates[current]
+  function move(delta:number){
+    setPaused(true)
+    setIndex((current+count+delta)%count)
+  }
+  return <section ref={root} className="feature-stage" aria-label={t('home.featured')}
+    onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)}
+    onFocus={event=>{if(event.target.matches(':focus-visible'))setPaused(true)}}>
+    <Artwork key={media.id} media={media}/>
+    {!reduced&&<TrailerPreview media={media}/>}
+    <div className="feature-copy" aria-live={rotating?'off':'polite'}>
+      <p className="feature-label">{t('home.featured')}</p>
+      <h1>{media.title}</h1>
+      <p className="feature-facts">{[media.year,media.format,...(media.genres??[]).slice(0,3)].filter(Boolean).join(' · ')}</p>
+      <SpoilerText key={media.id}><p className="feature-summary">{media.synopsis}</p></SpoilerText>
+      <div className="feature-actions">
+        <Link className="button" to={mediaPath(media)}>{t('home.details')}<ArrowRight size={17}/></Link>
+        <TrailerButton key={media.id} media={media}/>
+      </div>
     </div>
-    <div className="intro-hero-art">
-      {source.error?<ErrorState error={source.error} retry={()=>{void source.refetch()}}/>:
-        <div className="intro-poster-columns"><PosterColumn title={t('browse.latest')} items={latest} direction="down" pending={pending}/><PosterColumn title={t('browse.top')} items={top} direction="up" pending={pending}/></div>}
-    </div>
+    {count>1&&<div className="feature-controls">
+      <span>{current+1} / {count}</span>
+      {!reduced&&<button type="button" aria-label={t(paused?'hero.resume':'hero.pause')} onClick={()=>setPaused(!paused)}>{paused?<Play/>:<Pause/>}</button>}
+      <button type="button" aria-label={t('hero.previous')} onClick={()=>move(-1)}><ChevronLeft/></button>
+      <button type="button" aria-label={t('hero.next')} onClick={()=>move(1)}><ChevronRight/></button>
+    </div>}
   </section>
 }
