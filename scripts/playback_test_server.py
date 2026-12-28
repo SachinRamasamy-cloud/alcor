@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -49,6 +50,11 @@ with TemporaryDirectory() as folder:
             ]
         )
     )
+    if sys.argv[1:] == ["--collection"]:
+        manifest.write_text('{"discover":"anilist-v1"}')
+        pattern = (root / "pattern.webm").read_bytes()
+        for title, episode in [(1, 1), (1, 2), (2, 1)]:
+            (root / f"anilist-{title}.{episode}.20000101.ja.webm").write_bytes(pattern)
     settings = Settings(
         _env_file=None,
         playback_manifest=str(manifest),
