@@ -26,30 +26,52 @@ export function resumeText(row:Saved){
 }
 
 export function mergeEpisodes(media:Pick<Media,'status'|'total_units'>,metadata:EpisodePage['data'],inventory:Listing[]){
-  const rows=[...metadata]
+  const byKey=new Map<string,EpisodePage['data'][number]&Pick<Listing,'modes'>>()
+  const ambiguous=new Set<string>()
+  const sourceKeys=new Map<string,string>()
   const playable=new Set<string>()
-  if(media.status==='NOT_YET_RELEASED')return {rows,playable}
+  const seen=new Set<string>()
+  for(const row of metadata){
+    if(byKey.has(row.key))ambiguous.add(row.key)
+    else byKey.set(row.key,row)
+  }
+  if(media.status==='NOT_YET_RELEASED')return {rows:[...byKey.values()],playable}
+  for(const row of inventory){
+    if(seen.has(row.key))ambiguous.add(row.key)
+    seen.add(row.key)
+  }
+  for(const {source_episode_id:id,key} of [...metadata,...inventory]){
+    if(!id)continue
+    const previous=sourceKeys.get(id)
+    if(previous!==undefined&&previous!==key){
+      ambiguous.add(previous)
+      ambiguous.add(key)
+    }
+    sourceKeys.set(id,key)
+  }
+  const now=Date.now()
   for(const listing of inventory){
-    const existing=metadata.find(ep=>ep.key===listing.key)
+    const existing=byKey.get(listing.key)
+    if(ambiguous.has(listing.key)||!(Date.parse(listing.released_at)<=now))continue
     if(existing){
       if(existing.source_episode_id&&listing.source_episode_id&&existing.source_episode_id!==listing.source_episode_id)continue
-      if(existing.released_at&&Date.parse(existing.released_at)>Date.now())continue
-      if(existing.label!==listing.label)continue
-    }else rows.push({...listing,order:rows.length+1,filler:false,recap:false})
+      if(existing.released_at&&!(Date.parse(existing.released_at)<=now))continue
+      if(existing.label!==listing.label||(existing.kind??'regular')!==(listing.kind??'regular'))continue
+      byKey.set(listing.key,{...existing,modes:listing.modes})
+    }else byKey.set(listing.key,{...listing,order:byKey.size+1,filler:false,recap:false})
     playable.add(listing.key)
   }
+  const rows=[...byKey.values()]
+  const numbered=rows.every(row=>row.kind==='regular'&&row.key===row.label&&/^[1-9][0-9]*$/.test(row.key))
+  if(numbered&&playable.size)rows.sort((a,b)=>Number(a.key)-Number(b.key))
   const count=media.total_units
-  if(media.status==='FINISHED'&&count&&Number.isInteger(count)&&count>rows.length&&count<=5000){
-    const numbered=new Map(rows.map(row=>[row.key,row]))
-    // Never infer positions for padded keys, specials or ambiguous numbering.
-    if(numbered.size===rows.length&&rows.every(row=>row.kind==='regular'&&row.key===row.label&&
-      /^[1-9][0-9]*$/.test(row.key)&&Number(row.key)<=count)){
-      const complete=Array.from({length:count},(_,i)=>{
-        const key=String(i+1)
-        return numbered.get(key)??{key,label:key,order:i+1,kind:'regular' as const,filler:false,recap:false}
-      })
-      return {rows:complete,playable}
-    }
+  if(numbered&&!ambiguous.size&&media.status==='FINISHED'&&count&&Number.isInteger(count)&&count>rows.length&&count<=5000&&
+    rows.every(row=>Number(row.key)<=count)){
+    const complete=Array.from({length:count},(_,i)=>{
+      const key=String(i+1)
+      return byKey.get(key)??{key,label:key,order:i+1,kind:'regular' as const,filler:false,recap:false}
+    })
+    return {rows:complete,playable}
   }
   return {rows,playable}
 }

@@ -101,7 +101,7 @@ function EpisodeCards({reference,rows,index,artwork}:{
 
 type SessionProps={reference:string;episode:string;account:string|null;poster?:string;children:ReactNode}
 function Session({reference,episode,account,identity,poster,children}:SessionProps&{identity:string}){
-  const source=useQuery({queryKey:['public','sources',reference,episode],gcTime:0,staleTime:Infinity,retry:false,
+  const source=useQuery({queryKey:['public','sources',reference,episode,account],gcTime:0,staleTime:Infinity,retry:false,
     queryFn:({signal})=>api<Streams>('/playback/resolve',{signal,method:'POST',body:JSON.stringify({reference,episode_key:episode})})})
   const history=useQuery({queryKey:['private',account,'position',reference],enabled:historyEnabled&&!!account,gcTime:0,retry:false,
     refetchOnWindowFocus:false,refetchOnReconnect:false,
@@ -113,6 +113,7 @@ function Session({reference,episode,account,identity,poster,children}:SessionPro
     }})
   if(source.error)return <>{children}<ErrorState error={source.error} retry={()=>void source.refetch()}/></>
   if(source.isPending||(historyEnabled&&account&&history.isPending))return <Loading variant="episodes"/>
+  if(!source.data.sources.length)return <>{children}<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={()=>void source.refetch()}>{t('common.retry')}</Button></p></>
   const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
   return <>
     <Player reference={reference} episode={episode} account={account} streams={source.data} saved={saved}
@@ -129,6 +130,8 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
   const [failed,setFailed]=useState(false)
   const [unsaved,setUnsaved]=useState(false)
   const position=useRef(saved&&saved.position_seconds<saved.duration_seconds?saved.position_seconds:0)
+  const previousDuration=useRef(saved?.duration_seconds)
+  const blocked=useRef(false)
   const version=useRef(saved?.version??0)
   const queue=useRef(Promise.resolve())
   const subtitle=useRef(saved?.subtitle_language)
@@ -147,17 +150,20 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
       sources:[{src:stream.url,type:stream.type}],
       tracks:streams.subtitles.map(track=>({kind:'subtitles',src:track.url,srclang:track.language,label:track.language,
         default:track.language===(subtitle.current===undefined?'en':subtitle.current)}))})
-    let loaded=false,started=false,blocked=false
+    let loaded=false,started=false
     player.on('error',()=>{
       attempts.current.add(source)
-      const next=streams.sources.findIndex((_,i)=>!attempts.current.has(i))
+      const next=streams.sources.findIndex((candidate,i)=>
+        !attempts.current.has(i)&&candidate.audio===stream.audio&&candidate.mode===stream.mode)
       if(next<0)setFailed(true)
       else setSource(next)
     })
     player.one('loadedmetadata',()=>{
       loaded=true
       player.playbackRate(rate.current)
-      if(position.current>0&&position.current<(player.duration()??0))player.currentTime(position.current)
+      const duration=player.duration()??0
+      if(position.current>0&&position.current<duration&&previousDuration.current===duration)player.currentTime(position.current)
+      else if(position.current>0)continuePlaying.current=false
       if(continuePlaying.current)void player.play()?.catch(()=>{ /* Keep manual play available. */ })
     })
     player.on('ratechange',()=>{if(loaded)rate.current=player.playbackRate()??1})
@@ -167,20 +173,21 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
       const duration=player.duration()??0
       const time=player.currentTime()??0
       if(!Number.isFinite(duration)||!Number.isFinite(time)||duration<=0)return
+      previousDuration.current=duration
       position.current=Math.min(duration,Math.max(0,time))
       subtitle.current=null
       const tracks=player.textTracks() as unknown as ArrayLike<TextTrack>
       for(let i=0;i<tracks.length;i++)if(tracks[i].mode==='showing')subtitle.current=tracks[i].language
-      if(!account||!mediaId||blocked)return
+      if(!account||!mediaId||blocked.current)return
       const data={reference,episode_key:episode,position_seconds:position.current,duration_seconds:duration,
         audio_language:stream.audio,subtitle_language:subtitle.current}
       queue.current=queue.current.then(async()=>{
-        if(blocked)return
+        if(blocked.current)return
         const result=await api<{version:number}>('/me/playback/'+mediaId,{method:'PUT',accountId:account,
           keepalive:true,body:JSON.stringify({...data,version:version.current})})
         version.current=result.version
         void client.invalidateQueries({queryKey:['private',account,'playback']})
-      }).catch(()=>{blocked=true;setUnsaved(true)})
+      }).catch(()=>{blocked.current=true;setUnsaved(true)})
     }
     function paused(){
       if(!player.error())continuePlaying.current=false
@@ -202,7 +209,7 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
     <div className="watch-info">
       {children}
       {streams.sources.length>1&&<SelectMenu compact label={t('playback.source')} placeholder={t('playback.source')} multiple={false}
-        values={[String(source)]} options={streams.sources.map((item,i)=>({value:String(i),label:[i+1,item.audio==='zxx'?t('playback.silent'):item.audio,item.quality].join(' · ')}))}
+        values={[String(source)]} options={streams.sources.map((item,i)=>({value:String(i),label:[i+1,item.server,item.mode?.toUpperCase(),item.audio==='zxx'?t('playback.silent'):item.audio,item.quality].filter(Boolean).join(' · ')}))}
         onChange={([value])=>{attempts.current.clear();setFailed(false);setSource(Number(value))}}/>}
     </div>
     {failed&&<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={()=>location.reload()}>{t('common.retry')}</Button></p>}
