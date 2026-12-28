@@ -93,3 +93,20 @@ See `../../UPDATE_README.md` and `recommendation-delivery-20261127.md` for curre
 locked-toolchain checks, explicit local integration-test URL and remaining release gates.
 Offline-focused checks: `npm run test:core` and `npm run test:adapters` from frontend.
 These do not replace pinned application typechecks, browser checks or real PostgreSQL tests.
+
+## Local Anivexa startup
+
+With the existing installation, set these two paths in backend/.env once, adjusting the Windows paths to the actual installation.
+
+```dotenv
+PLAYBACK_ANIVEXA_MANIFEST=C:/project/ALCOR/scripts/anivexa-all.json
+PLAYBACK_ANIVEXA_CHECKOUT=C:/Users/<user>/AppData/Local/ALCOR/Anivexa-API
+```
+
+Run step 6 above. Development startup reuses a healthy resolver or starts Node on 127.0.0.1:4001 and stops its own child on normal shutdown. Check with `curl.exe http://127.0.0.1:4001/health`. For manual startup omit the checkout setting and run from the repository root in PowerShell before FastAPI.
+
+```powershell
+node scripts/anivexa-local.mjs "$env:LOCALAPPDATA/ALCOR/Anivexa-API" scripts/anivexa-all.json
+```
+
+Use VITE_PLAYBACK_ENABLED=true in frontend/.env.local. Keep history disabled until separately configured. See [native playback limits](ac28-browser.md). The deleted Commons file is obsolete.

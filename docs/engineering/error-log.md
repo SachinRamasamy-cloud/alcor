@@ -339,3 +339,8 @@ The live playback API returned 503 after removal because the running server stil
 
 - An inspection expression had a missing parenthesis and a README wildcard failed under Windows. Reissued direct scoped queries. Initial port filter missed the stale Commons process. Explicit PID/HTTP checks showed 503 on 4000. Automatic review blocked combined service replacement and hidden launch/configuration commands. Left the old service alone and verified a separate foreground native service on 4001.
 - New native tests initially failed with missing nativeDiscovery and invalid inventory. Both pass after adding the native paths. Aggregate calls stalled on slow peers, repeated metadata requests and transient rate limiting affected cold loads, and large listings risked exceeding the payload limit. Shared metadata, reduced fields, concurrent lookup and temporary inventory reuse returned results for all five titles. Browser retry passed for 205896. Provider failures can still reduce coverage.
+
+## AC-28F | Startup checks
+
+- Old manual command failed ENOENT for deleted playback-commons.json. Launcher now identifies the replacement. Verified development Uvicorn starts Node and GET /health reports native true. Ruff initially flagged blocking startup operations. Moved disk read and process creation off the event loop and reran successfully.
+- GET /api/v1/ready returned 503. Docker reported Redis exited and compose start redis failed because Windows denied port 56379. Personal readiness unresolved. Guest playback was verified separately.

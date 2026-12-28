@@ -18,6 +18,7 @@ from app.modules.collections.service import CollectionService
 from app.modules.discovery.service import DiscoveryService
 from app.modules.library.service import LibraryService
 from app.modules.playback.provider import load_provider
+from app.modules.playback.resolver import local_resolver
 from app.modules.preferences.service import PreferenceService
 from app.modules.reporting.service import ReportingService
 from app.modules.tracking.service import TrackingService
@@ -29,9 +30,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(api):
-        yield
-        await api.state.database.close()
-        await api.state.limiter.close()
+        async with local_resolver(settings):
+            try:
+                yield
+            finally:
+                await api.state.database.close()
+                await api.state.limiter.close()
 
     api = create_api(lifespan=lifespan)
     api.state.settings = settings

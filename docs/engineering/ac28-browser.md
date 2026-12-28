@@ -9,3 +9,7 @@ Video.js receives HTTPS MP4, WebM and HLS including signed links. Discard header
 ## Verification record
 
 Windows, Node 24, backend Python 3.12. Node --check scripts/anivexa-local.mjs and node --test scripts/anivexa-discovery.test.mjs passed (3). Backend .venv/Scripts/python.exe -m pytest -q tests/test_anivexa.py tests/test_playback.py passed (27). Ruff check app/modules/playback tests/test_anivexa.py passed. TestClient plus live localhost GET inventory and POST resolve probes. Final live inventory counts and episode 1 source counts were 12/8 for 205896, 37/7 for 1535, 220/5 for 20, 25/10 for 16498 and 1180/7 for 21. Counts vary by availability. Chromium on 5173 opened 205896 episode 1, advanced to 3.94s and sought to 30s then advanced to 34.25s. Other streams not validated. Independent security review, CI and release pending.
+
+## AC-28F | Development startup
+
+L4 extension requested by owner. Development FastAPI lifespan manages Node only with explicit checkout and native manifest. Reuse healthy manual service, stop only owned child, omit backend secrets from environment. Remove checkout setting for manual mode. No new dependency. Startup and reuse tests passed with .venv/Scripts/python.exe -m pytest -q tests/test_resolver.py tests/test_anivexa.py tests/test_playback.py (30 with existing Starlette warning). Ruff check app/modules/playback app/main.py app/core/config.py tests/test_anivexa.py tests/test_resolver.py passed. Two local Uvicorn starts returned native health on 4001. Independent review and release pending.
