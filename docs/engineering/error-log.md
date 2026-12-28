@@ -327,3 +327,10 @@ Packaging check: first generated patch failed on an original file lacking a fina
 ## AC-28 | Local preset removal
 
 The live playback API returned 503 after removal because the running server still referenced the old path. A fresh Settings load found the new empty local library. A file timestamp change did not refresh the process. Automatic review blocked a combined stop/start command. After a development reload trigger and server process replacement, health and both inventories returned 200. The former episode returned the expected 404. Restart processes with stale settings before testing. No online playback verified.
+
+## AC-28D | Dynamic discovery
+
+- The local resolver returned 503 while its launch command still named the removed Commons file. FastAPI uses only local discovery, with four empty inventories. No live provider configured. Left existing processes untouched. Restart with an admitted provider file per ac28-dynamic.md before live verification.
+- Initial discovery regression raised TypeError indexing an error response because the original backend accepted only arrays. After explicit discovery object support, 26 backend tests passed.
+- First isolated HTTP integration assertion failed because the random port changed the Host header. Preserved the expected Host in the test client and explicitly verified rejection of a different host. All four controlled inventories and eight resolutions then passed. No service guard changed.
+- Chromium logged expected Video.js code 4 for broken fallback fixtures. All 10 browser tests passed with working local variants. Live streams remain unverified.

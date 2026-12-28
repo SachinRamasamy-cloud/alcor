@@ -1,7 +1,8 @@
 """Local Anivexa adapter. Never follow URLs supplied by a client or resolver."""
 
 import json
-from datetime import UTC, datetime
+import re
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -117,6 +118,88 @@ def matching(row, responses):
     return responses[path].get((row.mode, row.key)) == row.watch
 
 
+class Rule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: str = Field(pattern=r"^[a-z0-9]{1,32}$")
+    mode: Literal["sub", "dub"]
+    audio: str = Field(pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]+)*$")
+    directory: str = Field(pattern=r"^https://[a-z0-9.-]+/(?:[a-zA-Z0-9_-]+/)+$")
+
+    @field_validator("directory")
+    @classmethod
+    def validate_directory(cls, value):
+        Destination(url=value)
+        return value
+
+
+class Discovery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    discover: list[Rule] = Field(min_length=1)
+
+
+class Discovered(Rule):
+    listing: Listing
+    watch: str
+
+    @property
+    def aid(self):
+        return self.watch.split("/")[2]
+
+    @property
+    def key(self):
+        return self.listing.key
+
+
+def released(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        # A calendar date alone cannot establish a release time within that day.
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+            date = datetime.fromisoformat(value).replace(tzinfo=UTC) + timedelta(days=1)
+        else:
+            date = datetime.fromisoformat(value)
+        return date if date.tzinfo and date <= datetime.now(UTC) else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def discover(ref, rules, selected=None):
+    if not rules or not re.fullmatch(r"anilist-[1-9][0-9]{0,9}", ref):
+        return {}
+    aid = ref[8:]
+    results = {}
+    responses = {}
+    for rule in rules:
+        name = rule.provider
+        if name not in responses:
+            responses[name] = fetch(f"episodes/{name}/{aid}?map=false").get(name)
+        provider = responses[name]
+        groups = provider.get("episodes") if isinstance(provider, dict) else None
+        items = groups.get(rule.mode) if isinstance(groups, dict) else None
+        if not isinstance(items, list):
+            continue
+        unique = {}
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            key = str(item.get("number"))
+            if selected is not None and key != selected:
+                continue
+            if re.fullmatch(r"[1-9][0-9]{0,8}", key):
+                unique[key] = item if key not in unique else None
+        for key, item in unique.items():
+            watch = f"watch/{name}/{aid}/{rule.mode}/{name}-{key}"
+            if not item or item.get("id") != watch or item.get("audio") != rule.mode:
+                continue
+            date = released(item.get("airDate"))
+            if date:
+                listing = Listing(key=key, label=key, released_at=date)
+                row = Discovered(**rule.model_dump(), listing=listing, watch=watch)
+                results.setdefault(key, []).append(row)
+    return results
+
+
 def streams_for(row):
     payload = fetch(row.watch)
     if (
@@ -126,7 +209,9 @@ def streams_for(row):
         or not isinstance(payload.get("streams"), list)
     ):
         return []
-    approved = {source.url: source.quality for source in row.sources}
+    approved = (
+        {source.url: source.quality for source in row.sources} if isinstance(row, Mapping) else {}
+    )
     results = []
     for stream in payload["streams"]:
         if not isinstance(stream, dict) or any(
@@ -134,7 +219,16 @@ def streams_for(row):
         ):
             continue
         url = stream.get("url")
-        if not isinstance(url, str) or url not in approved:
+        if not isinstance(url, str):
+            continue
+        if isinstance(row, Discovered):
+            if not url.startswith(row.directory) or not re.fullmatch(
+                r"(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.(mp4|webm)",
+                url[len(row.directory) :],
+            ):
+                continue
+            approved[url] = "Auto"
+        if url not in approved:
             continue
         kind = url.rsplit(".", 1)[1]
         if stream.get("type") == kind and stream.get("audio", row.mode) == row.mode:
@@ -156,6 +250,13 @@ class PlaybackLibrary(LocalProvider):
         super().__init__(local, content, previous)
         self.remote: dict[tuple[str, str], list[Mapping]] = {}
         seen = set()
+        self.rules = []
+        self.resolved_audio = {}
+        if manifest.lstrip().startswith(b"{"):
+            self.rules = Discovery.model_validate_json(manifest).discover
+            if len({(r.provider, r.mode) for r in self.rules}) != len(self.rules):
+                raise ValueError("Duplicate discovery rule")
+            return
         for row in TypeAdapter(list[Mapping]).validate_json(manifest):
             identity = row.reference, row.key
             variants = self.remote.setdefault(identity, [])
@@ -185,9 +286,24 @@ class PlaybackLibrary(LocalProvider):
                     modes.append(row.mode)
             if modes:
                 listings.append(variants[0].listing.model_copy(update={"modes": modes}))
+        for key, rows in sorted(discover(ref, self.rules).items(), key=lambda pair: int(pair[0])):
+            if (ref, key) not in self.entries:
+                modes = list(dict.fromkeys(row.mode for row in rows))
+                listings.append(rows[0].listing.model_copy(update={"modes": modes}))
         return listings
 
     def resolve(self, ref, key):
+        if self.rules and (ref, key) not in self.entries and re.fullmatch(r"[1-9][0-9]{0,8}", key):
+            self.resolved_audio.pop((ref, key), None)
+            rows = discover(ref, self.rules, key).get(key)
+            if rows:
+                sources = [source for row in rows for source in streams_for(row)]
+                if not sources:
+                    raise AppError(
+                        503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True
+                    )
+                self.resolved_audio[ref, key] = frozenset(s.audio for s in sources)
+                return Streams(sources=sources, subtitles=[])
         variants = self.remote.get((ref, key))
         if not variants or variants[0].released_at > datetime.now(UTC):
             return super().resolve(ref, key)
@@ -202,6 +318,9 @@ class PlaybackLibrary(LocalProvider):
         return Streams(sources=sources, subtitles=tracks)
 
     def languages(self, ref, key):
+        audio = self.resolved_audio.get((ref, key))
+        if audio:
+            return audio, set()
         variants = self.remote.get((ref, key))
         if variants and variants[0].released_at <= datetime.now(UTC):
             return {row.audio for row in variants}, {t.language for t in variants[0].subtitles}

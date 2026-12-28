@@ -1,5 +1,6 @@
 // Start with node scripts/anivexa-local.mjs <Anivexa checkout> <approved JSON>.
 import {createServer} from 'node:http'
+import {discovery} from './anivexa-discovery.mjs'
 import {readFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -17,7 +18,14 @@ async function approvedRoutes() {
   const content = await readFile(manifest, 'utf8')
   if (cached?.content === content) return cached.routes
   const routes = new Map()
-  for (const row of JSON.parse(content)) {
+  const config = JSON.parse(content)
+  if (!Array.isArray(config)) {
+    if (Object.keys(config).join() !== 'discover') throw Error('Invalid configuration')
+    const handler = discovery(config.discover)
+    cached = {content, routes:handler}
+    return handler
+  }
+  for (const row of config) {
     const id = /^anilist-([1-9]\d*)$/.exec(row.reference)?.[1]
     const {provider, key, mode} = row
     if (!id || !/^[a-z0-9]+$/.test(provider) || !/^[1-9]\d*$/.test(key) ||
@@ -59,6 +67,12 @@ async function commons(rows, watch) {
   return {anilistId: media.id, episode: Number(row.key), audio: row.mode, streams: streams.filter(Boolean)}
 }
 
+async function requestProvider(path) {
+  const response = await worker.fetch(new Request('http://' + address + path), {})
+  if (!response.ok) throw Error('Provider unavailable')
+  return response.json()
+}
+
 createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json')
   res.setHeader('Cache-Control', 'no-store')
@@ -68,14 +82,18 @@ createServer(async (req, res) => {
     return
   }
   try {
-    const rows = (await approvedRoutes()).get(req.url)
+    const routes = await approvedRoutes()
+    if (typeof routes === 'function') {
+      const result = await routes(req.url, requestProvider)
+      if (!result) return res.writeHead(404).end('{}')
+      return res.end(JSON.stringify(result))
+    }
+    const rows = routes.get(req.url)
     if (!rows?.some(row => Date.parse(row.released_at) <= Date.now())) return res.writeHead(404).end('{}')
     if (rows[0].provider === 'commons') {
       res.end(JSON.stringify(await commons(rows, req.url.startsWith('/watch/'))))
     } else {
-      const response = await worker.fetch(new Request('http://' + address + req.url), {})
-      if (!response.ok) throw Error('Provider unavailable')
-      res.end(JSON.stringify(await response.json()))
+      res.end(JSON.stringify(await requestProvider(req.url)))
     }
   } catch {
     res.writeHead(503).end('{}')

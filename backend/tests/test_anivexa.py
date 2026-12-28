@@ -226,3 +226,55 @@ def test_duplicate_inventory_key_is_ambiguous(monkeypatch):
     with client() as c:
         assert c.get(f"{BASE}/media/{REF}/episodes").json() == []
         assert c.post(BASE + "/resolve", json=BODY).status_code == 503
+
+
+def test_discovery_without_title_registration(tmp_path, monkeypatch):
+    path = tmp_path / "rules.json"
+    rule = dict(provider="video", mode="sub", audio="ja", directory="https://media.example/shows/")
+    path.write_text(json.dumps({"discover": [dict(rule, provider="down"), rule]}))
+    calls = []
+    keys = [1, 2, 3, 3]
+    stream = dict(type="mp4", url=rule["directory"] + "episode.mp4")
+
+    def fetch(route):
+        calls.append(route)
+        if route.startswith("episodes/down/"):
+            return {}
+        if route.startswith("episodes/video/"):
+            aid = route.split("/")[2].split("?")[0]
+            items = [
+                dict(
+                    number=i,
+                    audio="sub",
+                    id=f"watch/video/{aid}/sub/video-{i}",
+                    airDate="2999-01-01" if i == 2 else "2020-01-01",
+                )
+                for i in keys
+            ]
+            return {"video": {"episodes": {"sub": items}}}
+        assert route == "watch/video/1535/sub/video-4"
+        return dict(anilistId=1535, audio="sub", episode=4, streams=[stream])
+
+    monkeypatch.setattr(anivexa, "fetch", fetch)
+    with client(path) as c:
+        for aid in (1535, 21, 20, 16498):
+            url = f"{BASE}/media/anilist-{aid}/episodes"
+            assert [ep["key"] for ep in c.get(url).json()] == ["1"]
+        keys.append(4)
+        assert [ep["key"] for ep in c.get(url).json()] == ["1", "4"]
+        assert all(call.startswith("episodes/") for call in calls)
+        body = dict(reference="anilist-1535", episode_key="4")
+        assert c.post(BASE + "/resolve", json=body).json()["sources"][0]["url"] == stream["url"]
+        calls.clear()
+        assert c.app.state.playback.languages("anilist-1535", "4") == ({"ja"}, set())
+        assert c.post(BASE + "/resolve", json=dict(body, episode_key="../4")).status_code == 404
+        assert not calls
+        for suffix in ("../x.mp4", "%2e%2e/x.mp4", "x.mp4?token=x", "x.m3u8"):
+            stream["url"] = rule["directory"] + suffix
+            assert c.post(BASE + "/resolve", json=body).status_code == 503
+        stream["url"] = "https://media.example/shows2/x.mp4"
+        assert c.post(BASE + "/resolve", json=body).status_code == 503
+        keys.remove(4)
+        assert c.post(BASE + "/resolve", json=body).status_code == 404
+        path.write_text("[]")
+        assert c.get(url).json() == []
