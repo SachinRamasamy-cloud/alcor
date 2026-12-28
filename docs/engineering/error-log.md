@@ -334,3 +334,8 @@ The live playback API returned 503 after removal because the running server stil
 - Initial discovery regression raised TypeError indexing an error response because the original backend accepted only arrays. After explicit discovery object support, 26 backend tests passed.
 - First isolated HTTP integration assertion failed because the random port changed the Host header. Preserved the expected Host in the test client and explicitly verified rejection of a different host. All four controlled inventories and eight resolutions then passed. No service guard changed.
 - Chromium logged expected Video.js code 4 for broken fallback fixtures. All 10 browser tests passed with working local variants. Live streams remain unverified.
+
+## AC-28E | Native provider integration
+
+- An inspection expression had a missing parenthesis and a README wildcard failed under Windows. Reissued direct scoped queries. Initial port filter missed the stale Commons process. Explicit PID/HTTP checks showed 503 on 4000. Automatic review blocked combined service replacement and hidden launch/configuration commands. Left the old service alone and verified a separate foreground native service on 4001.
+- New native tests initially failed with missing nativeDiscovery and invalid inventory. Both pass after adding the native paths. Aggregate calls stalled on slow peers, repeated metadata requests and transient rate limiting affected cold loads, and large listings risked exceeding the payload limit. Shared metadata, reduced fields, concurrent lookup and temporary inventory reuse returned results for all five titles. Browser retry passed for 205896. Provider failures can still reduce coverage.

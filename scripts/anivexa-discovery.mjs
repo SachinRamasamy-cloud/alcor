@@ -1,4 +1,42 @@
-// Only the configured provider, audio mode and public file directory are admitted.
+// The all-provider mode delegates catalogue selection to the installed worker.
+export async function nativeDiscovery(path, request) {
+  if (/^\/episodes\/[1-9]\d{0,9}$/.test(path)) {
+    const data = await request(path)
+    return Object.fromEntries(Object.entries(data)
+      .filter(([name,row]) => /^[a-z0-9]{1,32}$/.test(name) && row?.episodes)
+      .map(([name,row]) => {
+        const episodes = {}
+        for (const mode of ['sub','dub']) {
+          const items = row.episodes[mode]
+          if (Array.isArray(items)) episodes[mode] = items.filter(Boolean)
+            .map(({id,number,audio,airDate}) => ({id,number,audio,airDate}))
+        }
+        return [name,{episodes}]
+      }))
+  }
+  const watch = /^\/watch\/([a-z0-9]{1,32})\/([1-9]\d{0,9})\/(sub|dub)\/\1-([a-zA-Z0-9-]+)$/.exec(path)
+  if (!watch) return
+  const [,provider,id,mode,key] = watch
+  const result = await request(path)
+  if (String(result?.anilistId) !== id || result.audio !== mode ||
+      (provider !== 'animesalt' && String(result.episode) !== key) ||
+      !Array.isArray(result.streams)) return
+  const streams = []
+  for (const source of result.streams) {
+    if (!source || source.key || source.playlist_key || source.drm || source.isActive === false) continue
+    const {url,type,audio=mode} = source
+    if (audio !== mode || !['mp4','webm','hls','m3u8'].includes(type) ||
+        typeof url !== 'string' || !URL.canParse(url)) continue
+    const target = new URL(url)
+    if (target.protocol !== 'https:' || target.username || target.password || target.port ||
+        !/^[a-z0-9.-]+\.[a-z]+$/.test(target.hostname) || /\.(local|localhost)$/.test(target.hostname)) continue
+    // Only browser media fields leave the worker. Never forward provider headers.
+    streams.push({url:target.href,type,audio})
+  }
+  return {anilistId:Number(id),episode:result.episode,audio:mode,streams}
+}
+
+// Restricted operator rules remain available for existing configurations.
 export function discovery(rules) {
   if (!Array.isArray(rules) || !rules.length) throw Error('Missing rules')
   const allowed = new Map()

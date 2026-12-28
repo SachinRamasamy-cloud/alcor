@@ -1,16 +1,21 @@
 // Start with node scripts/anivexa-local.mjs <Anivexa checkout> <approved JSON>.
 import {createServer} from 'node:http'
-import {discovery} from './anivexa-discovery.mjs'
+import {discovery, nativeDiscovery} from './anivexa-discovery.mjs'
 import {readFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 
-const [, , root, manifest] = process.argv
+const [, , root, manifest = resolve(import.meta.dirname, 'anivexa-all.json')] = process.argv
+if (!root || /[\\/]playback-commons\.json$/i.test(manifest)) {
+  console.error('Use node scripts/anivexa-local.mjs <Anivexa checkout> scripts/anivexa-all.json')
+  process.exit(1)
+}
 const load = name => import(pathToFileURL(resolve(root, name)).href)
 const {default: worker} = await load('index.js')
 const {getMedia} = await load('core/anilist.js')
 let cached
-const address = '127.0.0.1:4000'
+const port = JSON.parse(await readFile(manifest, 'utf8'))?.providers === 'all' ? 4001 : 4000
+const address = '127.0.0.1:' + port
 
 // The upstream server also exposes unfiltered providers. Only dispatch exact
 // server-configured paths here. Never pass through a browser request or headers.
@@ -20,6 +25,7 @@ async function approvedRoutes() {
   const routes = new Map()
   const config = JSON.parse(content)
   if (!Array.isArray(config)) {
+    if (Object.keys(config).length === 1 && config.providers === 'all') return nativeDiscovery
     if (Object.keys(config).join() !== 'discover') throw Error('Invalid configuration')
     const handler = discovery(config.discover)
     cached = {content, routes:handler}
@@ -73,6 +79,44 @@ async function requestProvider(path) {
   return response.json()
 }
 
+// Share the same metadata across connectors, as in Anivexa's episode-cache.
+async function nativeInventory(id) {
+  const {buildFilteredEpisodesWithCache} = await load('core/episode-strategy.js')
+  const [{providers},media,anizip] = await Promise.all([
+    requestProvider('/'), getMedia(id),
+    fetch('https://api.ani.zip/mappings?anilist_id=' + id, {signal:AbortSignal.timeout(12000)})
+      .then(response => response.ok ? response.json() : null).catch(() => null)
+  ])
+  const results = {}
+  const jobs = providers.map(async name => {
+    if (!/^[a-z0-9]{1,32}$/.test(name)) return
+    const data = await buildFilteredEpisodesWithCache(id,[name],media,anizip)
+    if (data[name]?.episodes) results[name] = data[name]
+  })
+  let timer
+  await Promise.race([Promise.allSettled(jobs),new Promise(done => {timer=setTimeout(done,12000)})])
+  clearTimeout(timer)
+  return results
+}
+
+// Reuse only the latest inventory for the worker's 300-second freshness window.
+// Never cache signed watch responses here.
+let latest
+async function requestNative(path) {
+  if (!path.startsWith('/episodes/')) return requestProvider(path)
+  if (latest?.path === path && latest.until > Date.now()) return latest.pending
+  const entry = {path,until:Date.now()+300000,pending:nativeInventory(path.slice(10))}
+  latest = entry
+  try {
+    const data = await entry.pending
+    if (!Object.keys(data).length) entry.until = 0
+    return data
+  } catch (error) {
+    entry.until = 0
+    throw error
+  }
+}
+
 createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json')
   res.setHeader('Cache-Control', 'no-store')
@@ -83,8 +127,9 @@ createServer(async (req, res) => {
   }
   try {
     const routes = await approvedRoutes()
+    if (routes === nativeDiscovery && req.url === '/health') return res.end('{"native":true}')
     if (typeof routes === 'function') {
-      const result = await routes(req.url, requestProvider)
+      const result = await routes(req.url, routes === nativeDiscovery ? requestNative : requestProvider)
       if (!result) return res.writeHead(404).end('{}')
       return res.end(JSON.stringify(result))
     }
@@ -98,4 +143,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(503).end('{}')
   }
-}).listen(4000, '127.0.0.1', () => console.log('ALCOR resolver listening on ' + address))
+}).listen(port, '127.0.0.1', () => console.log('ALCOR resolver listening on ' + address))

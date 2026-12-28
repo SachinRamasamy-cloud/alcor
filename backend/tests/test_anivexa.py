@@ -278,3 +278,39 @@ def test_discovery_without_title_registration(tmp_path, monkeypatch):
         assert c.post(BASE + "/resolve", json=body).status_code == 404
         path.write_text("[]")
         assert c.get(url).json() == []
+
+
+def test_native_providers(tmp_path, monkeypatch):
+    path = tmp_path / "all.json"
+    path.write_text('{"providers":"all"}')
+    url = "https://cdn.example/movie.m3u8?signature=abc"
+    episode = dict(number=1, airDate="2020-01-01", audio="sub", id=WATCH)
+    stream = dict(type="hls", url=url)
+
+    def fetch(route, port):
+        assert port == 4001
+        if route == "episodes/6654":
+            return {"commons": {"episodes": {"sub": [episode]}}, "bad": None}
+        assert route == WATCH
+        return dict(
+            anilistId=6654,
+            audio="sub",
+            episode=1,
+            streams=[
+                stream,
+                dict(stream, url="https://localhost/x"),
+                dict(stream, key="private"),
+                dict(stream, url="https://127.0.0.1/x"),
+                dict(stream, type="embed"),
+            ],
+        )
+
+    monkeypatch.setattr(anivexa, "fetch", fetch)
+    with client(path) as c:
+        assert c.get(f"{BASE}/media/{REF}/episodes").json()[0]["modes"] == ["sub"]
+        sources = c.post(BASE + "/resolve", json=BODY).json()["sources"]
+        assert len(sources) == 1
+        assert sources[0]["url"] == url
+        assert sources[0]["type"] == "application/vnd.apple.mpegurl"
+        episode["id"] = WATCH.replace("6654", "1535")
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 404

@@ -2,6 +2,7 @@
 
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -75,13 +76,13 @@ class Mapping(EpisodeIdentity):
         return Listing.model_validate(self.model_dump(include=set(Listing.model_fields)))
 
 
-def fetch(path):
+def fetch(path, port=4000):
     try:
         with httpx.stream(
             "GET",
-            "http://127.0.0.1:4000/" + path,
+            f"http://127.0.0.1:{port}/" + path,
             trust_env=False,
-            timeout=12,
+            timeout=60 if re.fullmatch(r"episodes/[0-9]+", path) else 12,
             follow_redirects=False,
         ) as response:
             response.raise_for_status()
@@ -118,11 +119,14 @@ def matching(row, responses):
     return responses[path].get((row.mode, row.key)) == row.watch
 
 
-class Rule(BaseModel):
+class ProviderMode(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: str = Field(pattern=r"^[a-z0-9]{1,32}$")
     mode: Literal["sub", "dub"]
     audio: str = Field(pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]+)*$")
+
+
+class Rule(ProviderMode):
     directory: str = Field(pattern=r"^https://[a-z0-9.-]+/(?:[a-zA-Z0-9_-]+/)+$")
 
     @field_validator("directory")
@@ -137,7 +141,8 @@ class Discovery(BaseModel):
     discover: list[Rule] = Field(min_length=1)
 
 
-class Discovered(Rule):
+class Discovered(ProviderMode):
+    directory: str | None = None
     listing: Listing
     watch: str
 
@@ -165,11 +170,19 @@ def released(value):
 
 
 def discover(ref, rules, selected=None):
-    if not rules or not re.fullmatch(r"anilist-[1-9][0-9]{0,9}", ref):
+    if rules == [] or not re.fullmatch(r"anilist-[1-9][0-9]{0,9}", ref):
         return {}
     aid = ref[8:]
     results = {}
     responses = {}
+    if rules == "all":
+        responses = fetch(f"episodes/{aid}", 4001)
+        rules = [
+            ProviderMode(provider=name, mode=mode, audio="und")
+            for name in responses
+            if re.fullmatch(r"[a-z0-9]{1,32}", name)
+            for mode in ("sub", "dub")
+        ]
     for rule in rules:
         name = rule.provider
         if name not in responses:
@@ -190,6 +203,10 @@ def discover(ref, rules, selected=None):
                 unique[key] = item if key not in unique else None
         for key, item in unique.items():
             watch = f"watch/{name}/{aid}/{rule.mode}/{name}-{key}"
+            if name == "animesalt" and item and not isinstance(rule, Rule):
+                prefix = f"watch/animesalt/{aid}/{rule.mode}/animesalt-"
+                if re.fullmatch(prefix + r"[a-zA-Z0-9-]+", str(item.get("id"))):
+                    watch = item["id"]
             if not item or item.get("id") != watch or item.get("audio") != rule.mode:
                 continue
             date = released(item.get("airDate"))
@@ -200,8 +217,19 @@ def discover(ref, rules, selected=None):
     return results
 
 
+def browser_type(url, kind):
+    if not re.fullmatch(r"https://[a-z0-9.-]+\.[a-z]+/[^\s\\]*", url):
+        return None
+    if urlsplit(url).hostname.endswith((".local", ".localhost")):
+        return None
+    if kind in ("hls", "m3u8"):
+        return "application/vnd.apple.mpegurl"
+    return f"video/{kind}" if kind in ("mp4", "webm") else None
+
+
 def streams_for(row):
-    payload = fetch(row.watch)
+    native = isinstance(row, Discovered) and row.directory is None
+    payload = fetch(row.watch, 4001) if native else fetch(row.watch)
     if (
         str(payload.get("anilistId")) != row.aid
         or str(payload.get("episode")) != row.key
@@ -220,6 +248,20 @@ def streams_for(row):
             continue
         url = stream.get("url")
         if not isinstance(url, str):
+            continue
+        if native:
+            mime = browser_type(url, stream.get("type"))
+            if mime and stream.get("audio", row.mode) == row.mode:
+                results.append(
+                    Video(
+                        server=row.provider,
+                        mode=row.mode,
+                        url=url,
+                        audio=row.audio,
+                        quality="Auto",
+                        type=mime,
+                    )
+                )
             continue
         if isinstance(row, Discovered):
             if not url.startswith(row.directory) or not re.fullmatch(
@@ -253,6 +295,9 @@ class PlaybackLibrary(LocalProvider):
         self.rules = []
         self.resolved_audio = {}
         if manifest.lstrip().startswith(b"{"):
+            if json.loads(manifest) == {"providers": "all"}:
+                self.rules = "all"
+                return
             self.rules = Discovery.model_validate_json(manifest).discover
             if len({(r.provider, r.mode) for r in self.rules}) != len(self.rules):
                 raise ValueError("Duplicate discovery rule")
@@ -297,7 +342,13 @@ class PlaybackLibrary(LocalProvider):
             self.resolved_audio.pop((ref, key), None)
             rows = discover(ref, self.rules, key).get(key)
             if rows:
-                sources = [source for row in rows for source in streams_for(row)]
+                if self.rules == "all":
+                    with ThreadPoolExecutor() as pool:
+                        sources = [
+                            source for group in pool.map(streams_for, rows) for source in group
+                        ]
+                else:
+                    sources = [source for row in rows for source in streams_for(row)]
                 if not sources:
                     raise AppError(
                         503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True

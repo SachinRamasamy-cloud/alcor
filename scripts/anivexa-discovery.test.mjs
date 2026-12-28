@@ -47,3 +47,20 @@ test('reject ambiguous and unsafe configuration', () => {
     'https://media.example/', 'https://media.example/../', 'https://media.example/shows'])
     assert.throws(() => discovery([{...rule,directory}]))
 })
+
+test('all native providers, browser media only, no private metadata', async () => {
+  const {nativeDiscovery} = await import('./anivexa-discovery.mjs')
+  const url = 'https://cdn.example/video.m3u8?signature=abc'
+  const request = async path => {
+    if (path === '/episodes/1535') return {video:{episodes:{sub:[]}},mappings:{}}
+    assert.equal(path,watch)
+    const hls = {url,type:'hls',referer:'private',headers:{Referer:'private'}}
+    return {anilistId:1535,episode:1,audio:'sub',streams:[
+      hls,{...hls,type:'embed'},{...hls,drm:true},{...hls,url:'https://127.0.0.1/x'},
+      {...hls,url:'https://user:pass@cdn.example/x'},{...hls,audio:'dub'}
+    ]}
+  }
+  assert.deepEqual(await nativeDiscovery('/episodes/1535',request),{video:{episodes:{sub:[]}}})
+  assert.deepEqual((await nativeDiscovery(watch,request)).streams,[{url,type:'hls',audio:'sub'}])
+  assert.equal(await nativeDiscovery(watch+'?x',request),undefined)
+})
