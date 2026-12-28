@@ -304,3 +304,8 @@ Packaging check: first generated patch failed on an original file lacking a fina
 
 - Local backend connection refused before SELECT 1. No DATABASE_URL override or listener on the Compose default 127.0.0.1:55432. Docker service stopped. Restore the intended database service and retest. No service changes made.
 - Supabase REST root returned 401 with the publishable key on HEAD and GET. Root access is restricted. Auth settings returned 200. Hosted SQL connectivity remains unverified.
+
+## AC-28 | 28 December 2026
+
+- Git TLS on clone failed until the environment CA bundle was selected. Shell push lacks GitHub credentials. Use the connected GitHub account with checked parent and tree.
+- Slow dependency writes interrupted the first npm and uv installs. Retrying from temporary storage. Owner requested incremental main snapshots even before verification. These are development checkpoints. Build, runtime and production validation remain pending.

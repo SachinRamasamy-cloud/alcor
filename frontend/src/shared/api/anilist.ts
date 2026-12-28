@@ -3,8 +3,9 @@ import type {RecommendationItem as CoreItem, RecommendationWindow as CoreWindow}
 import { ApiError, type CataloguePage, type HomeResponse, type Media } from './client'
 
 export const ANILIST_ENDPOINT = 'https://graphql.anilist.co'
-const fields = `id idMal type title { romaji english native } synonyms description(asHtml: false)
-  coverImage { large } bannerImage format countryOfOrigin status season seasonYear startDate { year } episodes chapters
+export const fields = `id idMal type title { romaji english native } synonyms description(asHtml: false)
+  coverImage { large } bannerImage format countryOfOrigin status season seasonYear startDate { year month day } episodes chapters duration source
+  trailer { site id } nextAiringEpisode { airingAt episode }
   averageScore popularity genres tags { name isAdult isGeneralSpoiler isMediaSpoiler }
   studios(isMain: true) { nodes { name } } siteUrl isAdult`
 
@@ -13,7 +14,9 @@ export type AniMedia = {
   title: { romaji?: string | null; english?: string | null; native?: string | null }
   synonyms?: string[]; description?: string | null; coverImage?: { large?: string | null }
   bannerImage?: string | null; format?: string | null; countryOfOrigin?:string|null; status?: string | null; season?: string | null
-  seasonYear?: number | null; startDate?: { year?: number | null }
+  seasonYear?: number | null; startDate?: { year?: number | null; month?:number|null; day?:number|null }
+  trailer?:Media['trailer']; duration?:number|null; source?:string|null
+  nextAiringEpisode?:{airingAt:number;episode:number}|null
   episodes?: number | null; chapters?: number | null; averageScore?: number | null
   popularity?: number | null; genres?: string[]; tags?: { name: string; isAdult?: boolean; isGeneralSpoiler?: boolean; isMediaSpoiler?: boolean }[]
   studios?: { nodes: { name: string }[] }; siteUrl?: string; isAdult?: boolean
@@ -85,7 +88,7 @@ export class AniListTransport {
 }
 
 const transport = new AniListTransport()
-function publicQuery<T>(query: string, variables?: Record<string, unknown>, signal?: AbortSignal) {
+export function publicQuery<T>(query: string, variables?: Record<string, unknown>, signal?: AbortSignal) {
   // Local development is allowed. Production clearance is a separate recorded gate.
   if (import.meta.env.PROD && import.meta.env.VITE_ANILIST_USE_APPROVED !== 'true') {
     return Promise.reject(new ApiError(503, 'PROVIDER_NOT_CONFIGURED'))
@@ -99,12 +102,18 @@ function plainText(value: string | null | undefined) {
   return document.body.textContent?.replace(/\n{3,}/g,'\n\n').trim() || null
 }
 export function fromAniList(item: AniMedia): Media {
+  const date=item.startDate
+  const next=item.nextAiringEpisode
   const image = item.coverImage?.large
   const safeImage = image && /^https:\/\/s4\.anilist\.co\//.test(image) ? image : null
   return {
     id: `anilist-${item.id}`, external_id: `anilist:${item.id}`,
     media_type: item.type === 'MANGA' ? 'manga' : 'anime',
     title: item.title.english || item.title.romaji || item.title.native || String(item.id),
+    start_date:date?.year&&date.month&&date.day ? [date.year,String(date.month).padStart(2,'0'),String(date.day).padStart(2,'0')].join('-') : null,
+    next_airing_at:next && next.airingAt>0 && next.airingAt<1e11 ? new Date(next.airingAt*1000).toISOString() : null,
+    next_airing_episode:next?.episode, trailer:item.trailer, duration:item.duration,
+    country:item.countryOfOrigin, adaptation:item.source,
     original_title: item.title.native, aliases: [item.title.romaji, ...(item.synonyms ?? [])].filter((s): s is string => Boolean(s)),
     synopsis: plainText(item.description), image_url: safeImage, banner_url: item.bannerImage && /^https:\/\/s4\.anilist\.co\//.test(item.bannerImage)?item.bannerImage:null,
     format: item.format === 'NOVEL' ? 'Light Novel' : item.format === 'MANGA' ? item.countryOfOrigin==='KR'?'Manhwa':item.countryOfOrigin==='CN'?'Manhua':'Manga' : item.format === 'MOVIE' ? 'Movie' : item.format === 'SPECIAL' ? 'Special' : item.format,

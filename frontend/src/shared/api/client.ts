@@ -1,7 +1,15 @@
 import type { components } from './schema'
 import { t, type MessageKey } from '../content'
 
-export type Media = components['schemas']['Media']
+export type Media = components['schemas']['Media'] & {
+  trailer?: {site:string;id:string}|null
+  next_airing_at?:string|null
+  next_airing_episode?:number|null
+  start_date?:string|null
+  duration?:number|null
+  country?:string|null
+  adaptation?:string|null
+}
 export type CataloguePage = components['schemas']['CataloguePage']
 export type HomeResponse = components['schemas']['HomeResponse']
 export type EpisodePage = components['schemas']['EpisodePage']
