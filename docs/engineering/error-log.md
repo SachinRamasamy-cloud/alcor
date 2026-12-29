@@ -438,3 +438,7 @@ Verification on Windows (exit 0). npm.cmd test -- src/shared/auth src/pages/call
 - 19/24 initial negative and late-result checks failed against main. Validated public DNS answers, pinned the numeric destination with original SNI and Host, rejected redirects and missing CORS including MP4, bounded shared connections and retried late providers when early probes fail. Added DNS failure and origin controls. All 26 probe tests passed.
 - Backend-wide Ruff reports 46 findings plus an invalid noqa warning. Compared ruff check . --output-format concise with an archived 13770f6, identical output. Changed-file lint passed. No unrelated edits.
 - Staging diagnostic shadowed the routing module with the FastAPI object. Explicit module import fixed the check. Cold/warm probes returned 200. Public series URL via curl returned 403, the official episode listing was found separately. Staged 152677/1 returned one SUB candidate. A header check cannot establish viewer access.
+
+### IB-29 | Browser verification
+- Staged server screening accepted one AniHQ URL for 152677/1. Chrome rejected it for missing CORS permission, zero frames. Viewer and server access differ, exact upstream decision unknown. Browser-only controls for MP4 and HLS passed including seeking. No proxy or provider workaround added.
+- Browser extension host unavailable during computer-use session lookup. No signed-in ALCOR window identified from native inventory. Used anonymous HTTP and Chrome tests plus server configuration, JWKS and metadata checks. Signed-in resolution unverified.
