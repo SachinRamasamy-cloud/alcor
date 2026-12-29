@@ -12,7 +12,7 @@ Owner-authorized change: 25 November 2026. Risk L2 public integration/L4 private
 
 ## Transport and readiness
 
-Public requests use a separate fixed GraphQL endpoint, omit credentials and do not receive Supabase tokens. One request queue per tab spaces distinct requests by 2.1 seconds, deduplicates active requests, drops abandoned searches and observes 429 cooldown headers. TanStack Query caches home for five minutes, search for two and details for fifteen. These budgets cannot control other tabs or applications sharing the same IP. Source failures remain errors, not empty results.
+Public requests use a separate fixed GraphQL endpoint, omit credentials and do not receive Supabase tokens. The tab deduplicates active reads and prioritizes interactive requests. Starts are normally spaced by 500 ms, slowing to 2.1 seconds on low quota or failure, with a rolling cap of 30 per minute and provider cooldowns. Fixed homepage, browse and first-page discovery windows use a bounded IndexedDB cache. See [performance verification](../engineering/catalogue-playback-performance.md) for the optional shared cache. TanStack Query caches home for five minutes, search for two and details for fifteen. These budgets cannot control other tabs or applications sharing the same IP. Source failures remain errors, not empty results.
 
 Readiness probes `/api/v1/ready` with an eight-second client timeout, retry after twelve seconds, and stop automatic attempts after five minutes. Manual Retry remains available. Readiness requires PostgreSQL and Redis, separately from process liveness at `/health`. Public rendering does not await readiness. Personal controls become usable after readiness and authentication; becoming ready does not replay rejected writes.
 

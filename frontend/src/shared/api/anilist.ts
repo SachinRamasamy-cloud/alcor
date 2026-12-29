@@ -1,9 +1,16 @@
+import { cacheableShelf, cachedShelf } from './shelf-cache'
 import {providerLinks,type ProviderFields} from './provider-links'
 import {mergeRecommendationWindows} from '../../core/recommendations/merge'
 import type {RecommendationItem as CoreItem, RecommendationWindow as CoreWindow} from '../../core/recommendations/contracts'
 import { ApiError, type CataloguePage, type HomeResponse, type Media } from './client'
 
 export const ANILIST_ENDPOINT = 'https://graphql.anilist.co'
+// Discovery tiles and hero previews never need tag lists or studio nodes.
+// Detailed views, recommendations and local catalogue filters retain full fields.
+export const cardFields = `id idMal type title { romaji english native } description(asHtml: false)
+  coverImage { large } bannerImage format countryOfOrigin status season seasonYear startDate { year month day }
+  episodes chapters duration trailer { site id } nextAiringEpisode { airingAt episode }
+  averageScore genres isAdult`
 export const fields = `id idMal type title { romaji english native } synonyms description(asHtml: false)
   coverImage { large } bannerImage format countryOfOrigin status season seasonYear startDate { year month day } episodes chapters duration source
   trailer { site id } nextAiringEpisode { airingAt episode }
@@ -27,10 +34,26 @@ export type AniMedia = ProviderFields & {
 // not a guarantee for other tabs/apps sharing the same IP; 429 remains authoritative.
 export class AniListTransport {
   private pending = new Map<string, { promise: Promise<unknown>; controller: AbortController; subscribers: number }>()
-  private tail: Promise<unknown> = Promise.resolve()
+  private queue: {interactive:boolean;run:()=>Promise<void>}[]=[]
+  private running=false
+  private starts:number[]=[]
   private nextAt = 0
   private blockedUntil = 0
-  constructor(private request: typeof fetch = (...args) => fetch(...args), private spacing = 2100) {}
+  constructor(private request: typeof fetch = (...args) => fetch(...args), private spacing = 500) {}
+
+  // Pick the next job after the wait so a click can overtake background refills.
+  private async drain(){
+    if(this.running)return
+    this.running=true
+    try{
+      while(this.queue.length){
+        const wait=this.nextAt-Date.now()
+        if(wait>0&&Date.now()>=this.blockedUntil)await new Promise(resolve=>setTimeout(resolve,wait))
+        const index=Math.max(0,this.queue.findIndex(item=>item.interactive))
+        await this.queue.splice(index,1)[0].run()
+      }
+    }finally{this.running=false}
+  }
 
   query<T>(query: string, variables: Record<string, unknown> = {}, signal?: AbortSignal): Promise<T> {
     if (signal?.aborted) return Promise.reject(signal.reason)
@@ -38,13 +61,18 @@ export class AniListTransport {
     const existing = this.pending.get(key)
     if (existing && !existing.controller.signal.aborted) return this.subscribe<T>(existing, signal)
     const controller = new AbortController()
-    const job = this.tail.catch(() => {}).then(async () => {
+    const execute = async () => {
       controller.signal.throwIfAborted()
       if (Date.now() < this.blockedUntil) throw new ApiError(429, 'RATE_LIMITED')
-      const delay = this.nextAt - Date.now()
-      if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay))
-      controller.signal.throwIfAborted()
-      this.nextAt = Date.now() + this.spacing
+      const now=Date.now()
+      this.starts=this.starts.filter(start=>now-start<60000)
+      if(this.starts.length>=30){
+        this.blockedUntil=this.starts[0]+60000
+        throw new ApiError(429,'RATE_LIMITED')
+      }
+      this.starts.push(now)
+      // On network/GraphQL failures revert to the conservative cadence.
+      this.nextAt = now + Math.max(this.spacing,2100)
       const response = await this.request(ANILIST_ENDPOINT, {
         method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -61,9 +89,16 @@ export class AniListTransport {
       if (!response.ok) throw new ApiError(response.status, response.status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_UNAVAILABLE')
       const body = await response.json().catch(()=>{throw new ApiError(503,'UPSTREAM_UNAVAILABLE')})
       if (!body||typeof body!=='object'||Array.isArray(body)||body.errors?.length || !body.data) throw new ApiError(503, 'UPSTREAM_UNAVAILABLE')
+      if(remaining===null||Number(remaining)>5)this.nextAt=now+this.spacing
       return body.data as T
+    }
+    const job = new Promise<T>((resolve,reject)=>{
+      this.queue.push({
+        interactive:/^query Alcor(Details|Catalogue)\b/.test(query),
+        run:()=>execute().then(resolve,reject),
+      })
+      queueMicrotask(()=>void this.drain())
     })
-    this.tail = job
     const record = { promise: job, controller, subscribers: 0 }
     this.pending.set(key, record)
     void job.finally(() => { if (this.pending.get(key) === record) this.pending.delete(key) }).catch(() => {})
@@ -94,10 +129,27 @@ export function publicQuery<T>(query: string, variables?: Record<string, unknown
   if (import.meta.env.PROD && import.meta.env.VITE_ANILIST_USE_APPROVED !== 'true') {
     return Promise.reject(new ApiError(503, 'PROVIDER_NOT_CONFIGURED'))
   }
+  if(cacheableShelf(query,variables??{})){
+    return cachedShelf<T>(JSON.stringify({query,variables}),async abort=>{
+      if(import.meta.env.VITE_SHARED_HOME_CACHE==='true' && query.startsWith('query AlcorHomeBatch(')){
+        const base=import.meta.env.VITE_API_BASE_URL??''
+        const expanded=query.includes('trending: Page(')
+        try{
+          const timeout=AbortSignal.timeout(1200)
+          const response=await fetch(base+'/api/v1/public/home-batch?expanded='+expanded,{
+            credentials:'omit',referrerPolicy:'no-referrer',signal:abort?AbortSignal.any([abort,timeout]):timeout,
+          })
+          if(response.ok)return await response.json() as T
+        }catch{abort?.throwIfAborted()}
+      }
+      return transport.query<T>(query,variables,abort)
+    },signal)
+  }
   return transport.query<T>(query, variables, signal)
 }
 
 function plainText(value: string | null | undefined) {
+  if(!value)return null
   const document = new DOMParser().parseFromString((value ?? '').replace(/<br\s*\/?>/gi, '\n'), 'text/html')
   document.querySelectorAll('script,style').forEach(node => node.remove())
   return document.body.textContent?.replace(/\n{3,}/g,'\n\n').trim() || null
@@ -131,8 +183,8 @@ export function fromAniList(item: AniMedia): Media {
 
 export async function aniHome(signal?: AbortSignal): Promise<HomeResponse> {
   const result = await publicQuery<{ anime: { media: AniMedia[] }; manga: { media: AniMedia[] }; genres: string[] }>(
-    `query AlcorHome { anime: Page(perPage: 12) { media(type: ANIME, isAdult: false, sort: POPULARITY_DESC) { ${fields} } }
-      manga: Page(perPage: 6) { media(type: MANGA, isAdult: false, sort: POPULARITY_DESC) { ${fields} } } genres: GenreCollection }`, {}, signal)
+    `query AlcorHome { anime: Page(perPage: 12) { media(type: ANIME, isAdult: false, sort: POPULARITY_DESC) { ${cardFields} } }
+      manga: Page(perPage: 6) { media(type: MANGA, isAdult: false, sort: POPULARITY_DESC) { ${cardFields} } } genres: GenreCollection }`, {}, signal)
   const anime = result.anime.media.filter(m => !m.isAdult).map(fromAniList)
   return { featured: anime[0] ?? null, anime, manga: result.manga.media.filter(m => !m.isAdult).map(fromAniList), genres: result.genres.filter(g => g !== 'Hentai'), is_fixture: false, is_partial: true }
 }
@@ -145,12 +197,12 @@ export const browseSections=(type:'anime'|'manga')=>[
   {key:'ongoing',params:new URLSearchParams({type,sort:'popular',status:type==='anime'?'NOT_YET_RELEASED':'RELEASING'})},
 ] as const
 export type BrowseData=Record<ReturnType<typeof browseSections>[number]['key'],Media[]>
-const tomorrowDate=()=>{const date=new Date();date.setUTCDate(date.getUTCDate()+1);return date.getUTCFullYear()*10000+(date.getUTCMonth()+1)*100+date.getUTCDate()}
+export const tomorrowDate=()=>{const date=new Date();date.setUTCDate(date.getUTCDate()+1);return date.getUTCFullYear()*10000+(date.getUTCMonth()+1)*100+date.getUTCDate()}
 export async function aniBrowse(type:'anime'|'manga',signal?:AbortSignal):Promise<BrowseData>{
   const queries=browseSections(type).map(({key,params})=>{
     const sort=params.get('sort')==='year'?'START_DATE_DESC':params.get('sort')==='score'?'SCORE_DESC':params.get('sort')==='trending'?'TRENDING_DESC':'POPULARITY_DESC'
     const extra=params.get('released')==='true'?', status_not: NOT_YET_RELEASED, startDate_lesser: $tomorrow':params.has('status')?`, status: ${params.get('status')}`:''
-    return `${key}: Page(perPage: 12) { media(type: $type, isAdult: false, sort: ${sort}${extra}) { ${fields} } }`
+    return `${key}: Page(perPage: 12) { media(type: $type, isAdult: false, sort: ${sort}${extra}) { ${cardFields} } }`
   })
   const result=await publicQuery<Record<keyof BrowseData,{media:AniMedia[]}>>(`query AlcorBrowse($type: MediaType, $tomorrow: FuzzyDateInt) { ${queries.join('\n')} }`,{type:type.toUpperCase(),tomorrow:tomorrowDate()},signal)
   return Object.fromEntries(browseSections(type).map(({key})=>[key,result[key].media.filter(item=>!item.isAdult).map(fromAniList)])) as BrowseData
@@ -158,7 +210,7 @@ export async function aniBrowse(type:'anime'|'manga',signal?:AbortSignal):Promis
 
 export type ShelfKind='home'|'anime'|'manga'|'home-discovery'|'home-highlights'|'airing'
 export type ShelfWindow=Record<string,{items:Media[];hasMore:boolean}>
-const shelfSections=(kind:ShelfKind)=>kind==='home'?['anime','manga'].map(key=>({key,params:new URLSearchParams({type:key,sort:'popular'})})):
+export const shelfSections=(kind:ShelfKind)=>kind==='home'?['anime','manga'].map(key=>({key,params:new URLSearchParams({type:key,sort:'popular'})})):
   kind==='home-highlights'?[{key:'newMovies',params:new URLSearchParams({type:'anime',format:'Movie',sort:'year',released:'true'})},{key:'topAnime',params:new URLSearchParams({type:'anime',sort:'score'})}]:
   kind==='home-discovery'?[{key:'trending',params:new URLSearchParams({type:'anime',sort:'trending'})},{key:'airing',params:new URLSearchParams({type:'anime',sort:'popular',status:'RELEASING'})},{key:'upcoming',params:new URLSearchParams({type:'anime',sort:'popular',status:'NOT_YET_RELEASED'})}]:
     kind==='airing'?[{key:'airing',params:new URLSearchParams({type:'anime',sort:'popular',status:'RELEASING'})}]:browseSections(kind)
@@ -169,15 +221,21 @@ export async function aniShelfWindow(kind:ShelfKind,page:number,signal?:AbortSig
   if(keys&&(!keys.length||keys.some(key=>!available.some(section=>section.key===key))))throw new ApiError(422,'INVALID_REQUEST')
   const sections=available.filter(section=>!keys||keys.includes(section.key))
   const usesTomorrow=sections.some(section=>section.params.get('released')==='true')
-  const queries=sections.map(({key,params})=>{
-    const sort=params.get('sort')==='year'?'START_DATE_DESC':params.get('sort')==='score'?'SCORE_DESC':params.get('sort')==='trending'?'TRENDING_DESC':'POPULARITY_DESC'
-    const format=params.get('format')==='Movie'?', format: MOVIE':''
-    const extra=params.get('released')==='true'?', status_not: NOT_YET_RELEASED, startDate_lesser: $tomorrow':params.has('status')?`, status: ${params.get('status')}`:''
-    return `${key}: Page(page: $page, perPage: 24) { pageInfo { hasNextPage } media(type: ${params.get('type')!.toUpperCase()}, isAdult: false, sort: ${sort}${format}${extra}) { ${fields} } }`
-  })
+  const queries=shelfFragments(sections)
   const result=await publicQuery<Record<string,{media:AniMedia[];pageInfo:{hasNextPage:boolean}}>>(
     `query AlcorShelfWindow($page: Int${usesTomorrow?', $tomorrow: FuzzyDateInt':''}) { ${queries.join('\n')} }`,
     {page,...(usesTomorrow?{tomorrow:tomorrowDate()}:{})},signal)
+  return normalizeShelves(sections,result)
+}
+export function shelfFragments(sections:ReturnType<typeof shelfSections>){
+  return sections.map(({key,params})=>{
+    const sort=params.get('sort')==='year'?'START_DATE_DESC':params.get('sort')==='score'?'SCORE_DESC':params.get('sort')==='trending'?'TRENDING_DESC':'POPULARITY_DESC'
+    const format=params.get('format')==='Movie'?', format: MOVIE':''
+    const extra=params.get('released')==='true'?', status_not: NOT_YET_RELEASED, startDate_lesser: $tomorrow':params.has('status')?`, status: ${params.get('status')}`:''
+    return `${key}: Page(page: $page, perPage: 24) { pageInfo { hasNextPage } media(type: ${params.get('type')!.toUpperCase()}, isAdult: false, sort: ${sort}${format}${extra}) { ${cardFields} } }`
+  })
+}
+export function normalizeShelves(sections:ReturnType<typeof shelfSections>,result:Record<string,{media:AniMedia[];pageInfo:{hasNextPage:boolean}}>):ShelfWindow{
   return Object.fromEntries(sections.map(({key})=>{
     const shelf=result[key]
     if(!Array.isArray(shelf?.media)||typeof shelf.pageInfo?.hasNextPage!=='boolean')throw new ApiError(503,'UPSTREAM_UNAVAILABLE')

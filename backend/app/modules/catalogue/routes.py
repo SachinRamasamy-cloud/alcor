@@ -102,3 +102,19 @@ async def get_media(
 async def episodes(request: Request, media_id: UUID):
     await get_media(request, media_id, "anime")
     return await request.app.state.provider.episodes(media_id)
+
+
+# Optional cache transport. The normal browser catalogue remains independent.
+@router.get("/public/home-batch", include_in_schema=False)
+async def shared_home(request: Request, expanded: bool = False):
+    import httpx
+    from redis.exceptions import RedisError
+
+    from app.modules.catalogue.public_home import public_home
+
+    if not request.app.state.settings.anilist_use_approved:
+        raise AppError(503, "PROVIDER_NOT_CONFIGURED", "Provider clearance is required.")
+    try:
+        return await public_home(request.app.state.limiter.redis, expanded)
+    except (RedisError, httpx.HTTPError, ValueError, TimeoutError) as exc:
+        raise AppError(503, "UPSTREAM_UNAVAILABLE", "Shared catalogue unavailable.") from exc

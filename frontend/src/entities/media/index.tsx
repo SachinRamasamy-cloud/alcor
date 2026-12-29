@@ -1,16 +1,34 @@
 import { Link } from 'react-router-dom'
 import { m } from 'motion/react'
 import { ImageOff, Play } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Media } from '../../shared/api/client'
 import { mediaPath } from '../../shared/api/anilist'
 import { t, unitCount } from '../../shared/content'
 import {useMotionReduced} from '../../shared/motion'
 
+// Request only the first visible row eagerly. Hidden carousels and lower
+// shelves keep native lazy loading without competing with the hero image.
+function useVisiblePoster(url: string | null | undefined) {
+  const ref=useRef<HTMLImageElement>(null)
+  useLayoutEffect(()=>{
+    const image=ref.current
+    if(!image||image.loading!=='lazy')return
+    const box=image.getBoundingClientRect()
+    if(box.width && box.height && box.top<window.innerHeight && box.bottom>0 &&
+       box.left<window.innerWidth && box.right>0){
+      image.fetchPriority='high'
+      image.loading='eager'
+    }
+  },[url])
+  return ref
+}
+
 export function Poster({ media, priority = false }: { media: Media; priority?: boolean }) {
+  const ref=useVisiblePoster(media.image_url)
   const [failedSource,setFailedSource]=useState<string|null>(null)
   return media.image_url && failedSource!==media.image_url
-    ? <img data-media-poster="" src={media.image_url} alt="" width="300" height="450" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} className="poster" onError={()=>setFailedSource(media.image_url!)} />
+    ? <img ref={ref} data-media-poster="" src={media.image_url} alt="" width="300" height="450" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} className="poster" onError={()=>setFailedSource(media.image_url!)} />
     : <div className="poster poster-empty" role="img" aria-label={t('media.noImage')}><ImageOff size={26} aria-hidden="true"/><span>{t('media.noImage')}</span></div>
 }
 export function MediaCard({media,actions,context}:{media:Media;actions?:ReactNode;context?:ReactNode}){

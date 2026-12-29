@@ -1,3 +1,4 @@
+import {loadHomeBatch} from '../shared/api/home-batch'
 import {SelectMenu} from '../shared/ui/select-menu'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import { DiscoveryControls } from '../features/discovery'
@@ -6,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Flame, LayoutGrid, Shuffle, Sparkles, Star, TrendingUp, Clock, CalendarClock, ArrowUpRight } from 'lucide-react'
-import { useCatalogue, useEpisodes, useGenres, useHome, useMedia, SearchField } from '../features/catalogue'
+import { useCatalogue, useEpisodes, useGenres, useMedia, SearchField } from '../features/catalogue'
 import { ContinueSections } from '../widgets/continue'
 import {enabled as playbackEnabled,mergeEpisodes,useInventory,watchPath,useRecent,resumeText} from '../features/playback/library'
 import {Play} from 'lucide-react'
@@ -89,8 +90,10 @@ function GenreCards({genres,anime,mode,enabled}:{genres:string[];anime:Media[];m
   </section>
 }
 function HomeShelves({mode}:{mode:DiscoveryMode}) {
-  const home = useHome()
   const queries=useQueryClient()
+  const {userId}=useAuth()
+  const home=useQuery({queryKey:['public','anilist','home'],staleTime:300000,retry:false,
+    queryFn:({signal})=>loadHomeBatch(queries,Boolean(userId),signal)})
   const visibility=useDiscoveryShelves('home',home.data?{anime:popularCandidates(queries,home.data.anime,'anime'),manga:popularCandidates(queries,home.data.manga,'manga')}:{},mode,home.data?.is_partial??false)
   if (home.isPending) return <div className="shell"><Loading variant="catalogue"/></div>
   if (home.error) return <div className="shell"><ErrorState error={home.error} retry={() => { void home.refetch() }} /></div>
