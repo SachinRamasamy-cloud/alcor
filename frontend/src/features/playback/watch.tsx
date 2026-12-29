@@ -30,6 +30,8 @@ export default function Watch(){
   const list=rows.filter(row=>playable.has(row.key))
   const index=list.findIndex(row=>row.key===episode)
   const current=list[index]
+  const providers=media.data.providerLinks?.length
+    ?<ProviderOptions links={media.data.providerLinks} episode={episode}/>:null
   const artwork=media.data.banner_url||media.data.image_url
   const title=<div className="watch-title">
     <h1><Link to={'/anime/'+id}>{media.data.title} <ArrowUpRight size={18} aria-hidden="true"/></Link></h1>
@@ -43,10 +45,13 @@ export default function Watch(){
       </Link>
       <span className="watch-topbar-title">{media.data.title}{current?` · ${t('media.episodeLabel',{number:current.label})}`:''}</span>
     </div>
-    {inventory.isError?<>{title}<ErrorState error={inventory.error} retry={()=>void inventory.refetch()}/></>:!current?<>{title}<p role="alert">{t('playback.unavailable')}</p></>:
+    {inventory.isError||!current?<>{title}
+      <ErrorState error={inventory.error??new Error(t('playback.unavailable'))} retry={()=>void inventory.refetch()}/>
+      {providers}
+    </>:
       <Session identity={id.startsWith('mal-')&&media.data.source_ids?.anilist?'anilist-'+media.data.source_ids.anilist:id}
         key={JSON.stringify([userId,id,episode])} reference={id} episode={episode} account={userId}
-        providers={media.data.providerLinks?.length?<ProviderOptions links={media.data.providerLinks}/>:null}
+        providers={providers}
         poster={current.image_url||media.data.banner_url||undefined}>{title}</Session>}
     {list.length>0&&<EpisodeCards key={episode} reference={id} rows={list} index={index} artwork={artwork}/>}
   </div>
@@ -131,7 +136,7 @@ type QualityOption={id:string;label:string;height:number}
 type VhsRepresentation={id:string;height?:number;bandwidth?:number;enabled:(value?:boolean)=>boolean}
 type VhsTech={vhs?:{representations?:()=>VhsRepresentation[]}}
 
-function Player({reference,episode,account,streams,saved,mediaId,poster,providers,retry}:SessionProps&{retry:()=>void;streams:Streams;saved?:Saved;mediaId?:string}){
+function Player({reference,episode,account,streams,saved,mediaId,poster,providers,retry,children}:SessionProps&{retry:()=>void;streams:Streams;saved?:Saved;mediaId?:string}){
   const host=useRef<HTMLDivElement>(null)
   const playerRef=useRef<ReturnType<typeof videojs>|null>(null)
   const settingsRef=useRef<HTMLDivElement>(null)
@@ -325,9 +330,9 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
     <div data-vjs-player className={`watch-player-frame${menuOpen?' menu-open':''}`}>
       <div className="watch-host" hidden={status!=='ready'} ref={host}/>
       {(sources.length>1||qualities.length>0)&&<div ref={settingsRef} className="watch-overlay-controls">
-        <button type="button" className="watch-overlay-trigger" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}>
+        <button type="button" className="watch-overlay-trigger" aria-label={t('playback.source')} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}>
           <SlidersHorizontal size={14} aria-hidden="true"/>
-          <span>{[activeMode,activeQualityLabel].filter(Boolean).join(' · ')}</span>
+          <span>{[stream.server,activeMode,activeQualityLabel].filter(Boolean).join(' · ')}</span>
         </button>
         {menuOpen&&<div className="watch-settings-panel" role="dialog" aria-label={t('playback.source')}>
           <div className="watch-settings-head">
@@ -372,6 +377,7 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
         </>}
       </div>}
     </div>
+    <div className="watch-info">{children}</div>
     {status==='failed'&&providers}
     {unsaved&&<p role="status">{t('playback.unsaved')}</p>}
   </>

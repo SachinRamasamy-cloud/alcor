@@ -63,15 +63,28 @@ function ProviderIcon({ link }: { link: ProviderLink }) {
   )
 }
 
-export function ProviderOptions({ links }: { links: ProviderLink[] }) {
+export function ProviderOptions({ links, episode }: { links: ProviderLink[]; episode?: string }) {
   const unique = new Map<string, ProviderLink>()
   for (const link of links.filter(item => !item.title)) {
     const key = link.site.toLowerCase()
     if (!unique.has(key)) unique.set(key, link)
   }
-  for (const link of links) {
-    const key = link.site.toLowerCase()
-    if (!unique.has(key)) unique.set(key, link)
+  if (episode === undefined) {
+    for (const link of links) {
+      const key = link.site.toLowerCase()
+      if (!unique.has(key)) unique.set(key, link)
+    }
+  } else if (/^[1-9]\d*$/.test(episode)) {
+    // Use only the catalogue's filtered links. A list can start midway through a season.
+    const matches = new Map<string, ProviderLink | null>()
+    for (const link of links) {
+      if (/^Episode ([1-9]\d*)(?: - |$)/.exec(link.title ?? '')?.[1] !== episode) continue
+      const key = link.site.toLowerCase()
+      matches.set(key, matches.has(key) ? null : link)
+    }
+    for (const [key, match] of matches) {
+      if (match) unique.set(key, match)
+    }
   }
   const platforms = [...unique.values()]
   if (!platforms.length) return null
@@ -80,6 +93,7 @@ export function ProviderOptions({ links }: { links: ProviderLink[] }) {
       <div className="section-heading">
         <h2>{t('playback.providers')}</h2>
       </div>
+      {episode !== undefined && <p>{t('playback.providerNotice')}</p>}
       <div className="providers-rail" role="region" aria-label={t('playback.providers')} tabIndex={0}>
         {platforms.map(link => (
           <a
@@ -88,11 +102,14 @@ export function ProviderOptions({ links }: { links: ProviderLink[] }) {
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={t('playback.openProvider', { site: link.site })}
+            aria-label={episode && link.title
+              ? t('playback.openEpisode', { number: episode, site: link.site })
+              : t('playback.openProvider', { site: link.site })}
             title={link.site}
           >
             <ProviderIcon link={link} />
             <span className="provider-name">{link.site}</span>
+            {episode && link.title && <span className="provider-name">{t('media.episodeLabel', {number:episode})}</span>}
           </a>
         ))}
       </div>

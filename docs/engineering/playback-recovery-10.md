@@ -20,3 +20,37 @@ PB-10 L2, source is this commit. Only the adapter, additive tests and records. N
 - .venv/Scripts/python.exe -m pytest -m "not integration" -q --tb=short -rs --disable-warnings (253 passed, Windows symlink privilege skip, 52 integration deselected, one warning). Root git diff --cached --check passed.
 
 G2 locally verified for inventory recovery. Live baseline via node .local/pb10.cjs and node .local/pb10-retry.cjs (temporary guest harness, exit 0 indicates checks finished). See error log for ten failures. Independent review, integration and rollout pending. Live playback acceptance blocked.
+
+## Instabox rollout of 11e16b2
+
+Owner explicitly confirmed review and approved this backend deployment. Root node --test scripts/anivexa-discovery.test.mjs passed 7. No GitHub push or hosted CI run. Via SSH, compared normalized SHA-256 for 89 tracked runtime, dependency and resolver files against 35d87fc. Temporary Windows scripts pb10-manifest.py and pb10-{common,stage,install}.py used Git blobs and remote Python over stdin. Staged adapter compiled, listed 220 Naruto episodes and simulated offline 503. Verified private backup with sha256sum -c before.sha256, installed only backend/app/modules/playback/anivexa.py via os.replace, verified all 89 against 11e16b2 and ran sudo -n systemctl restart alcor-api. Active 10:16:05 UTC with zero automatic restarts. Restore by verifying before.sha256 in ~/pb10-11e16b2-safh6vsg, copying before.py to ~/alcor/backend/app/modules/playback/anivexa.py and restarting alcor-api.
+
+Loopback service, worker and readiness passed. HTTPX GET with Pages origin on health, ready, playback/health returned 200 and me/playback 401 with correct CORS. Node guest Playwright on Pages /anime/anilist-{id}/watch?episode=1 using .local/pb10.cjs, pb10-final.cjs and pb10-cowboy.cjs. All completed. No account data changed. Final results after inventory retries follow.
+
+| AniList ID | Title | Episode count | Last episode 1 outcome |
+| --- | --- | ---: | --- |
+| 20 | Naruto | 220 | Resolve 503 |
+| 152677 | The Detective Is Already Dead Season 2 | 12 | Media 403 |
+| 211778 | The World's Strongest Witch | 12 | Media 403 |
+| 1535 | Death Note | 37 | Media 403 |
+| 21 | One Piece | 1180 | Resolve 503 |
+| 16498 | Attack on Titan | 25 | Media 403 |
+| 154587 | Frieren | 28 | Media 403 |
+| 1 | Cowboy Bebop | 26 | Media 403 |
+| 5114 | Fullmetal Alchemist Brotherhood | 64 | Resolve 503 |
+| 113415 | Jujutsu Kaisen | 24 | Resolve 503 |
+
+Inventory error fix deployed. In-app playback acceptance failed on all ten. No seek or signed-in validation.
+
+## Frontend acceptance record
+
+PB-10 L2 on 11e16b2. Source is this commit. Watch, provider options, playback error copy, new tests and records only. Show filtered exact episode links on failures, preserve series alternatives, restore title and active server identification for recovery. No new dependencies, external destinations, API, data or science changes.
+
+Windows frontend commands, exit 0 on final run.
+
+- npx.cmd playwright test -c playback.config.ts official-recovery.spec.ts --workers=1 --reporter=list -x (red before change), then without -x (6 passed).
+- npm.cmd run test -- src/features/playback src/shared/api/provider-links.test.ts src/shared/api/anilist.test.ts src/shared/content/content.test.ts (23 passed).
+- npx.cmd eslint src/features/playback/provider-options.tsx src/features/playback/watch.tsx src/shared/api/client.ts tests/playback/official-recovery.spec.ts and npm.cmd run build passed with chunk warning.
+- npx.cmd playwright test -c playback.config.ts official-recovery.spec.ts recovery.spec.ts watch.spec.ts --workers=1 --reporter=list (12 passed including local play and seek). Intermediate failures in error log. Root git diff --cached --check passed.
+
+Locally verified. Independent frontend review, full CI, integration and Pages release pending. Provider pages may require subscriptions or regional eligibility.

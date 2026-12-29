@@ -6,6 +6,8 @@
   "library.grid": "Grid view",
   "playback.providers": "Where to watch",
   "playback.openProvider": "Open on {site}",
+  "playback.openEpisode": "Open episode {number} on {site}",
+  "playback.providerUnavailable": "Playback is unavailable here right now. Try again later.",
   "playback.providerEpisode": "Select a provider episode",
   "playback.providerNotice": "Links open on the provider’s site. Episode coverage, subscriptions and regional access vary.",
   "playback.play": "Play",

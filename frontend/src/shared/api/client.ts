@@ -34,6 +34,7 @@ const errorKeys: Record<string, MessageKey> = {
   RECOMMENDATION_CONTEXT_CHANGED: 'recommendations.contextChanged',
   LIBRARY_QUERY_UNAVAILABLE: 'library.queryUnavailable',
   BACKEND_WAKING: 'backend.actionUnavailable', PROVIDER_NOT_CONFIGURED: 'catalogue.providerPending',
+  PROVIDER_UNAVAILABLE: 'playback.providerUnavailable',
 }
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public requestId?: string, public retryAfterSeconds?: number) {
