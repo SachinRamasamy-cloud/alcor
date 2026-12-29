@@ -1,11 +1,10 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
-import {ArrowUpRight,ChevronLeft,ChevronRight,Play,AudioLines} from 'lucide-react'
+import {ArrowLeft,ArrowUpRight,Check,ChevronLeft,ChevronRight,Play,AudioLines,SlidersHorizontal,X} from 'lucide-react'
 import {Link,useParams,useSearchParams} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
 import videojs from 'video.js'
 import 'video.js/dist/video-js.css'
 import './watch.css'
-import {EpisodeList} from '../catalogue/episode-list'
 import {useMedia,useEpisodes} from '../catalogue'
 import {api,type EpisodePage} from '../../shared/api/client'
 import {resolveMediaId} from '../../shared/api/identity'
@@ -26,10 +25,9 @@ export default function Watch(){
   const inventory=useInventory(id)
   const {userId,loading}=useAuth()
   if(media.error)return <ErrorState error={media.error} retry={()=>location.reload()}/>
-  if(loading||media.isPending||metadata.isPending||inventory.isPending)return <Loading variant="episodes"/>
+  if(loading||media.isPending||metadata.isPending||inventory.isPending)return <div className="shell page-body alcor-watch"><Loading variant="video"/></div>
   const {rows,playable}=mergeEpisodes(media.data,metadata.data?.data??[],inventory.isError?[]:inventory.data??[])
   const list=rows.filter(row=>playable.has(row.key))
-  const unavailable=rows.filter(row=>!playable.has(row.key))
   const index=list.findIndex(row=>row.key===episode)
   const current=list[index]
   const artwork=media.data.banner_url||media.data.image_url
@@ -39,18 +37,18 @@ export default function Watch(){
       {current.title&&current.title!==media.data.title&&<> · {current.title}</>}</p>}
   </div>
   return <div className="shell page-body alcor-watch">
+    <div className="watch-topbar">
+      <Link className="watch-back" to={'/anime/'+id} aria-label={t('common.back')} title={t('common.back')}>
+        <ArrowLeft size={18} aria-hidden="true"/>
+      </Link>
+      <span className="watch-topbar-title">{media.data.title}{current?` · ${t('media.episodeLabel',{number:current.label})}`:''}</span>
+    </div>
     {inventory.isError?<>{title}<ErrorState error={inventory.error} retry={()=>void inventory.refetch()}/></>:!current?<>{title}<p role="alert">{t('playback.unavailable')}</p></>:
       <Session identity={id.startsWith('mal-')&&media.data.source_ids?.anilist?'anilist-'+media.data.source_ids.anilist:id}
         key={JSON.stringify([userId,id,episode])} reference={id} episode={episode} account={userId}
         providers={media.data.providerLinks?.length?<ProviderOptions links={media.data.providerLinks}/>:null}
         poster={current.image_url||media.data.banner_url||undefined}>{title}</Session>}
     {list.length>0&&<EpisodeCards key={episode} reference={id} rows={list} index={index} artwork={artwork}/>}
-    {unavailable.length>0&&<section className="watch-episodes episode-section" aria-labelledby="unavailable-episodes">
-      <div className="watch-episode-heading">
-        <h2 id="unavailable-episodes">{inventory.isError?t('playback.checkFailed'):t('playback.unlisted')} <span>{unavailable.length}</span></h2>
-      </div>
-      <EpisodeList key={id} episodes={unavailable}/>
-    </section>}
   </div>
 }
 
@@ -118,7 +116,7 @@ function Session({reference,episode,account,identity,poster,children,providers}:
       return {id,rows}
     }})
   if(source.error)return <>{children}<ErrorState error={source.error} retry={()=>void source.refetch()}/>{providers}</>
-  if(source.isPending||(historyEnabled&&account&&history.isPending))return <Loading variant="episodes"/>
+  if(source.isPending||(historyEnabled&&account&&history.isPending))return <Loading variant="video"/>
   if(!source.data.sources.length)return <>{children}<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={()=>void source.refetch()}>{t('common.retry')}</Button></p>{providers}</>
   const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
   return <>
@@ -129,12 +127,21 @@ function Session({reference,episode,account,identity,poster,children,providers}:
   </>
 }
 
-function Player({reference,episode,account,streams,saved,mediaId,poster,children,providers,retry}:SessionProps&{retry:()=>void;streams:Streams;saved?:Saved;mediaId?:string}){
+type QualityOption={id:string;label:string;height:number}
+type VhsRepresentation={id:string;height?:number;bandwidth?:number;enabled:(value?:boolean)=>boolean}
+type VhsTech={vhs?:{representations?:()=>VhsRepresentation[]}}
+
+function Player({reference,episode,account,streams,saved,mediaId,poster,providers,retry}:SessionProps&{retry:()=>void;streams:Streams;saved?:Saved;mediaId?:string}){
   const host=useRef<HTMLDivElement>(null)
+  const playerRef=useRef<ReturnType<typeof videojs>|null>(null)
+  const settingsRef=useRef<HTMLDivElement>(null)
   const client=useQueryClient()
   const [source,setSource]=useState(()=>Math.max(0,streams.sources.findIndex(s=>s.audio===saved?.audio_language)))
   const [sources,setSources]=useState(streams.sources)
   const [status,setStatus]=useState<'ready'|'checking'|'failed'>('ready')
+  const [menuOpen,setMenuOpen]=useState(false)
+  const [qualities,setQualities]=useState<QualityOption[]>([])
+  const [selectedQuality,setSelectedQuality]=useState<string>('auto')
   const checked=useRef(false)
   const [unsaved,setUnsaved]=useState(false)
   const position=useRef(saved&&saved.position_seconds<saved.duration_seconds?saved.position_seconds:0)
@@ -144,19 +151,71 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
   const queue=useRef(Promise.resolve())
   const subtitle=useRef(saved?.subtitle_language)
   const attempts=useRef(new Set<number>())
+  const manualChoice=useRef(false)
   const continuePlaying=useRef(false)
   const rate=useRef(1)
   const stream=sources[source]
   const failed=status==='failed'
-  const alternative=sources.findIndex(s=>s.mode&&s.mode!==stream.mode)
-  function select(index:number){
-    if(index===source)return
+  const modes=[...new Set(sources.map(item=>item.mode?.toUpperCase()).filter((value):value is string=>Boolean(value)))]
+  const activeMode=stream?.mode?.toUpperCase()??modes[0]??''
+  const filteredSources=sources.map((item,index)=>({item,index})).filter(({item})=>!activeMode||item.mode?.toUpperCase()===activeMode)
+  const alternative=sources.findIndex(s=>s.mode&&s.mode!==stream?.mode)
+  const serverCounts=new Map<string,number>()
+  for(const {item} of filteredSources){
+    const key=item.server||'Server'
+    serverCounts.set(key,(serverCounts.get(key)??0)+1)
+  }
+  const serverSeen=new Map<string,number>()
+  const serverOptions=filteredSources.map(({item,index})=>{
+    const base=item.server||'Server'
+    const count=(serverSeen.get(base)??0)+1
+    serverSeen.set(base,count)
+    const label=(serverCounts.get(base)??0)>1?`${base} ${count}`:base
+    const quality=item.quality&&item.quality!=='Auto'?item.quality:''
+    return {index,label,quality,audio:item.audio==='zxx'?t('playback.silent'):item.audio!== 'und'?item.audio:''}
+  })
+  const activeQualityLabel=selectedQuality==='auto'
+    ?(stream?.quality||'Auto')
+    :(qualities.find(q=>q.id===selectedQuality)?.label??'Auto')
+  function select(index:number,manual=true){
+    if(index===source){setMenuOpen(false);return}
+    manualChoice.current=manual
     attempts.current.clear()
+    setSelectedQuality('auto')
+    setQualities([])
     setStatus('ready')
+    setMenuOpen(false)
     setSource(index)
   }
+  function selectMode(mode:string){
+    const target=sources.findIndex(item=>item.mode?.toUpperCase()===mode)
+    if(target>=0)select(target)
+  }
+  function selectQuality(id:string){
+    setSelectedQuality(id)
+    const tech=playerRef.current?.tech(true) as VhsTech|undefined
+    const reps=tech?.vhs?.representations?.()??[]
+    if(!reps.length)return
+    if(id==='auto')reps.forEach(rep=>rep.enabled(true))
+    else reps.forEach(rep=>rep.enabled(String(rep.id)===id))
+  }
   useEffect(()=>{
-    if(failed)return
+    if(!menuOpen)return
+    function onPointerDown(event:MouseEvent){
+      if(!settingsRef.current?.contains(event.target as Node))setMenuOpen(false)
+    }
+    function onKeyDown(event:KeyboardEvent){
+      if(event.key==='Escape')setMenuOpen(false)
+    }
+    document.addEventListener('mousedown',onPointerDown)
+    document.addEventListener('keydown',onKeyDown)
+    return ()=>{
+      document.removeEventListener('mousedown',onPointerDown)
+      document.removeEventListener('keydown',onKeyDown)
+    }
+  },[menuOpen])
+  useEffect(()=>{
+    if(failed||!stream)return
     const el=document.createElement('video-js')
     el.className='video-js alcor-video'
     host.current!.appendChild(el)
@@ -168,16 +227,34 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
       sources:[{src:stream.url,type:stream.type}],
       tracks:streams.subtitles.map(track=>({kind:'subtitles',src:track.url,srclang:track.language,label:track.language,
         default:track.language===(subtitle.current===undefined?'en':subtitle.current)}))})
+    playerRef.current=player
     let loaded=false,started=false
+    function syncQualities(){
+      const tech=player.tech(true) as VhsTech|undefined
+      const reps=tech?.vhs?.representations?.()??[]
+      if(!reps.length)return
+      const byHeight=new Map<number,QualityOption>()
+      for(const rep of reps){
+        const height=rep.height??0
+        if(height<=0)continue
+        const label=`${height}p`
+        if(!byHeight.has(height))byHeight.set(height,{id:String(rep.id),label,height})
+      }
+      const list=[...byHeight.values()].sort((a,b)=>b.height-a.height)
+      if(list.length)setQualities(list)
+    }
     player.one('error',async()=>{
+      if(controller.signal.aborted||player.isDisposed())return
       attempts.current.add(source)
-      const tried=new Set([...attempts.current].map(i=>sources[i].server))
-      const matches=(candidate:typeof stream,i:number)=>
-        !attempts.current.has(i)&&candidate.audio===stream.audio&&candidate.mode===stream.mode
-      const other=sources.findIndex((candidate,i)=>matches(candidate,i)&&!tried.has(candidate.server))
-      const next=other>=0?other:sources.findIndex(matches)
-      if(next>=0)return setSource(next)
-      if(streams.pending&&!checked.current){
+      if(!manualChoice.current){
+        const tried=new Set([...attempts.current].map(i=>sources[i].server))
+        const matches=(candidate:typeof stream,i:number)=>
+          !attempts.current.has(i)&&candidate.audio===stream.audio&&candidate.mode===stream.mode
+        const other=sources.findIndex((candidate,i)=>matches(candidate,i)&&!tried.has(candidate.server))
+        const next=other>=0?other:sources.findIndex(matches)
+        if(next>=0)return setSource(next)
+      }
+      if(!manualChoice.current&&streams.pending&&!checked.current){
         checked.current=true
         setStatus('checking')
         const late=await resolveSources(reference,episode,controller.signal).catch(()=>null)
@@ -196,14 +273,16 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
     player.one('loadedmetadata',()=>{
       loaded=true
       player.playbackRate(rate.current)
+      syncQualities()
       const duration=player.duration()??0
       if(position.current>0&&position.current<duration&&previousDuration.current===duration)player.currentTime(position.current)
       else if(position.current>0)continuePlaying.current=false
       if(continuePlaying.current)void player.play()?.catch(()=>{ /* Keep manual play available. */ })
     })
+    player.on('loadeddata',syncQualities)
     player.on('ratechange',()=>{if(loaded)rate.current=player.playbackRate()??1})
     player.on('play',()=>{continuePlaying.current=true})
-    player.on('playing',()=>{started=true;continuePlaying.current=true})
+    player.on('playing',()=>{started=true;continuePlaying.current=true;syncQualities()})
     function checkpoint(){
       if(!loaded||!started||player.isDisposed())return
       const duration=player.duration()??0
@@ -238,29 +317,60 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,children
       clearInterval(timer)
       window.removeEventListener('pagehide',checkpoint)
       player.off('pause',paused)
+      playerRef.current=null
       player.dispose()
     }
   },[account,client,episode,failed,mediaId,poster,reference,source,sources,stream,streams])
   return <>
-    <div data-vjs-player>
+    <div data-vjs-player className={`watch-player-frame${menuOpen?' menu-open':''}`}>
       <div className="watch-host" hidden={status!=='ready'} ref={host}/>
+      {(sources.length>1||qualities.length>0)&&<div ref={settingsRef} className="watch-overlay-controls">
+        <button type="button" className="watch-overlay-trigger" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={()=>setMenuOpen(open=>!open)}>
+          <SlidersHorizontal size={14} aria-hidden="true"/>
+          <span>{[activeMode,activeQualityLabel].filter(Boolean).join(' · ')}</span>
+        </button>
+        {menuOpen&&<div className="watch-settings-panel" role="dialog" aria-label={t('playback.source')}>
+          <div className="watch-settings-head">
+            <span>Playback options</span>
+            <button type="button" className="watch-settings-close" aria-label={t('common.close')} onClick={()=>setMenuOpen(false)}><X size={15}/></button>
+          </div>
+          {modes.length>1&&<div className="watch-settings-group">
+            <p className="watch-settings-label">Audio</p>
+            <div className="watch-mode-tabs">
+              {modes.map(mode=><button type="button" key={mode} aria-pressed={mode===activeMode} onClick={()=>selectMode(mode)}>{mode}</button>)}
+            </div>
+          </div>}
+          {qualities.length>0&&<div className="watch-settings-group">
+            <p className="watch-settings-label">Resolution</p>
+            <div className="watch-quality-grid">
+              <button type="button" aria-pressed={selectedQuality==='auto'} onClick={()=>selectQuality('auto')}>Auto</button>
+              {qualities.map(option=><button type="button" key={option.id} aria-pressed={selectedQuality===option.id} onClick={()=>selectQuality(option.id)}>{option.label}</button>)}
+            </div>
+          </div>}
+          {serverOptions.length>1&&<div className="watch-settings-group">
+            <p className="watch-settings-label">Server</p>
+            <div className="watch-server-list">
+              {serverOptions.map(option=><button type="button" key={option.index} aria-pressed={option.index===source} onClick={()=>select(option.index)}>
+                <span>{option.label}</span>
+                {option.quality&&<small>{option.quality}</small>}
+                {option.index===source&&<Check size={14} aria-hidden="true"/>}
+              </button>)}
+            </div>
+          </div>}
+        </div>}
+      </div>}
       {status!=='ready'&&<div className="watch-recovery">
         {status==='checking'?<p role="status">{t('playback.checking')}</p>:<>
           <p role="alert">{t('playback.failed')}</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Button variant="secondary" onClick={retry}>{t('common.retry')}</Button>
+            <Button variant="secondary" onClick={()=>{manualChoice.current=false;attempts.current.clear();setStatus('ready');retry()}}>{t('common.retry')}</Button>
+            {sources.length>1&&<Button variant="secondary" onClick={()=>setMenuOpen(true)}>Switch server</Button>}
             {alternative>=0&&<Button variant="secondary" onClick={()=>select(alternative)}>
               {t('playback.tryMode',{mode:sources[alternative].mode!.toUpperCase()})}
             </Button>}
           </div>
         </>}
       </div>}
-    </div>
-    <div className="watch-info">
-      {children}
-      {sources.length>1&&<SelectMenu compact label={t('playback.source')} placeholder={t('playback.source')} multiple={false}
-        values={[String(source)]} options={sources.map((item,i)=>({value:String(i),label:[i+1,item.server,item.mode?.toUpperCase(),item.audio==='zxx'?t('playback.silent'):item.audio,item.quality].filter(Boolean).join(' · ')}))}
-        onChange={([value])=>select(Number(value))}/>}
     </div>
     {status==='failed'&&providers}
     {unsaved&&<p role="status">{t('playback.unsaved')}</p>}

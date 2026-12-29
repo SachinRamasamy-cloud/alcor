@@ -1,16 +1,225 @@
 /* Reserve room for the sticky site header and the title. Fullscreen stays native. */
 .shell.alcor-watch {
   max-width: max(288px, calc((100svh - 180px) * 16 / 9));
-  padding-block: 18px 48px;
+  padding-block: 14px 48px;
+}
+.watch-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.watch-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  transition: background-color .16s ease, color .16s ease;
+}
+.watch-back:hover { background: var(--color-ink); color: var(--color-background); border-color: var(--color-ink); }
+.watch-topbar-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .alcor-watch [data-vjs-player] {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: clip;
-  border-radius: 14px;
-  background: black;
+  border-radius: 16px;
+  background: #0a0a0c;
+  box-shadow: 0 18px 46px #00000024;
 }
+.watch-overlay-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.watch-overlay-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid #ffffff3d;
+  background: #101216c4;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.watch-overlay-trigger:hover,
+.watch-overlay-trigger[aria-expanded='true'] {
+  background: #101216eb;
+  border-color: #ffffff80;
+}
+.watch-settings-panel {
+  width: min(280px, calc(100vw - 48px));
+  max-height: min(340px, 60svh);
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid #ffffff26;
+  background: #111317e8;
+  color: #fff;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 38px #00000066;
+  scrollbar-width: none;
+}
+.watch-settings-panel::-webkit-scrollbar { display: none; }
+.watch-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: #ffffffeb;
+}
+.watch-settings-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #ffffffb3;
+}
+.watch-settings-close:hover { background: #ffffff1f; color: #fff; }
+.watch-settings-group { display: grid; gap: 6px; }
+.watch-settings-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #ffffff85;
+  font-weight: 600;
+}
+.watch-mode-tabs,
+.watch-quality-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.watch-mode-tabs button,
+.watch-quality-grid button {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid #ffffff24;
+  background: #ffffff0f;
+  color: #ffffffd9;
+  font-size: 11px;
+  font-weight: 500;
+}
+.watch-mode-tabs button[aria-pressed='true'],
+.watch-quality-grid button[aria-pressed='true'] {
+  background: #fff;
+  color: #111;
+  border-color: #fff;
+}
+.watch-server-list {
+  display: grid;
+  gap: 4px;
+}
+.watch-server-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: #ffffff0a;
+  color: #ffffffdb;
+  font-size: 12px;
+  text-align: left;
+}
+.watch-server-list button:hover { background: #ffffff1c; }
+.watch-server-list button[aria-pressed='true'] {
+  background: #ffffff26;
+  color: #fff;
+  font-weight: 600;
+}
+.watch-server-list button small {
+  margin-left: auto;
+  font-size: 10px;
+  color: #ffffff99;
+}
+.watch-server-list button svg {
+  margin-left: auto;
+  flex: none;
+  color: #fff;
+}
+.watch-server-list button small + svg { margin-left: 2px; }
 .watch-host { height: 100%; }
+.skeleton-video-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(110deg, #16181c 25%, #252830 50%, #16181c 75%);
+  background-size: 220% 100%;
+  animation: video-shimmer 1.5s linear infinite;
+}
+.skeleton-video-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #ffffff1f;
+  border: 1px solid #ffffff30;
+}
+.skeleton-video-controls {
+  position: absolute;
+  inset: auto 18px 16px;
+  display: grid;
+  gap: 12px;
+}
+.skeleton-video-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: #ffffff26;
+}
+.skeleton-video-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.skeleton-video-row span {
+  height: 16px;
+  width: 48px;
+  border-radius: 999px;
+  background: #ffffff1c;
+}
+.skeleton-video-row span:last-child { margin-left: auto; width: 32px; }
+@keyframes video-shimmer {
+  0% { background-position: 110% 50%; }
+  100% { background-position: -110% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-video-frame { animation: none; }
+}
 .watch-recovery {
   position: absolute;
   inset: 0;

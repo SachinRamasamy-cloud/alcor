@@ -295,6 +295,45 @@ def streams_for(row):
     return results
 
 
+def is_browser_playable(source: Video, origin: str | None = None) -> bool:
+    """Honest header-only probe: drop 4xx/5xx, HTML pages, and foreign-locked CORS."""
+    headers = {"Origin": origin} if origin else {}
+    try:
+        with httpx.stream(
+            "GET",
+            source.url,
+            headers=headers,
+            trust_env=False,
+            timeout=3.0,
+            follow_redirects=False,
+        ) as response:
+            if response.status_code not in (200, 206):
+                return False
+            content_type = (response.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
+            if content_type in ("text/html", "application/json"):
+                return False
+            acao = (response.headers.get("access-control-allow-origin") or "").strip()
+            if origin and acao and acao != "*" and acao.rstrip("/") != origin.rstrip("/"):
+                return False
+            if (
+                origin
+                and not acao
+                and source.type in ("application/vnd.apple.mpegurl", "application/dash+xml")
+            ):
+                return False
+            return True
+    except httpx.HTTPError:
+        return False
+
+
+def filter_playable(sources: list[Video], origin: str | None = None) -> list[Video]:
+    if not sources:
+        return []
+    with ThreadPoolExecutor(max_workers=min(8, len(sources))) as pool:
+        checks = list(pool.map(lambda s: is_browser_playable(s, origin), sources))
+    return [source for source, ok in zip(sources, checks, strict=True) if ok]
+
+
 class PlaybackLibrary(LocalProvider):
     def __init__(self, local: Path | None, manifest: bytes, content, previous):
         super().__init__(local, content, previous)
@@ -345,7 +384,7 @@ class PlaybackLibrary(LocalProvider):
                 listings.append(rows[0].listing.model_copy(update={"modes": modes}))
         return listings
 
-    def resolve(self, ref, key):
+    def resolve(self, ref, key, origin: str | None = None):
         if self.rules and (ref, key) not in self.entries and re.fullmatch(r"[1-9][0-9]{0,8}", key):
             self.resolved_audio.pop((ref, key), None)
             rows = discover(ref, self.rules, key).get(key)
@@ -367,9 +406,11 @@ class PlaybackLibrary(LocalProvider):
                         for source in group or ():
                             key_fields = (source.url, source.type, source.mode, source.audio)
                             unique.setdefault(key_fields, source)
-                    sources = list(unique.values())
+                    sources = filter_playable(list(unique.values()), origin)
                 else:
-                    sources = [source for row in rows for source in streams_for(row)]
+                    sources = filter_playable(
+                        [source for row in rows for source in streams_for(row)], origin
+                    )
                 if not sources:
                     raise AppError(
                         503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True

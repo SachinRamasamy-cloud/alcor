@@ -83,8 +83,11 @@ def inventory(reference: str, library: Library) -> list[Listing]:
 
 
 @router.post("/playback/resolve", dependencies=[Depends(limit_discovery)])
-def resolve(body: Selection, library: Library, response: Response) -> Streams:
+def resolve(body: Selection, request: Request, library: Library, response: Response) -> Streams:
     response.headers["Cache-Control"] = "no-store"
+    origin = request.headers.get("origin")
+    if hasattr(library, "rules"):
+        return library.resolve(body.reference, body.episode_key, origin=origin)
     return library.resolve(body.reference, body.episode_key)
 
 

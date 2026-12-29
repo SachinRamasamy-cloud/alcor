@@ -32,8 +32,10 @@ function EmbedBanner({embed,title}:{embed:string;title:string}){
   const frame=useRef<HTMLIFrameElement>(null)
   const [paused,setPaused]=useState(false)
   const [muted,setMuted]=useState(true)
-  const [loaded,setLoaded]=useState(false)
+  const [playing,setPlaying]=useState(false)
+  const [failed,setFailed]=useState(false)
   const videoId=embed.split('/').pop()??''
+  const origin=typeof window!=='undefined'?window.location.origin:''
   const params=new URLSearchParams({
     autoplay:'1',
     mute:'1',
@@ -47,9 +49,35 @@ function EmbedBanner({embed,title}:{embed:string;title:string}){
     disablekb:'1',
     fs:'0',
     enablejsapi:'1',
+    vq:'hd1080',
+    ...(origin?{origin}:{}),
   })
-  function command(func:string){
-    frame.current?.contentWindow?.postMessage(JSON.stringify({event:'command',func,args:[]}),'https://www.youtube-nocookie.com')
+  function command(func:string,args:unknown[]=[]){
+    frame.current?.contentWindow?.postMessage(JSON.stringify({event:'command',func,args}),'https://www.youtube-nocookie.com')
+  }
+  useEffect(()=>{
+    function onMessage(event:MessageEvent){
+      if(event.origin!=='https://www.youtube-nocookie.com'&&event.origin!=='https://www.youtube.com')return
+      if(typeof event.data!=='string')return
+      try{
+        const data=JSON.parse(event.data) as {event?:string;info?:{playerState?:number}|number}
+        if(data.event==='onError'){
+          setFailed(true)
+          return
+        }
+        const state=typeof data.info==='number'?data.info:data.info?.playerState
+        if(state===1){
+          setPlaying(true)
+          command('setPlaybackQuality',['hd1080'])
+        }
+      }catch{/* ignore unrelated postMessage payloads */}
+    }
+    window.addEventListener('message',onMessage)
+    return ()=>window.removeEventListener('message',onMessage)
+  },[])
+  function onLoad(){
+    frame.current?.contentWindow?.postMessage(JSON.stringify({event:'listening',id:'alcor-trailer'}),'https://www.youtube-nocookie.com')
+    command('setPlaybackQuality',['hd1080'])
   }
   function togglePause(){
     const next=!paused
@@ -61,21 +89,24 @@ function EmbedBanner({embed,title}:{embed:string;title:string}){
     setMuted(next)
     command(next?'mute':'unMute')
   }
+  if(failed)return null
+  const visible=playing&&!paused
   return <>
     <div className="trailer-embed-wrap" aria-hidden="true">
       <iframe
         ref={frame}
         className="trailer-embed-frame"
-        style={{opacity:loaded?1:0}}
+        style={{opacity:visible?1:0}}
         title={title+' trailer'}
         src={`${embed}?${params}`}
         allow="autoplay; encrypted-media; picture-in-picture"
         referrerPolicy="strict-origin-when-cross-origin"
         tabIndex={-1}
-        onLoad={()=>setLoaded(true)}
+        onLoad={onLoad}
+        onError={()=>setFailed(true)}
       />
     </div>
-    {loaded&&<div className="preview-options">
+    {playing&&<div className="preview-options">
       <button type="button" aria-label={paused?'Resume trailer':'Pause trailer'} onClick={togglePause}>{paused?<Play/>:<Pause/>}</button>
       <button type="button" aria-label={muted?'Unmute trailer':'Mute trailer'} onClick={toggleMute}>{muted?<VolumeX/>:<Volume2/>}</button>
     </div>}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ListChecks } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Media } from '../../shared/api/client'
 import type { components } from '../../shared/api/schema'
@@ -47,7 +48,18 @@ export function Tracker({ media }: { media: Media }) {
   }
   function selectUnit(key:string,value:boolean){setChecked(previous=>!value?previous.filter(item=>item!==key):previous.includes(key)||previous.length>=selectionLimit?previous:[...previous,key])}
   const manualForm = <div className="my-5 rounded border border-line p-4"><label className="block text-sm">{t('tracking.manualLabels')}<textarea className="mt-2 block min-h-20 w-full rounded border border-line p-3" value={labels} onChange={e=>setLabels(e.target.value)} /></label><p className="mt-2 text-xs text-muted">{t('tracking.manualHelp')}</p><label className="my-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={skipCounts} onChange={e=>setSkipCounts(e.target.checked)} />{t('tracking.skipPolicy')}</label></div>
-  if (!userId) return <div className="mt-6"><Button variant="secondary" onClick={()=>requireSignIn('progress')}>{t('tracking.track')}</Button></div>
+  if (!userId) return (
+    <section className="progress-callout" aria-labelledby="progress-callout-title">
+      <div className="progress-callout-copy">
+        <span className="progress-callout-icon" aria-hidden="true"><ListChecks size={20}/></span>
+        <div>
+          <h2 id="progress-callout-title">{t('tracking.progress')}</h2>
+          <p>{t('auth.progress')}</p>
+        </div>
+      </div>
+      <Button onClick={()=>requireSignIn('progress')}>{t('tracking.track')}</Button>
+    </section>
+  )
   return <section className="mt-8 border-t border-line pt-6"><h2 className="text-xl font-medium">{t('tracking.progress')}</h2>
     {index.isPending ? <Loading variant="tracking"/> : index.error ? <ErrorState error={index.error} retry={()=>{void index.refetch()}}/> : <>
       {index.data.length>0 && <label className="my-4 block text-sm">{t('tracking.session')}<select className="ml-3 min-h-11 rounded border border-line px-3" value={id} onChange={e=>{setSelected(e.target.value);setChecked([])}}>{index.data.map((s,i)=><option key={s.id} value={s.id}>{t(s.kind==='repeat'?'tracking.repeat':'tracking.initial')} {i+1}{s.active?` · ${t('tracking.active')}`:''}</option>)}</select></label>}

@@ -40,7 +40,7 @@ export function recommendationReason(item:RecommendationItem,kind:FeedKind,filte
 }
 export function RecommendationContext({item,kind,filters,exposureContext=''}:{item:RecommendationItem;kind:FeedKind;filters:URLSearchParams;exposureContext?:string}){
   const reason=recommendationReason(item,kind,filters)
-  return <><RecommendationExposure media={item.media} kind={kind} context={exposureContext}/><CardStatus media={item.media}/><div className="card-context"><p className="card-meta" title={reason}>{reason}</p></div></>
+  return <><RecommendationExposure media={item.media} kind={kind} context={exposureContext}/><CardStatus media={item.media}/>{kind!=='similar'&&<div className="card-context"><p className="card-meta" title={reason}>{reason}</p></div>}</>
 }
 function FeedShelf({kind,type,mode,filters,seeds=[],knownFavorites=[],version,favoriteVersion,favoriteCursor='',title,enabled=true,controls}:{
   kind:FeedKind;type:'anime'|'manga';mode:DiscoveryMode;filters:URLSearchParams;seeds?:Media[];knownFavorites?:Media[];version:number;favoriteVersion?:number;favoriteCursor?:string;title:string;enabled?:boolean;controls?:ReactNode;
