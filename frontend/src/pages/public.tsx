@@ -9,7 +9,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Flame, LayoutGrid, Shuffle, Sparkles, Star, TrendingUp, Clock, CalendarClock, ArrowUpRight } from 'lucide-react'
 import { useCatalogue, useEpisodes, useGenres, useMedia, SearchField } from '../features/catalogue'
 import { ContinueSections } from '../widgets/continue'
-import {enabled as playbackEnabled,mergeEpisodes,useInventory,watchPath,useRecent,resumeText} from '../features/playback/library'
+import {enabled as playbackEnabled,mergeEpisodes,playbackReference,useInventory,watchPath,useRecent,resumeText} from '../features/playback/library'
 import {Play} from 'lucide-react'
 import {ProviderOptions} from '../features/playback/provider-options'
 import { EpisodeList } from '../features/catalogue/episode-list'
@@ -275,15 +275,17 @@ export function DetailsPage() {
   const {pathname}=useLocation()
   const mediaType = pathname.startsWith('/manga') ? 'manga' : 'anime'
   const detail = useMedia(mediaType, id)
-  const episodes = useEpisodes(id, mediaType === 'anime' && Boolean(detail.data))
-  const inventory=useInventory(id,mediaType==='anime'&&!!detail.data)
+  const reference=playbackReference(id,detail.data)
+  const active=mediaType==='anime'&&(!id.startsWith('mal-')||!!detail.data)
+  const inventory=useInventory(reference,active)
+  const episodes=useEpisodes(reference,active&&(!!detail.data||/^anilist-[1-9][0-9]*$/.test(reference)))
   const recent=useRecent(mediaType==='anime')
   if (detail.isPending) return <Loading variant="details" page />
   if (detail.error) return <ErrorState error={detail.error} retry={() => { void detail.refetch() }} />
   const media = detail.data
   const providers=mediaType==='anime'&&playbackEnabled?media.providerLinks:undefined
   const {rows,playable}=mergeEpisodes(media,episodes.data?.data??[],inventory.isError?[]:inventory.data??[])
-  const resume=recent.data?.find(r=>r.reference===id&&playable.has(r.episode_key)&&r.position_seconds>0&&r.position_seconds<r.duration_seconds)
+  const resume=recent.data?.find(r=>(r.reference===reference||r.reference===id)&&playable.has(r.episode_key)&&r.position_seconds>0&&r.position_seconds<r.duration_seconds)
   const first=resume?.episode_key??rows.find(row=>playable.has(row.key))?.key
   const releaseKey=`release.${media.status}` as MessageKey
   const status=media.status&&['FINISHED','RELEASING','NOT_YET_RELEASED','HIATUS','CANCELLED'].includes(media.status)?t(releaseKey):media.status??t('media.notAvailable')
@@ -303,21 +305,21 @@ export function DetailsPage() {
           {media.original_title&&media.original_title.normalize('NFKC').trim().toLowerCase()!==media.title.normalize('NFKC').trim().toLowerCase()&&<p className="cinema-original">{media.original_title}</p>}
           {!!media.genres.length&&<p className="cinema-genres">{media.genres.map((genre,index)=><span key={genre}>{index>0&&<span className="cinema-dot" aria-hidden="true"> · </span>}<Link to={`/${mediaType}?genre=${encodeURIComponent(genre)}`}>{genre}</Link></span>)}</p>}
           <div className="cinema-actions">
-            {mediaType==='anime'&&playbackEnabled&&(inventory.isPending||episodes.isPending?
+            {mediaType==='anime'&&playbackEnabled&&(inventory.isPending||(!first&&inventory.partial)?
               <>
                 <Button variant="secondary" disabled className="cinema-play play-checking-button" aria-busy="true"><Play size={16} fill="currentColor"/>{t('playback.play')}</Button>
                 <span className="sr-only" role="status">{t('playback.checking')}</span>
               </>:
               first?
-              <Link className="button cinema-play" to={watchPath(id,first)}><Play size={16} fill="currentColor"/>{resume?t('playback.resume',{time:resumeText(resume)}):t('playback.play')}</Link>:
+              <Link className="button cinema-play" to={watchPath(reference,first)}><Play size={16} fill="currentColor"/>{resume?t('playback.resume',{time:resumeText(resume)}):t('playback.play')}</Link>:
               providers?.length?
               <a className="button cinema-play" href="#providers"><Play size={16} fill="currentColor"/>{t('playback.providers')}</a>:
-              <Button variant="secondary" disabled className={`cinema-play${episodes.isPending||inventory.isFetching?' play-checking-button':' cinema-play-disabled'}`} aria-busy={episodes.isPending||inventory.isFetching||undefined} aria-describedby="playback-status"><Play size={16} fill="currentColor"/>{t('playback.play')}</Button>)}
+              <Button variant="secondary" disabled className={`cinema-play${inventory.isFetching?' play-checking-button':' cinema-play-disabled'}`} aria-busy={inventory.isFetching||undefined} aria-describedby="playback-status"><Play size={16} fill="currentColor"/>{t('playback.play')}</Button>)}
             <SaveButton media={media} kind="library" iconOnly/>
             <SaveButton media={media} iconOnly/>
           </div>
-          {mediaType==='anime'&&playbackEnabled&&!(inventory.isPending||episodes.isPending)&&!first&&!providers?.length&&(
-            episodes.isPending||inventory.isFetching?
+          {mediaType==='anime'&&playbackEnabled&&!(inventory.isPending||(!first&&inventory.partial))&&!first&&!providers?.length&&(
+            inventory.isFetching?
               <span className="sr-only" role="status" id="playback-status">{t('playback.checking')}</span>:
               <p className="cinema-status-note" role="status" id="playback-status">{inventory.isError?t('playback.checkFailed'):t('playback.empty')} · <button className="underline underline-offset-2" onClick={()=>void inventory.refetch()}>{t('playback.recheck')}</button></p>
           )}
@@ -342,9 +344,9 @@ export function DetailsPage() {
       {!!providers?.length&&<ProviderOptions key={id} links={providers}/>}
       <nav className="detail-section-nav" aria-label={t('media.sections')}><a href="#episodes">{t(mediaType==='anime'?'media.episodes':'media.chapters')}</a><a href="#your-progress">{t('media.yourProgress')}</a></nav>
       <section id="episodes" className="episode-section"><div className="section-heading"><h2>{t(mediaType==='anime'?'media.episodes':'media.chapters')}</h2></div>
-        {mediaType==='anime'&&episodes.error&&<ErrorState error={episodes.error} retry={()=>{void episodes.refetch()}}/>}
-        {mediaType==='anime'&&episodes.isPending?<Loading variant="episodes"/>:
-          mediaType==='anime'&&rows.length?<EpisodeList key={id} episodes={rows} reference={playbackEnabled?id:undefined} playable={playable}/>:
+        {mediaType==='anime'&&episodes.error&&!playable.size&&<ErrorState error={episodes.error} retry={()=>{void episodes.refetch()}}/>}
+        {mediaType==='anime'&&episodes.isPending&&!playable.size?<Loading variant="episodes"/>:
+          mediaType==='anime'&&rows.length?<EpisodeList key={id} episodes={rows} reference={playbackEnabled?reference:undefined} playable={playable}/>:
           (mediaType!=='anime'||!episodes.error)&&<p className="mt-4 text-sm text-muted">{t(mediaType==='anime'?'media.episodesMissing':'media.chaptersMissing')}</p>}
       </section>
       <section id="your-progress" className="personal-media-section"><PersonalMedia media={media}/></section>

@@ -42,17 +42,25 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: RequestInit & { accountId?: string } = {}): Promise<T> {
+export async function api<T>(path: string, options: RequestInit & { accountId?: string; onHeaders?:(headers:Headers)=>void } = {}): Promise<T> {
   if (path.startsWith('/me') && !backendReady) throw new ApiError(503, 'BACKEND_WAKING')
-  const { accountId, ...requestOptions } = options
-  const session = await tokenProvider()
+  const { accountId, onHeaders, ...requestOptions } = options
+  // Let synchronous route cleanup cancel obsolete work before fetch starts.
+  const session = await (path.startsWith('/playback/') && !accountId ? null : tokenProvider())
+  options.signal?.throwIfAborted()
   if (accountId && session?.userId !== accountId) throw new ApiError(401, 'UNAUTHORIZED')
   const headers = new Headers(options.headers)
   if (options.body) headers.set('Content-Type', 'application/json')
   if (session) headers.set('Authorization', `Bearer ${session.token}`)
   let response: Response
   try {
-    response = await fetch(`${base}/api/v1${path}`, { ...requestOptions, headers, signal: options.signal ?? AbortSignal.timeout(15000) })
+    const playback = path.startsWith('/playback/')
+    const limit = playback && path.includes('/episodes') ? 22000 :
+      path.startsWith('/playback/resolve') ? 31000 : 15000
+    const signal = options.signal && playback
+      ? AbortSignal.any([options.signal, AbortSignal.timeout(limit)])
+      : options.signal ?? AbortSignal.timeout(limit)
+    response = await fetch(`${base}/api/v1${path}`, { ...requestOptions, headers, signal })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
     if (path.startsWith('/me')) window.dispatchEvent(new Event('alcor:backend-unavailable'))
@@ -76,5 +84,6 @@ export async function api<T>(path: string, options: RequestInit & { accountId?: 
   })
   options.signal?.throwIfAborted()
   if (accountId && (await tokenProvider())?.userId !== accountId) throw new ApiError(401, 'UNAUTHORIZED')
+  onHeaders?.(response.headers)
   return result as T
 }

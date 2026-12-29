@@ -20,15 +20,18 @@ export function parseAniZip(body:ResponseBody,namespace:'anilist'|'mal',id:numbe
   if(!body || typeof body!=='object')throw new ApiError(503,'UPSTREAM_UNAVAILABLE')
   if(String(body.mappings?.[`${namespace}_id`])!==String(id) || !body.episodes || Array.isArray(body.episodes) || typeof body.episodes!=='object')throw new ApiError(503,'UPSTREAM_UNAVAILABLE')
   const entries=Object.entries(body.episodes)
-  if(entries.length>5000)throw new ApiError(503,'UPSTREAM_UNAVAILABLE')
+  // EpisodeList paginates the rows. The response byte budget still applies.
+  const sane=entries.filter(([key,row])=>key.length>0&&key.length<=128&&row&&typeof row==='object'&&!Array.isArray(row)
+    &&(row.episode==null||typeof row.episode==='string'||typeof row.episode==='number'))
+  if(entries.length&&!sane.length)throw new ApiError(503,'UPSTREAM_UNAVAILABLE')
   // JSON object enumeration puts "2" before non-index key "001". Sort numeric
   // episode labels for display without rewriting or merging their source keys.
-  entries.sort(([leftKey,left],[rightKey,right])=>{
+  sane.sort(([leftKey,left],[rightKey,right])=>{
     const leftLabel=left?.episode??leftKey,rightLabel=right?.episode??rightKey
     const leftNumeric=/^\d+(?:\.\d+)?$/.test(leftLabel),rightNumeric=/^\d+(?:\.\d+)?$/.test(rightLabel)
     return leftNumeric&&rightNumeric?Number(leftLabel)-Number(rightLabel):leftNumeric?-1:rightNumeric?1:0
   })
-  return { ...empty(), data:entries.map(([key,raw],index)=>{
+  return { ...empty(), data:sane.map(([key,raw],index)=>{
     if(!key || key.length>128 || !raw || typeof raw!=='object' || Array.isArray(raw))throw new ApiError(503,'UPSTREAM_UNAVAILABLE')
     const released=typeof raw.airDateUtc==='string' && /T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$/.test(raw.airDateUtc) && Number.isFinite(Date.parse(raw.airDateUtc))?raw.airDateUtc:null
     const titles=raw.title??{}
@@ -45,11 +48,28 @@ export function parseAniZip(body:ResponseBody,namespace:'anilist'|'mal',id:numbe
 }
 
 let blockedUntil=0
-export async function aniZipEpisodes(reference:string,signal?:AbortSignal):Promise<EpisodePage> {
+export async function aniZipEpisodes(reference:string,signal?:AbortSignal,shared=false):Promise<EpisodePage> {
   if(import.meta.env.PROD && import.meta.env.VITE_ANIZIP_USE_APPROVED!=='true')throw new ApiError(503,'PROVIDER_NOT_CONFIGURED')
   const match=/^(anilist|mal)-([1-9]\d*)$/.exec(reference)
   if(!match || Number(match[2])>2147483647)throw new ApiError(404,'NOT_FOUND')
   if(Date.now()<blockedUntil)throw new ApiError(429,'RATE_LIMITED')
+  if(shared&&match[1]==='anilist'){
+    const base=import.meta.env.VITE_API_BASE_URL??''
+    const deadline=AbortSignal.timeout(7500)
+    try{
+      const mapped=await fetch(base+'/api/v1/playback/mapping/'+match[2],{
+        credentials:'omit',referrerPolicy:'no-referrer',signal:signal?AbortSignal.any([signal,deadline]):deadline,
+      })
+      if(mapped.status===204)return empty()
+      if(mapped.ok)return parseAniZip(await mapped.json(),'anilist',Number(match[2]))
+      if(mapped.status===429)throw new ApiError(429,'RATE_LIMITED')
+      if(mapped.status!==404)throw new ApiError(503,'UPSTREAM_UNAVAILABLE')
+    }catch(error){
+      signal?.throwIfAborted()
+      if(error instanceof ApiError)throw error
+      // An offline personal backend must not prevent browser-first browsing.
+    }
+  }
   let response:Response
   try {
     response=await fetch(`https://api.ani.zip/mappings?${match[1]}_id=${match[2]}`,{credentials:'omit',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)})

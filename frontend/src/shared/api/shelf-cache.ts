@@ -73,10 +73,10 @@ function complete(key:string,data:unknown){
 
 export async function cachedShelf<T>(key:string,fetchPage:(signal?:AbortSignal)=>Promise<T>,signal?:AbortSignal):Promise<T>{
   // Storage may be disabled, full, blocked by another tab, or unavailable.
-  let timer:ReturnType<typeof setTimeout>|undefined
+  let timer:number|undefined
   const entry=await Promise.race([
     read<T>(key).catch(()=>undefined),
-    new Promise<undefined>(resolve=>{timer=setTimeout(resolve,60)}),
+    new Promise<undefined>(resolve=>{timer=window.setTimeout(resolve,60)}),
   ]).finally(()=>clearTimeout(timer))
   signal?.throwIfAborted()
   async function update(abort?:AbortSignal){

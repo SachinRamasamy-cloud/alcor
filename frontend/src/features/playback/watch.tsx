@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react'
+import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowLeft,ArrowUpRight,Check,ChevronLeft,ChevronRight,Play,AudioLines,SlidersHorizontal,X} from 'lucide-react'
 import {Link,useParams,useSearchParams} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
@@ -13,24 +13,73 @@ import {t} from '../../shared/content'
 import {Button,ErrorState,Loading,Pagination} from '../../shared/ui'
 import {SelectMenu} from '../../shared/ui/select-menu'
 import {ProviderOptions} from './provider-options'
-import {historyEnabled,mergeEpisodes,useInventory,watchPath,type Saved,type Streams} from './library'
+import {historyEnabled,mergeEpisodes,playbackReference,useInventory,watchPath,type Saved,type Streams} from './library'
+
+// One active-time budget per episode, including discovery and source failover.
+// A paused player with metadata can legitimately be waiting for a user gesture.
+function startupClock(expire:()=>void){
+  const configured=Number(import.meta.env.VITE_PLAYBACK_STARTUP_MS)
+  const limit=Number.isInteger(configured)&&configured>=500&&configured<=60000?configured:36000
+  let remaining=limit, since=0, timer:number|undefined
+  function pause(){
+    if(timer===undefined)return
+    window.clearTimeout(timer)
+    timer=undefined
+    remaining=Math.max(0,remaining-(performance.now()-since))
+  }
+  function resume(){
+    if(timer!==undefined)return
+    since=performance.now()
+    timer=window.setTimeout(expire,remaining)
+  }
+  function ready(){
+    pause()
+    remaining=limit
+  }
+  return {pause,resume,ready}
+}
+type Clock=ReturnType<typeof startupClock>
 
 export default function Watch(){
   const {id=''}=useParams()
   const [params]=useSearchParams()
   const episode=params.get('episode')??''
   useEffect(()=>{window.scrollTo(0,0)},[episode])
+  const [attempt,setAttempt]=useState(0)
+  return <WatchAttempt key={JSON.stringify([id,episode,attempt])} id={id} episode={episode}
+    retry={()=>setAttempt(n=>n+1)}/>
+}
+
+function WatchAttempt({id,episode,retry}:{id:string;episode:string;retry:()=>void}){
+  const [expired,setExpired]=useState(false)
+  const [clock]=useState(()=>startupClock(()=>setExpired(true)))
+  useLayoutEffect(()=>{
+    clock.resume()
+    return clock.pause
+  },[clock])
+  if(expired)return <div className="shell page-body alcor-watch">
+    <ErrorState error={new Error(t('playback.unavailable'))} retry={retry}/>
+  </div>
+  return <WatchEpisode id={id} episode={episode} clock={clock} retry={retry}/>
+}
+
+function WatchEpisode({id,episode,clock,retry}:{id:string;episode:string;clock:Clock;retry:()=>void}){
   const media=useMedia('anime',id)
+  const reference=playbackReference(id,media.data)
   // The same title-level request includes metadata for subsequent episodes.
-  const metadata=useEpisodes(id,!!media.data||/^(anilist|mal)-[1-9][0-9]*$/.test(id))
-  const inventory=useInventory(id)
+  const metadata=useEpisodes(reference,!!media.data||/^anilist-[1-9][0-9]*$/.test(reference))
+  const inventory=useInventory(reference,!id.startsWith('mal-')||!!media.data)
   const {userId,loading}=useAuth()
-  if(media.error)return <ErrorState error={media.error} retry={()=>location.reload()}/>
-  if(loading||media.isPending||inventory.isPending)return <div className="shell page-body alcor-watch"><Loading variant="video"/></div>
-  const {rows,playable}=mergeEpisodes(media.data,metadata.data?.data??[],inventory.isError?[]:inventory.data??[])
-  const list=rows.filter(row=>playable.has(row.key))
+  const merged=media.data&&mergeEpisodes(media.data,metadata.data?.data??[],inventory.data??[])
+  const list=merged?.rows.filter(row=>merged.playable.has(row.key))??[]
   const index=list.findIndex(row=>row.key===episode)
   const current=list[index]
+  const waiting=!current&&(inventory.partial||inventory.isFetching)
+  const pending=loading||media.isPending||inventory.isPending
+  const settled=!!media.error||(!pending&&!waiting&&!current)
+  useEffect(()=>{if(settled)clock.pause()},[settled,clock])
+  if(media.error)return <ErrorState error={media.error} retry={retry}/>
+  if(pending||!media.data)return <div className="shell page-body alcor-watch"><Loading variant="video"/></div>
   const providers=media.data.providerLinks?.length
     ?<ProviderOptions links={media.data.providerLinks} episode={episode}/>:null
   const artwork=media.data.banner_url||media.data.image_url
@@ -46,15 +95,15 @@ export default function Watch(){
       </Link>
       <span className="watch-topbar-title">{media.data.title}{current?` · ${t('media.episodeLabel',{number:current.label})}`:''}</span>
     </div>
-    {inventory.isError||!current?<>{title}
-      <ErrorState error={inventory.error??new Error(t('playback.unavailable'))} retry={()=>void inventory.refetch()}/>
+    {waiting?<Loading variant="video"/>:!current?<>{title}
+      <ErrorState error={inventory.error??new Error(t('playback.unavailable'))} retry={()=>{clock.ready();clock.resume();void inventory.refetch()}}/>
       {providers}
     </>:
-      <Session validating={metadata.isPending} identity={id.startsWith('mal-')&&media.data.source_ids?.anilist?'anilist-'+media.data.source_ids.anilist:id}
-        key={JSON.stringify([userId,id,episode])} reference={id} episode={episode} account={userId}
+      <Session clock={clock} retry={retry}
+        key={JSON.stringify([userId,reference,episode])} reference={reference} episode={episode} account={userId}
         providers={providers}
         poster={current.image_url||media.data.banner_url||undefined}>{title}</Session>}
-    {list.length>0&&<EpisodeCards key={episode} reference={id} rows={list} index={index} artwork={artwork}/>}
+    {list.length>0&&<EpisodeCards key={episode} reference={reference} rows={list} index={index} artwork={artwork}/>}
   </div>
 }
 
@@ -105,32 +154,32 @@ function EpisodeCards({reference,rows,index,artwork}:{
   </section>
 }
 
-type SessionProps={reference:string;episode:string;account:string|null;poster?:string;children:ReactNode;providers:ReactNode}
+type SessionProps={clock:Clock;retry:()=>void;reference:string;episode:string;account:string|null;poster?:string;children:ReactNode;providers:ReactNode}
 function resolveSources(reference:string,episode:string,signal:AbortSignal,complete=false){
   return api<Streams>(complete?'/playback/resolve?complete=true':'/playback/resolve',{signal,method:'POST',body:JSON.stringify({reference,episode_key:episode})})
 }
-function Session({reference,episode,account,identity,poster,children,providers,validating}:SessionProps&{identity:string;validating:boolean}){
-  const [attempt,setAttempt]=useState(0)
-  const source=useQuery({queryKey:['public','sources',reference,episode,account,attempt],gcTime:0,staleTime:Infinity,retry:false,
+function Session({reference,episode,account,poster,children,providers,clock,retry}:SessionProps){
+  const sessionId=useId()
+  const source=useQuery({queryKey:['public','sources',reference,episode,account,sessionId],gcTime:0,staleTime:Infinity,retry:false,
     queryFn:({signal})=>resolveSources(reference,episode,signal)})
   const history=useQuery({queryKey:['private',account,'position',reference],enabled:historyEnabled&&!!account,gcTime:0,retry:false,
     refetchOnWindowFocus:false,refetchOnReconnect:false,
     queryFn:async({signal})=>{
-      const id=await resolveMediaId(identity,account!)
+      const id=await resolveMediaId(reference,account!)
       if(!/^[0-9a-f-]{36}$/i.test(id))throw Error()
       const rows=await api<Saved[]>('/me/playback/'+id,{signal,accountId:account!})
       return {id,rows}
     }})
-  // Resolve in parallel with metadata. Never attach a stream before mergeEpisodes
-  // has checked exact identity, release dates and ambiguous listings.
-  if(validating)return <Loading variant="video"/>
-  if(source.error)return <>{children}<ErrorState error={source.error} retry={()=>void source.refetch()}/>{providers}</>
+  // The backend inventory verifies release and identity. AniZip only enriches it.
+  const unavailable=!!source.error||source.data?.sources.length===0
+  useEffect(()=>{if(unavailable)clock.pause()},[unavailable,clock])
+  if(source.error)return <>{children}<ErrorState error={source.error} retry={retry}/>{providers}</>
   if(source.isPending)return <Loading variant="video"/>
-  if(!source.data.sources.length)return <>{children}<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={()=>void source.refetch()}>{t('common.retry')}</Button></p>{providers}</>
+  if(!source.data.sources.length)return <>{children}<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={retry}>{t('common.retry')}</Button></p>{providers}</>
   const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
   return <>
-    <Player key={attempt} reference={reference} episode={episode} account={account} streams={source.data} saved={saved}
-      poster={poster} mediaId={history.data?.id} providers={providers} retry={()=>setAttempt(n=>n+1)}>{children}</Player>
+    <Player clock={clock} reference={reference} episode={episode} account={account} streams={source.data} saved={saved}
+      poster={poster} mediaId={history.data?.id} providers={providers} retry={retry}>{children}</Player>
     {account&&!historyEnabled&&<p role="status">{t('playback.historyDisabled')}</p>}
     {history.error&&<p role="status">{t('playback.unsaved')}</p>}
   </>
@@ -140,7 +189,9 @@ type QualityOption={id:string;label:string;height:number}
 type VhsRepresentation={id:string;height?:number;bandwidth?:number;enabled:(value?:boolean)=>boolean}
 type VhsTech={vhs?:{representations?:()=>VhsRepresentation[]}}
 
-function Player({reference,episode,account,streams,saved,mediaId,poster,providers,retry,children}:SessionProps&{retry:()=>void;streams:Streams;saved?:Saved;mediaId?:string}){
+function Player({reference,episode,account,streams,saved,mediaId,poster:artwork,providers,retry,children,clock}:SessionProps&{streams:Streams;saved?:Saved;mediaId?:string}){
+  // Changing the AniZip poster must not dispose a healthy Video.js instance.
+  const [poster]=useState(artwork)
   const host=useRef<HTMLDivElement>(null)
   const playerRef=useRef<ReturnType<typeof videojs>|null>(null)
   const settingsRef=useRef<HTMLDivElement>(null)
@@ -193,6 +244,8 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
     :(qualities.find(q=>q.id===selectedQuality)?.label??'Auto')
   function select(index:number,manual=true){
     if(index===source){setMenuOpen(false);return}
+    clock.ready()
+    clock.resume()
     manualChoice.current=manual
     attempts.current.clear()
     setSelectedQuality('auto')
@@ -241,7 +294,7 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
           available.current=[...available.current,...extra]
           setSources(available.current)
         }
-      }).catch(()=>{request=undefined /* Allow an on-error retry if background discovery failed. */ })
+      }).catch(()=>{ /* A failed completion is retried only on explicit retry. */ })
       return request
     }
     completeSources.current=complete
@@ -260,7 +313,7 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
     version.current=saved.version
     // Late history must neither move an active viewer nor overwrite their
     // saved position with playback started before the lookup completed.
-    if(interacted.current||manualChoice.current){
+    if(interacted.current||manualChoice.current||attempts.current.size){
       if(saved.position_seconds>0){
         protectHistory.current=saved
       }
@@ -269,7 +322,7 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
     previousDuration.current=saved.duration_seconds
     position.current=saved.position_seconds<saved.duration_seconds?saved.position_seconds:0
     subtitle.current=saved.subtitle_language
-    const preferred=available.current.findIndex(item=>item.audio===saved.audio_language)
+    const preferred=available.current.findIndex((item,i)=>item.audio===saved.audio_language&&!attempts.current.has(i))
     if(preferred>=0&&preferred!==source){
       const task=window.setTimeout(()=>{
         if(!interacted.current&&!manualChoice.current)setSource(preferred)
@@ -288,7 +341,8 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
     }
   },[mediaId,saved,source])
   useEffect(()=>{
-    if(failed||!stream)return
+    if(failed||!stream){clock.pause();return}
+    clock.resume()
     const el=document.createElement('video-js')
     el.className='video-js alcor-video'
     host.current!.appendChild(el)
@@ -318,16 +372,33 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
       const list=[...byHeight.values()].sort((a,b)=>b.height-a.height)
       if(list.length)setQualities(list)
     }
-    player.one('error',async()=>{
-      if(controller.signal.aborted||player.isDisposed())return
+    // Some media requests hang without firing a Video.js error. A real play
+    // or initial metadata request gets one timer, never renewed by waiting events.
+    let stall:number|undefined, switching=false
+    function disarm(){
+      window.clearTimeout(stall)
+      stall=undefined
+    }
+    function arm(){
+      if(stall!==undefined||switching||controller.signal.aborted)return
+      stall=window.setTimeout(()=>void recover(),8000)
+    }
+    async function recover(){
+      if(switching||controller.signal.aborted||player.isDisposed())return
+      switching=true
+      disarm()
       attempts.current.add(source)
+      clock.resume()
       if(!manualChoice.current){
         const fallback=()=>{
           const options=available.current
           const tried=new Set([...attempts.current].map(i=>options[i].server))
-          const matches=(candidate:typeof stream,i:number)=>
-            !attempts.current.has(i)&&candidate.audio===stream.audio&&candidate.mode===stream.mode
-          const other=options.findIndex((candidate,i)=>matches(candidate,i)&&!tried.has(candidate.server))
+          // Failed URLs stay excluded for this attempt even when another
+          // provider returns the same URL under a different server name.
+          const rejected=new Set([...attempts.current].map(i=>options[i].url))
+          const matches=(candidate:typeof stream)=>
+            !rejected.has(candidate.url)&&candidate.audio===stream.audio&&candidate.mode===stream.mode
+          const other=options.findIndex(candidate=>matches(candidate)&&!tried.has(candidate.server))
           return other>=0?other:options.findIndex(matches)
         }
         let next=fallback()
@@ -343,7 +414,10 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
         }
       }
       setStatus('failed')
-    })
+    }
+    player.one('error',recover)
+    arm()
+    player.on('waiting',()=>{if(!player.paused())arm()})
     player.one('loadedmetadata',()=>{
       loaded=true
       metadataReady.current=true
@@ -352,13 +426,21 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
       const duration=player.duration()??0
       if(position.current>0&&position.current<duration&&previousDuration.current===duration)player.currentTime(position.current)
       else if(position.current>0)continuePlaying.current=false
-      if(continuePlaying.current)void player.play()?.catch(()=>{ /* Keep manual play available. */ })
+      if(player.paused()&&!continuePlaying.current){disarm();clock.pause()}
+      if(continuePlaying.current)void player.play()?.catch(error=>{
+        if(controller.signal.aborted||switching||!player.paused())return
+        if(error?.name==='NotAllowedError'){
+          continuePlaying.current=false
+          disarm()
+          clock.pause()
+        }
+      })
     })
-    player.on('loadeddata',syncQualities)
+    player.on('loadeddata',()=>{if(player.paused()&&!continuePlaying.current){disarm();clock.ready()}syncQualities()})
     player.on('ratechange',()=>{if(loaded)rate.current=player.playbackRate()??1})
-    player.on('play',()=>{interacted.current=true;continuePlaying.current=true})
+    player.on('play',()=>{arm();clock.resume();interacted.current=true;continuePlaying.current=true})
     player.on('seeking',()=>{if(!historyId.current)interacted.current=true})
-    player.on('playing',()=>{interacted.current=true;started=true;continuePlaying.current=true;syncQualities()})
+    player.on('playing',()=>{disarm();clock.ready();interacted.current=true;started=true;continuePlaying.current=true;syncQualities()})
     function checkpoint(){
       if(!loaded||!started||player.isDisposed())return
       const duration=player.duration()??0
@@ -391,13 +473,14 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
       }).catch(()=>{blocked.current=true;setUnsaved(true)})
     }
     function paused(){
-      if(!player.error())continuePlaying.current=false
+      if(!player.error()&&!switching){continuePlaying.current=false;if(loaded){disarm();clock.pause()}}
       checkpoint()
     }
     player.on('pause',paused)
     const timer=setInterval(()=>{if(!player.paused())checkpoint()},15000)
     window.addEventListener('pagehide',checkpoint)
     return ()=>{
+      disarm()
       controller.abort()
       checkpoint()
       clearInterval(timer)
@@ -407,7 +490,7 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
       playerRef.current=null
       player.dispose()
     }
-  },[account,client,episode,failed,poster,reference,source,stream,streams])
+  },[account,client,clock,episode,failed,poster,reference,source,stream,streams])
   return <>
     <div data-vjs-player className={`watch-player-frame${menuOpen?' menu-open':''}`}>
       <div className="watch-host" hidden={status!=='ready'} ref={host}/>
@@ -450,7 +533,7 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
         {status==='checking'?<p role="status">{t('playback.checking')}</p>:<>
           <p role="alert">{t('playback.failed')}</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Button variant="secondary" onClick={()=>{manualChoice.current=false;attempts.current.clear();setStatus('ready');retry()}}>{t('common.retry')}</Button>
+            <Button variant="secondary" onClick={retry}>{t('common.retry')}</Button>
             {sources.length>1&&<Button variant="secondary" onClick={()=>setMenuOpen(true)}>Switch server</Button>}
             {alternative>=0&&<Button variant="secondary" onClick={()=>select(alternative)}>
               {t('playback.tryMode',{mode:sources[alternative].mode!.toUpperCase()})}

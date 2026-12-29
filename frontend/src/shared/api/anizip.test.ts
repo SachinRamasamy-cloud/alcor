@@ -27,6 +27,15 @@ it('disables unapproved production use',async()=>{
   vi.stubEnv('PROD',true);vi.stubEnv('VITE_ANIZIP_USE_APPROVED','false')
   await expect(aniZipEpisodes('anilist-1')).rejects.toMatchObject({code:'PROVIDER_NOT_CONFIGURED'})
 })
+it('shares one public mapping and isolates malformed optional descriptions',async()=>{
+  const fetcher=vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+    mappings:{anilist_id:20},episodes:{'1':{episode:'1'},'2':null}
+  })))
+  vi.stubGlobal('fetch',fetcher)
+  expect((await aniZipEpisodes('anilist-20',undefined,true)).data.map(row=>row.key)).toEqual(['1'])
+  expect(fetcher).toHaveBeenCalledOnce()
+  expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(/\/playback\/mapping\/20$/),expect.objectContaining({credentials:'omit'}))
+})
 it('honors a provider cooldown without automatic repeated requests',async()=>{
   vi.useFakeTimers()
   const fetcher=vi.fn<typeof fetch>().mockResolvedValueOnce(new Response('{}',{status:429,headers:{'Retry-After':'3'}})).mockResolvedValueOnce(new Response('{}',{status:404}))

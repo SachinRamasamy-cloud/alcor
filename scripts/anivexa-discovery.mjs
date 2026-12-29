@@ -21,11 +21,24 @@ function mediaType(label, target) {
 
 // A second resolution may arrive while the first is still running. Never
 // cache a completed watch response, which can contain signed media URLs.
-export function shareWatch(request) {
+export function shareWatch(request, timeoutMs=8000) {
   const pending = new Map()
   return path => {
     if (!pending.has(path)) {
-      const result = request(path).finally(() => pending.delete(path))
+      const controller = new AbortController()
+      let timer
+      const deadline = new Promise((_,reject) => {
+        timer = setTimeout(() => {
+          controller.abort()
+          reject(Error('Watch lookup timed out'))
+        },timeoutMs)
+      })
+      const result = Promise.race([
+        Promise.resolve().then(() => request(path,controller.signal)), deadline,
+      ]).finally(() => {
+        clearTimeout(timer)
+        pending.delete(path)
+      })
       pending.set(path, result)
     }
     return pending.get(path)
@@ -33,6 +46,12 @@ export function shareWatch(request) {
 }
 
 // The all-provider mode delegates catalogue selection to the installed worker.
+function episodeKey(value){
+  const key=String(value)
+  if(/^\d{1,9}(?:\.\d{1,6})?$/.test(key))return key.replace(/^0+(?=\d)/,'')
+  return /^(SP|OVA|ONA|OAD|SPECIAL)-?\d{1,6}$/i.test(key)?key.toUpperCase():null
+}
+
 export async function nativeDiscovery(path, request) {
   if (/^\/episodes\/[1-9]\d{0,9}$/.test(path)) {
     const data = await request(path)
@@ -43,17 +62,18 @@ export async function nativeDiscovery(path, request) {
         for (const mode of ['sub','dub']) {
           const items = row.episodes[mode]
           if (Array.isArray(items)) episodes[mode] = items.filter(Boolean)
-            .map(({id,number,audio,airDate}) => ({id,number,audio,airDate}))
+            .map(({id,number,audio,airDate,airDateUtc}) => ({id,number,audio,airDate,airDateUtc}))
         }
         return [name,{episodes}]
       }))
   }
-  const watch = /^\/watch\/([a-z0-9]{1,32})\/([1-9]\d{0,9})\/(sub|dub)\/\1-([a-zA-Z0-9-]+)$/.exec(path)
+  const watch = /^\/watch\/([a-z0-9]{1,32})\/([1-9]\d{0,9})\/(sub|dub)\/\1-([a-zA-Z0-9-]+|\d{1,9}\.\d{1,6})$/.exec(path)
   if (!watch) return
   const [,provider,id,mode,key] = watch
+  if (provider !== 'animesalt' && !episodeKey(key)) return
   const result = await request(path)
   if (String(result?.anilistId) !== id || result.audio !== mode ||
-      (provider !== 'animesalt' && String(result.episode) !== key) ||
+      (provider !== 'animesalt' && episodeKey(result.episode) !== episodeKey(key)) ||
       !Array.isArray(result.streams)) return
   const streams = []
   for (const source of result.streams) {
@@ -118,7 +138,7 @@ export function discovery(rules) {
     if (inventory) return {[provider]: {episodes}}
     if (!episodes[mode]?.some(ep => ep.number === key)) return
     const result = await request(path)
-    if (String(result?.anilistId) !== id || String(result.episode) !== key ||
+    if (String(result?.anilistId) !== id || episodeKey(result.episode) !== episodeKey(key) ||
         result.audio !== mode || !Array.isArray(result.streams)) return
     const directory = allowed.get(provider + '/' + mode)
     const streams = []

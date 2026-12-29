@@ -1,5 +1,5 @@
 // Start with node scripts/anivexa-local.mjs <Anivexa checkout> <approved JSON>.
-import {inventoryCache} from './inventory-cache.mjs'
+import {inventoryCache, nativeLoader, mappingCache} from './inventory-cache.mjs'
 import {createServer} from 'node:http'
 import {discovery, nativeDiscovery, shareWatch} from './anivexa-discovery.mjs'
 import {readFile} from 'node:fs/promises'
@@ -74,37 +74,25 @@ async function commons(rows, watch) {
   return {anilistId: media.id, episode: Number(row.key), audio: row.mode, streams: streams.filter(Boolean)}
 }
 
-async function requestProvider(path) {
-  const response = await worker.fetch(new Request('http://' + address + path), {})
+async function requestProvider(path, signal) {
+  const response = await worker.fetch(new Request('http://' + address + path, {signal}), {})
   if (!response.ok) throw Error('Provider unavailable')
   return response.json()
 }
 
-// Share the same metadata across connectors, as in Anivexa's episode-cache.
-async function nativeInventory(id) {
-  const {buildFilteredEpisodesWithCache} = await load('core/episode-strategy.js')
-  const [{providers},media,anizip] = await Promise.all([
-    requestProvider('/'), getMedia(id),
-    fetch('https://api.ani.zip/mappings?anilist_id=' + id, {signal:AbortSignal.timeout(12000)})
-      .then(response => response.ok ? response.json() : null).catch(() => null)
-  ])
-  const results = {}
-  const jobs = providers.map(async name => {
-    if (!/^[a-z0-9]{1,32}$/.test(name)) return
-    const data = await buildFilteredEpisodesWithCache(id,[name],media,anizip)
-    if (data[name]?.episodes) results[name] = data[name]
-  })
-  let timer
-  await Promise.race([Promise.allSettled(jobs),new Promise(done => {timer=setTimeout(done,12000)})])
-  clearTimeout(timer)
-  return results
-}
-
-const requestInventory = inventoryCache(nativeInventory)
+// A title shares one upstream metadata read and one provider fan-out.
+const requestMapping = mappingCache()
+const requestInventory = inventoryCache(nativeLoader({
+  providers:async signal => (await requestProvider('/', signal)).providers,
+  media:getMedia,
+  mapping:requestMapping,
+  episodes:async (id, names, title, metadata) => {
+    const {buildFilteredEpisodesWithCache} = await load('core/episode-strategy.js')
+    // Some upstream connectors initiate another AniZip call for null context.
+    return buildFilteredEpisodesWithCache(id, names, title, metadata ?? {episodes:{}})
+  },
+}))
 const requestWatch = shareWatch(requestProvider)
-function requestNative(path) {
-  return path.startsWith('/episodes/') ? requestInventory(path) : requestWatch(path)
-}
 
 createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json')
@@ -117,7 +105,17 @@ createServer(async (req, res) => {
   try {
     const routes = await approvedRoutes()
     if (routes === nativeDiscovery && req.url === '/health') return res.end('{"native":true}')
+    const mapping = /^\/mapping\/([1-9]\d{0,9})$/.exec(req.url)
+    if (routes === nativeDiscovery && mapping) {
+      const data = await requestMapping(mapping[1])
+      if (!data) return res.writeHead(404).end('{}')
+      return res.end(JSON.stringify(data))
+    }
     if (typeof routes === 'function') {
+      const requestNative = path => path.startsWith('/episodes/') ? requestInventory(path, {
+        complete:req.headers['x-alcor-complete'] === '1',
+        onPending:() => res.setHeader('X-Alcor-Pending', '1'),
+      }) : requestWatch(path)
       const result = await routes(req.url, routes === nativeDiscovery ? requestNative : requestProvider)
       if (!result) return res.writeHead(404).end('{}')
       return res.end(JSON.stringify(result))

@@ -35,6 +35,6 @@ export const useMedia = (mediaType: string, id: string) => useQuery({
   queryKey: ['public', 'anilist', mediaType, id], queryFn: ({ signal }) => /^(anilist|mal)-/.test(id) ? aniDetails(mediaType, id, signal) : api<Media>(`/${mediaType}/${id}`, { signal }), staleTime: 900000, retry: false,
 })
 export const useEpisodes = (id: string, enabled: boolean) => useQuery({
-  queryKey: ['public', 'episodes', id], queryFn: ({ signal }) => /^(anilist|mal)-/.test(id) ? aniZipEpisodes(id,signal) : api<EpisodePage>(`/anime/${id}/episodes`, { signal }), enabled, staleTime: 900000, retry:false,
+  queryKey: ['public', 'episodes', id], queryFn: ({ signal }) => /^(anilist|mal)-/.test(id) ? aniZipEpisodes(id,signal,import.meta.env.VITE_PLAYBACK_ENABLED!=='false') : api<EpisodePage>(`/anime/${id}/episodes`, { signal }), enabled, staleTime: 900000, retry:false,
 })
 export const useGenres = (enabled=true) => useQuery({ ...homeOptions, enabled, select: home => home.genres })

@@ -5,9 +5,11 @@ import re
 import socket
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from ipaddress import IPv6Address, ip_address
 from pathlib import Path
 from threading import Lock
+from time import monotonic
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -81,14 +83,23 @@ class Mapping(EpisodeIdentity):
         return Listing.model_validate(self.model_dump(include=set(Listing.model_fields)))
 
 
-def fetch(path, port=4000):
+class Inventory(dict):
+    """Carry progress on each request, never as shared mutable provider state."""
+
+    def __init__(self, rows=None, *, pending=False):
+        super().__init__(rows or {})
+        self.pending = pending
+
+
+def fetch(path, port=4000, *, complete=False):
     inventory = bool(re.fullmatch(r"episodes/[0-9]+", path))
     try:
         with httpx.stream(
             "GET",
             f"http://127.0.0.1:{port}/" + path,
             trust_env=False,
-            timeout=60 if inventory else 12,
+            timeout=21 if inventory else 3.5 if port == 4001 else 12,
+            headers={"X-Alcor-Complete": "1"} if inventory and complete else {},
             follow_redirects=False,
         ) as response:
             response.raise_for_status()
@@ -99,6 +110,8 @@ def fetch(path, port=4000):
                     raise ValueError("Resolver response too large")
             data = json.loads(content)
             if isinstance(data, dict):
+                if inventory:
+                    return Inventory(data, pending=response.headers.get("X-Alcor-Pending") == "1")
                 return data
     except httpx.ReadTimeout:
         # The native worker may still be resolving the exact watch path.
@@ -183,14 +196,50 @@ def released(value):
         return None
 
 
-def discover(ref, rules, selected=None):
+def episode_key(number):
+    """Canonicalize numeric padding without guessing at provider-specific names."""
+    value = str(number)
+    if re.fullmatch(r"[0-9]{1,9}(?:\.[0-9]{1,6})?", value):
+        integer, dot, fraction = value.partition(".")
+        return str(int(integer)) + dot + fraction
+    if re.fullmatch(r"(SP|OVA|ONA|OAD|SPECIAL)-?[0-9]{1,6}", value, re.I | re.ASCII):
+        return value.upper()
+    return None
+
+
+def episode_order(pair):
+    key = pair[0]
+    return (0, Decimal(key)) if key[0].isdigit() else (1, key)
+
+
+def release_evidence(item):
+    calendar = item.get("airDate")
+    instant = item.get("airDateUtc")
+    if not instant:
+        return released(calendar)
+    # A timezone-qualified timestamp can establish a same-day release. Never
+    # override a conflicting date or accept a date-only value as an instant.
+    if not isinstance(instant, str) or "T" not in instant:
+        return None
+    precise = released(instant)
+    if not precise or not calendar:
+        return precise
+    if calendar == precise.date().isoformat():
+        return precise
+    other = released(calendar)
+    return max(other, precise) if other else None
+
+
+def discover(ref, rules, selected=None, *, complete=False):
     if rules == [] or not re.fullmatch(r"anilist-[1-9][0-9]{0,9}", ref):
         return {}
     aid = ref[8:]
-    results = {}
+    results = Inventory()
     responses = {}
     if rules == "all":
-        responses = fetch(f"episodes/{aid}", 4001)
+        path = f"episodes/{aid}"
+        responses = fetch(path, 4001, complete=True) if complete else fetch(path, 4001)
+        results.pending = getattr(responses, "pending", False)
         rules = [
             ProviderMode(provider=name, mode=mode, audio="und")
             for name in responses
@@ -207,25 +256,35 @@ def discover(ref, rules, selected=None):
         if not isinstance(items, list):
             continue
         unique = {}
+        native = not isinstance(rule, Rule)
         for item in items:
             if not isinstance(item, dict):
                 continue
-            key = str(item.get("number"))
-            if selected is not None and key != selected:
+            key = episode_key(item.get("number")) if native else str(item.get("number"))
+            if not key or (selected is not None and key != selected):
                 continue
-            if re.fullmatch(r"[1-9][0-9]{0,8}", key):
-                unique[key] = item if key not in unique else None
+            if not native and not re.fullmatch(r"[1-9][0-9]{0,8}", key):
+                continue
+            if key not in unique:
+                unique[key] = item
+            elif not native or unique[key] != item:
+                unique[key] = None
         for key, item in unique.items():
-            watch = f"watch/{name}/{aid}/{rule.mode}/{name}-{key}"
-            if name == "animesalt" and item and not isinstance(rule, Rule):
-                prefix = f"watch/animesalt/{aid}/{rule.mode}/animesalt-"
-                if re.fullmatch(prefix + r"[a-zA-Z0-9-]+", str(item.get("id"))):
-                    watch = item["id"]
-            if not item or item.get("id") != watch or item.get("audio") != rule.mode:
+            if not item or item.get("audio") != rule.mode:
                 continue
-            date = released(item.get("airDate"))
+            prefix = f"watch/{name}/{aid}/{rule.mode}/{name}-"
+            watch = item.get("id")
+            if not isinstance(watch, str):
+                continue
+            if name == "animesalt" and native:
+                if not re.fullmatch(prefix + r"[a-zA-Z0-9-]+", watch):
+                    continue
+            elif watch not in (prefix + key, prefix + str(item["number"])):
+                continue
+            date = release_evidence(item) if native else released(item.get("airDate"))
             if date:
-                listing = Listing(key=key, label=key, released_at=date)
+                kind = "regular" if key.isdigit() and key != "0" else "extra"
+                listing = Listing(key=key, label=key, released_at=date, kind=kind)
                 row = Discovered(**rule.model_dump(), listing=listing, watch=watch)
                 results.setdefault(key, []).append(row)
     return results
@@ -250,7 +309,7 @@ def streams_for(row):
         return None
     if (
         str(payload.get("anilistId")) != row.aid
-        or str(payload.get("episode")) != row.key
+        or (episode_key(payload.get("episode")) if native else str(payload.get("episode"))) != row.key
         or payload.get("audio") != row.mode
         or not isinstance(payload.get("streams"), list)
     ):
@@ -361,6 +420,11 @@ def native_sources(groups, origin):
     return [source for source, ok in zip(sources, checks, strict=True) if ok]
 
 
+def _unprobed(source, origin):
+    """Non-browser API callers keep the previous unprobed delivery contract."""
+    return origin is None
+
+
 class PlaybackLibrary(LocalProvider):
     def __init__(self, local: Path | None, manifest: bytes, content, previous):
         super().__init__(local, content, previous)
@@ -396,6 +460,9 @@ class PlaybackLibrary(LocalProvider):
             variants.append(row)
 
     def inventory(self, ref):
+        return self.inventory_status(ref)[0]
+
+    def inventory_status(self, ref, complete=False):
         listings = super().inventory(ref)
         responses = {}
         for (reference, _), variants in self.remote.items():
@@ -408,41 +475,65 @@ class PlaybackLibrary(LocalProvider):
             if modes:
                 listings.append(variants[0].listing.model_copy(update={"modes": modes}))
         try:
-            discovered = discover(ref, self.rules)
+            if complete and self.rules == "all":
+                discovered = discover(ref, self.rules, complete=True)
+            else:
+                discovered = discover(ref, self.rules)
         except AppError as exc:
             if listings and exc.code == "PROVIDER_UNAVAILABLE":
-                return listings
+                return listings, False
             raise
-        for key, rows in sorted(discovered.items(), key=lambda pair: int(pair[0])):
+        for key, rows in sorted(discovered.items(), key=episode_order):
             if (ref, key) not in self.entries:
                 modes = list(dict.fromkeys(row.mode for row in rows))
                 listings.append(rows[0].listing.model_copy(update={"modes": modes}))
-        return listings
+        return listings, getattr(discovered, "pending", False)
+
+    def _resolve_native(self, ref, key, origin, complete):
+        # A complete request is an explicit follow-up. Never widen the episode
+        # or origin, and never retry a failed watch path in the inventory fallback.
+        remaining = 9.0
+        tried = set()
+        for final in (False, True):
+            candidates = (
+                discover(ref, self.rules, key, complete=True)
+                if final else discover(ref, self.rules, key)
+            )
+            incomplete = getattr(candidates, "pending", False)
+            if incomplete and complete and not final:
+                continue
+            rows = [row for row in candidates.get(key, []) if row.watch not in tried]
+            if rows:
+                tried.update(row.watch for row in rows)
+                started = monotonic()
+                sources, pending = self.races.resolve(
+                    rows, origin, complete or not origin, streams_for,
+                    is_browser_playable if origin else _unprobed,
+                    _PROBES, started + remaining,
+                )
+                remaining -= monotonic() - started
+                if sources:
+                    if not origin:
+                        order = {(row.provider, row.mode): i for i, row in enumerate(rows)}
+                        sources.sort(key=lambda s: order.get((s.server, s.mode), len(rows)))
+                    return sources, pending or incomplete
+            if not incomplete or remaining <= 0:
+                break
+        if tried or incomplete:
+            raise AppError(503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True)
+        return None, False
 
     def resolve(self, ref, key, origin: str | None = None, *, complete: bool = False):
-        if self.rules and (ref, key) not in self.entries and re.fullmatch(r"[1-9][0-9]{0,8}", key):
-            if self.rules != "all":
+        valid = episode_key(key) == key if self.rules == "all" else re.fullmatch(r"[1-9][0-9]{0,8}", key)
+        if self.rules and (ref, key) not in self.entries and valid:
+            pending = False
+            if self.rules == "all":
+                sources, pending = self._resolve_native(ref, key, origin, complete)
+            else:
                 self.resolved_audio.pop((ref, key), None)
-            rows = discover(ref, self.rules, key).get(key)
-            if rows:
-                pending = False
-                if self.rules == "all" and origin:
-                    sources, pending = self.races.resolve(
-                        rows, origin, complete, streams_for, is_browser_playable, _PROBES
-                    )
-                elif self.rules == "all":
-                    with ThreadPoolExecutor() as pool:
-                        groups = list(pool.map(streams_for, rows))
-                        slow = [
-                            row for row, group in zip(rows, groups, strict=True) if group is None
-                        ]
-                        sources = native_sources(groups, origin)
-                        if slow and not sources:
-                            sources = native_sources(pool.map(streams_for, slow), origin)
-                        else:
-                            pending = bool(slow)
-                else:
-                    sources = [source for row in rows for source in streams_for(row)]
+                rows = discover(ref, self.rules, key).get(key)
+                sources = [source for row in rows for source in streams_for(row)] if rows else None
+            if sources is not None:
                 if not sources:
                     raise AppError(
                         503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True

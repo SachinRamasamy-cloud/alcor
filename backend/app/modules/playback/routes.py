@@ -1,6 +1,8 @@
+import re
 from typing import Annotated
 from uuid import UUID
 
+import httpx
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, FiniteFloat
@@ -78,8 +80,36 @@ async def limit_discovery(request: Request):
 
 
 @router.get("/playback/media/{reference}/episodes", dependencies=[Depends(limit_discovery)])
-def inventory(reference: str, library: Library) -> list[Listing]:
-    return library.inventory(reference)
+def inventory(reference: str, library: Library, request: Request, response: Response) -> list[Listing]:
+    if getattr(library, "rules", None) != "all":
+        return library.inventory(reference)
+    rows, pending = library.inventory_status(
+        reference, complete=request.query_params.get("complete") == "true"
+    )
+    response.headers["Cache-Control"] = "no-store"
+    if pending:
+        response.headers["X-Alcor-Pending"] = "1"
+    return rows
+
+
+@router.get("/playback/mapping/{aid}", dependencies=[Depends(limit_discovery)], include_in_schema=False)
+async def mapping(aid: str, library: Library):
+    """Read only the fixed public mapping already used for Anivexa episode discovery."""
+    if getattr(library, "rules", None) != "all" or not re.fullmatch(r"[1-9][0-9]{0,9}", aid):
+        raise AppError(404, "NOT_FOUND", "Mapping unavailable.")
+    try:
+        async with httpx.AsyncClient(trust_env=False, timeout=7) as client:
+            result = await client.get(f"http://127.0.0.1:4001/mapping/{aid}")
+            if result.status_code == 404:
+                return Response(status_code=204)
+            result.raise_for_status()
+            if len(result.content) > 4_000_000:
+                raise ValueError("Mapping too large")
+            return Response(
+                result.content, media_type="application/json", headers={"Cache-Control": "no-store"}
+            )
+    except (httpx.HTTPError, ValueError) as exc:
+        raise AppError(503, "PROVIDER_UNAVAILABLE", "Mapping unavailable.") from exc
 
 
 @router.post("/playback/resolve", dependencies=[Depends(limit_discovery)])

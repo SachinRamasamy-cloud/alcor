@@ -107,3 +107,30 @@ test('overlapping watch requests share only unfinished work',async()=>{
   await assert.rejects(get('bad'))
   assert.equal(count,5)
 })
+
+test('native mapping preserves exact UTC time and validates decimal and padded identities', async()=>{
+  const {nativeDiscovery}=await import('./anivexa-discovery.mjs')
+  const airDateUtc='2020-01-01T10:30:00Z'
+  const list=await nativeDiscovery('/episodes/20',async()=>({demo:{episodes:{sub:[{number:1,airDateUtc}]}}}))
+  assert.equal(list.demo.episodes.sub[0].airDateUtc,airDateUtc)
+  for(const [suffix,episode] of [['01',1],['0',0],['1.5',1.5],['sp1','SP1']]){
+    const path='/watch/demo/20/sub/demo-'+suffix
+    const request=async()=>({anilistId:20,audio:'sub',episode,streams:[]})
+    assert.ok(await nativeDiscovery(path,request))
+    assert.equal(await nativeDiscovery(path,async()=>({...await request(),episode:9})),undefined)
+    assert.equal(await nativeDiscovery(path+'/..',request),undefined)
+  }
+})
+
+test('a hung worker cannot permanently poison the Alcor watch cache', async()=>{
+  const {shareWatch}=await import('./anivexa-discovery.mjs')
+  let signal
+  const get=shareWatch(async (_,current)=>{
+    if(signal)return 'recovered'
+    signal=current
+    return new Promise(()=>{})
+  },15)
+  await assert.rejects(get(watch),/timed out/)
+  assert.equal(signal.aborted,true)
+  assert.equal(await get(watch),'recovered')
+})
