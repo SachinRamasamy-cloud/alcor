@@ -86,7 +86,10 @@ def inventory(reference: str, library: Library) -> list[Listing]:
 def resolve(body: Selection, request: Request, library: Library, response: Response) -> Streams:
     response.headers["Cache-Control"] = "no-store"
     origin = request.headers.get("origin")
-    if hasattr(library, "rules"):
+    if (
+        origin in request.app.state.settings.allowed_origins
+        and getattr(library, "rules", None) == "all"
+    ):
         return library.resolve(body.reference, body.episode_key, origin=origin)
     return library.resolve(body.reference, body.episode_key)
 

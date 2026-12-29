@@ -1,9 +1,11 @@
-"""Local Anivexa adapter. Never follow URLs supplied by a client or resolver."""
+"""Local Anivexa adapter. Only probe validated, pinned public HTTPS destinations."""
 
 import json
 import re
+import socket
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from ipaddress import IPv6Address, ip_address
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -295,42 +297,59 @@ def streams_for(row):
     return results
 
 
-def is_browser_playable(source: Video, origin: str | None = None) -> bool:
-    """Honest header-only probe: drop 4xx/5xx, HTML pages, and foreign-locked CORS."""
-    headers = {"Origin": origin} if origin else {}
+# Bound concurrent media connections across requests, not just within one episode.
+_PROBES = ThreadPoolExecutor(max_workers=8)
+
+
+def is_browser_playable(source: Video, origin: str) -> bool:
+    """Screen response headers only. Decoding and segment access still need a browser."""
     try:
-        with httpx.stream(
+        if not browser_type(source.url, source.type):
+            return False
+        target = httpx.URL(source.url)
+        host = target.host
+        answers = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        addresses = [ip_address(answer[4][0]) for answer in answers]
+        for ip in addresses:
+            if not ip.is_global or ip.is_multicast or ip.is_reserved:
+                return False
+            if isinstance(ip, IPv6Address) and (ip.ipv4_mapped or ip.sixtofour or ip.teredo):
+                return False
+        if not addresses:
+            return False
+        # Connect by numeric address so DNS cannot change between check and TLS.
+        # A fresh transport avoids cross-host connection reuse and URL logging.
+        request = httpx.Request(
             "GET",
-            source.url,
-            headers=headers,
-            trust_env=False,
-            timeout=3.0,
-            follow_redirects=False,
-        ) as response:
-            if response.status_code not in (200, 206):
-                return False
-            content_type = (response.headers.get("content-type") or "").split(";", 1)[0].strip().lower()
-            if content_type in ("text/html", "application/json"):
-                return False
-            acao = (response.headers.get("access-control-allow-origin") or "").strip()
-            if origin and acao and acao != "*" and acao.rstrip("/") != origin.rstrip("/"):
-                return False
-            if (
-                origin
-                and not acao
-                and source.type in ("application/vnd.apple.mpegurl", "application/dash+xml")
-            ):
-                return False
-            return True
-    except httpx.HTTPError:
+            target.copy_with(host=str(addresses[0])),
+            headers={"Host": host, "Origin": origin},
+            extensions={"sni_hostname": host, "timeout": httpx.Timeout(3.0).as_dict()},
+        )
+        with httpx.HTTPTransport(trust_env=False) as transport:
+            response = transport.handle_request(request)
+            try:
+                mime = response.headers.get("content-type", "").partition(";")[0].strip().lower()
+                return (
+                    response.status_code in (200, 206)
+                    and mime not in ("text/html", "application/json")
+                    and response.headers.get("access-control-allow-origin") in ("*", origin)
+                )
+            finally:
+                response.close()
+    except (OSError, ValueError, httpx.HTTPError, httpx.InvalidURL):
         return False
 
 
-def filter_playable(sources: list[Video], origin: str | None = None) -> list[Video]:
-    if not sources:
-        return []
-    with ThreadPoolExecutor(max_workers=min(8, len(sources))) as pool:
-        checks = list(pool.map(lambda s: is_browser_playable(s, origin), sources))
+def native_sources(groups, origin):
+    unique = {}
+    for group in groups:
+        for source in group or ():
+            key = (source.url, source.type, source.mode, source.audio)
+            unique.setdefault(key, source)
+    sources = list(unique.values())
+    if not origin:
+        return sources
+    checks = _PROBES.map(lambda source: is_browser_playable(source, origin), sources)
     return [source for source, ok in zip(sources, checks, strict=True) if ok]
 
 
@@ -396,21 +415,13 @@ class PlaybackLibrary(LocalProvider):
                         slow = [
                             row for row, group in zip(rows, groups, strict=True) if group is None
                         ]
-                        if slow and not any(groups):
-                            groups = list(pool.map(streams_for, slow))
-                            pending = False  # Already spent the second wait.
+                        sources = native_sources(groups, origin)
+                        if slow and not sources:
+                            sources = native_sources(pool.map(streams_for, slow), origin)
                         else:
                             pending = bool(slow)
-                    unique = {}
-                    for group in groups:
-                        for source in group or ():
-                            key_fields = (source.url, source.type, source.mode, source.audio)
-                            unique.setdefault(key_fields, source)
-                    sources = filter_playable(list(unique.values()), origin)
                 else:
-                    sources = filter_playable(
-                        [source for row in rows for source in streams_for(row)], origin
-                    )
+                    sources = [source for row in rows for source in streams_for(row)]
                 if not sources:
                     raise AppError(
                         503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True
