@@ -137,7 +137,7 @@ function Preview({url}:{url:string}){
       timer=window.setTimeout(()=>{
         if(!el.src)el.src=url
         void el.play().catch(error=>{if(error.name!=='AbortError')setEnded(true)})
-      },el.src?0:2000)
+      },el.src?0:350)
     }
     const observer=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting; update()})
     observer.observe(el)

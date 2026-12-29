@@ -6,8 +6,9 @@ for(const late of [true,false]){
   test('partial resolution retries once, late SUB available '+late,async({page})=>{
     await page.route('https://**/*',route=>route.abort())
     let calls=0
-    await page.route('**/playback/resolve',async route=>{
+    await page.route(/\/playback\/resolve(?:\?complete=true)?$/,async route=>{
       calls++
+      expect(new URL(route.request().url()).search).toBe(calls===1?'':'?complete=true')
       const {sources:[broken,working]}=await (await route.fetch()).json()
       const sub={...broken,server:'early',mode:'sub'}
       const dub={...working,server:'other',mode:'dub'}

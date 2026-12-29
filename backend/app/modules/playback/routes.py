@@ -90,7 +90,10 @@ def resolve(body: Selection, request: Request, library: Library, response: Respo
         origin in request.app.state.settings.allowed_origins
         and getattr(library, "rules", None) == "all"
     ):
-        return library.resolve(body.reference, body.episode_key, origin=origin)
+        return library.resolve(
+            body.reference, body.episode_key, origin=origin,
+            complete=request.query_params.get("complete") == "true",
+        )
     return library.resolve(body.reference, body.episode_key)
 
 

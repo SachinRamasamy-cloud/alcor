@@ -21,11 +21,12 @@ export default function Watch(){
   const episode=params.get('episode')??''
   useEffect(()=>{window.scrollTo(0,0)},[episode])
   const media=useMedia('anime',id)
-  const metadata=useEpisodes(id,!!media.data)
+  // The same title-level request includes metadata for subsequent episodes.
+  const metadata=useEpisodes(id,!!media.data||/^(anilist|mal)-[1-9][0-9]*$/.test(id))
   const inventory=useInventory(id)
   const {userId,loading}=useAuth()
   if(media.error)return <ErrorState error={media.error} retry={()=>location.reload()}/>
-  if(loading||media.isPending||metadata.isPending||inventory.isPending)return <div className="shell page-body alcor-watch"><Loading variant="video"/></div>
+  if(loading||media.isPending||inventory.isPending)return <div className="shell page-body alcor-watch"><Loading variant="video"/></div>
   const {rows,playable}=mergeEpisodes(media.data,metadata.data?.data??[],inventory.isError?[]:inventory.data??[])
   const list=rows.filter(row=>playable.has(row.key))
   const index=list.findIndex(row=>row.key===episode)
@@ -49,7 +50,7 @@ export default function Watch(){
       <ErrorState error={inventory.error??new Error(t('playback.unavailable'))} retry={()=>void inventory.refetch()}/>
       {providers}
     </>:
-      <Session identity={id.startsWith('mal-')&&media.data.source_ids?.anilist?'anilist-'+media.data.source_ids.anilist:id}
+      <Session validating={metadata.isPending} identity={id.startsWith('mal-')&&media.data.source_ids?.anilist?'anilist-'+media.data.source_ids.anilist:id}
         key={JSON.stringify([userId,id,episode])} reference={id} episode={episode} account={userId}
         providers={providers}
         poster={current.image_url||media.data.banner_url||undefined}>{title}</Session>}
@@ -105,10 +106,10 @@ function EpisodeCards({reference,rows,index,artwork}:{
 }
 
 type SessionProps={reference:string;episode:string;account:string|null;poster?:string;children:ReactNode;providers:ReactNode}
-function resolveSources(reference:string,episode:string,signal:AbortSignal){
-  return api<Streams>('/playback/resolve',{signal,method:'POST',body:JSON.stringify({reference,episode_key:episode})})
+function resolveSources(reference:string,episode:string,signal:AbortSignal,complete=false){
+  return api<Streams>(complete?'/playback/resolve?complete=true':'/playback/resolve',{signal,method:'POST',body:JSON.stringify({reference,episode_key:episode})})
 }
-function Session({reference,episode,account,identity,poster,children,providers}:SessionProps&{identity:string}){
+function Session({reference,episode,account,identity,poster,children,providers,validating}:SessionProps&{identity:string;validating:boolean}){
   const [attempt,setAttempt]=useState(0)
   const source=useQuery({queryKey:['public','sources',reference,episode,account,attempt],gcTime:0,staleTime:Infinity,retry:false,
     queryFn:({signal})=>resolveSources(reference,episode,signal)})
@@ -120,8 +121,11 @@ function Session({reference,episode,account,identity,poster,children,providers}:
       const rows=await api<Saved[]>('/me/playback/'+id,{signal,accountId:account!})
       return {id,rows}
     }})
+  // Resolve in parallel with metadata. Never attach a stream before mergeEpisodes
+  // has checked exact identity, release dates and ambiguous listings.
+  if(validating)return <Loading variant="video"/>
   if(source.error)return <>{children}<ErrorState error={source.error} retry={()=>void source.refetch()}/>{providers}</>
-  if(source.isPending||(historyEnabled&&account&&history.isPending))return <Loading variant="video"/>
+  if(source.isPending)return <Loading variant="video"/>
   if(!source.data.sources.length)return <>{children}<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={()=>void source.refetch()}>{t('common.retry')}</Button></p>{providers}</>
   const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
   return <>
@@ -147,7 +151,12 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
   const [menuOpen,setMenuOpen]=useState(false)
   const [qualities,setQualities]=useState<QualityOption[]>([])
   const [selectedQuality,setSelectedQuality]=useState<string>('auto')
-  const checked=useRef(false)
+  const available=useRef(streams.sources)
+  const completeSources=useRef<(()=>Promise<void>)|null>(null)
+  const historyId=useRef(mediaId)
+  const interacted=useRef(false)
+  const protectHistory=useRef<Saved|undefined>(undefined)
+  const metadataReady=useRef(false)
   const [unsaved,setUnsaved]=useState(false)
   const position=useRef(saved&&saved.position_seconds<saved.duration_seconds?saved.position_seconds:0)
   const previousDuration=useRef(saved?.duration_seconds)
@@ -220,13 +229,74 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
     }
   },[menuOpen])
   useEffect(()=>{
+    if(!streams.pending)return
+    const controller=new AbortController()
+    let request:Promise<void>|undefined
+    function complete(){
+      request??=resolveSources(reference,episode,controller.signal,true).then(result=>{
+        if(controller.signal.aborted)return
+        const extra=result.sources.filter(item=>!available.current.some(old=>
+          old.url===item.url&&old.type===item.type&&old.mode===item.mode&&old.audio===item.audio))
+        if(extra.length){
+          available.current=[...available.current,...extra]
+          setSources(available.current)
+        }
+      }).catch(()=>{request=undefined /* Allow an on-error retry if background discovery failed. */ })
+      return request
+    }
+    completeSources.current=complete
+    // Join the server's active resolution before the last checks finish.
+    const timer=window.setTimeout(complete,0)
+    return ()=>{
+      window.clearTimeout(timer)
+      controller.abort()
+      completeSources.current=null
+    }
+  },[streams.pending,reference,episode])
+  useEffect(()=>{
+    if(historyId.current||!mediaId)return
+    historyId.current=mediaId
+    if(!saved)return
+    version.current=saved.version
+    // Late history must neither move an active viewer nor overwrite their
+    // saved position with playback started before the lookup completed.
+    if(interacted.current||manualChoice.current){
+      if(saved.position_seconds>0){
+        protectHistory.current=saved
+      }
+      return
+    }
+    previousDuration.current=saved.duration_seconds
+    position.current=saved.position_seconds<saved.duration_seconds?saved.position_seconds:0
+    subtitle.current=saved.subtitle_language
+    const preferred=available.current.findIndex(item=>item.audio===saved.audio_language)
+    if(preferred>=0&&preferred!==source){
+      const task=window.setTimeout(()=>{
+        if(!interacted.current&&!manualChoice.current)setSource(preferred)
+      },0)
+      return ()=>window.clearTimeout(task)
+    }
+    const player=playerRef.current
+    if(player&&metadataReady.current&&position.current>0&&player.duration()===saved.duration_seconds){
+      player.currentTime(position.current)
+    }
+    if(player&&saved.subtitle_language!==undefined){
+      const tracks=player.textTracks() as unknown as ArrayLike<TextTrack>
+      for(let i=0;i<tracks.length;i++){
+        if(tracks[i].kind==='subtitles')tracks[i].mode=tracks[i].language===saved.subtitle_language?'showing':'disabled'
+      }
+    }
+  },[mediaId,saved,source])
+  useEffect(()=>{
     if(failed||!stream)return
     const el=document.createElement('video-js')
     el.className='video-js alcor-video'
     host.current!.appendChild(el)
     const controller=new AbortController()
     if(stream.url.startsWith('https://'))el.setAttribute('crossorigin','anonymous')
-    const player=videojs(el,{controls:true,fill:true,playsinline:true,preload:'metadata',poster,
+    const connection=(navigator as Navigator & {connection?:{saveData?:boolean;effectiveType?:string}}).connection
+    const conserve=connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType??'')
+    const player=videojs(el,{controls:true,fill:true,playsinline:true,preload:conserve?'metadata':'auto',poster,
       controlBar:{skipButtons:{backward:10,forward:10},volumePanel:{inline:false},remainingTimeDisplay:false},
       userActions:{hotkeys:true},playbackRates:[0.5,0.75,1,1.25,1.5,1.75,2],
       sources:[{src:stream.url,type:stream.type}],
@@ -252,31 +322,31 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
       if(controller.signal.aborted||player.isDisposed())return
       attempts.current.add(source)
       if(!manualChoice.current){
-        const tried=new Set([...attempts.current].map(i=>sources[i].server))
-        const matches=(candidate:typeof stream,i:number)=>
-          !attempts.current.has(i)&&candidate.audio===stream.audio&&candidate.mode===stream.mode
-        const other=sources.findIndex((candidate,i)=>matches(candidate,i)&&!tried.has(candidate.server))
-        const next=other>=0?other:sources.findIndex(matches)
-        if(next>=0)return setSource(next)
-      }
-      if(!manualChoice.current&&streams.pending&&!checked.current){
-        checked.current=true
-        setStatus('checking')
-        const late=await resolveSources(reference,episode,controller.signal).catch(()=>null)
-        if(controller.signal.aborted)return
-        const extra=late?.sources.filter(s=>!sources.some(old=>old.url===s.url&&old.type===s.type&&
-          old.mode===s.mode&&old.audio===s.audio))??[]
-        const match=extra.findIndex(s=>s.mode===stream.mode&&s.audio===stream.audio)
-        if(extra.length)setSources([...sources,...extra])
-        if(match>=0){
+        const fallback=()=>{
+          const options=available.current
+          const tried=new Set([...attempts.current].map(i=>options[i].server))
+          const matches=(candidate:typeof stream,i:number)=>
+            !attempts.current.has(i)&&candidate.audio===stream.audio&&candidate.mode===stream.mode
+          const other=options.findIndex((candidate,i)=>matches(candidate,i)&&!tried.has(candidate.server))
+          return other>=0?other:options.findIndex(matches)
+        }
+        let next=fallback()
+        if(next<0&&completeSources.current){
+          setStatus('checking')
+          await completeSources.current()
+          if(controller.signal.aborted||manualChoice.current)return
+          next=fallback()
+        }
+        if(next>=0){
           setStatus('ready')
-          return setSource(sources.length+match)
+          return setSource(next)
         }
       }
       setStatus('failed')
     })
     player.one('loadedmetadata',()=>{
       loaded=true
+      metadataReady.current=true
       player.playbackRate(rate.current)
       syncQualities()
       const duration=player.duration()??0
@@ -286,8 +356,9 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
     })
     player.on('loadeddata',syncQualities)
     player.on('ratechange',()=>{if(loaded)rate.current=player.playbackRate()??1})
-    player.on('play',()=>{continuePlaying.current=true})
-    player.on('playing',()=>{started=true;continuePlaying.current=true;syncQualities()})
+    player.on('play',()=>{interacted.current=true;continuePlaying.current=true})
+    player.on('seeking',()=>{if(!historyId.current)interacted.current=true})
+    player.on('playing',()=>{interacted.current=true;started=true;continuePlaying.current=true;syncQualities()})
     function checkpoint(){
       if(!loaded||!started||player.isDisposed())return
       const duration=player.duration()??0
@@ -298,12 +369,22 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
       subtitle.current=null
       const tracks=player.textTracks() as unknown as ArrayLike<TextTrack>
       for(let i=0;i<tracks.length;i++)if(tracks[i].mode==='showing')subtitle.current=tracks[i].language
-      if(!account||!mediaId||blocked.current)return
+      const destination=historyId.current
+      if(!account||!destination||blocked.current)return
+      const guard=protectHistory.current
+      if(guard){
+        if(guard.duration_seconds!==duration||position.current<guard.position_seconds){
+          setUnsaved(true)
+          return
+        }
+        protectHistory.current=undefined
+        setUnsaved(false)
+      }
       const data={reference,episode_key:episode,position_seconds:position.current,duration_seconds:duration,
         audio_language:stream.audio,subtitle_language:subtitle.current}
       queue.current=queue.current.then(async()=>{
         if(blocked.current)return
-        const result=await api<{version:number}>('/me/playback/'+mediaId,{method:'PUT',accountId:account,
+        const result=await api<{version:number}>('/me/playback/'+destination,{method:'PUT',accountId:account,
           keepalive:true,body:JSON.stringify({...data,version:version.current})})
         version.current=result.version
         void client.invalidateQueries({queryKey:['private',account,'playback']})
@@ -322,10 +403,11 @@ function Player({reference,episode,account,streams,saved,mediaId,poster,provider
       clearInterval(timer)
       window.removeEventListener('pagehide',checkpoint)
       player.off('pause',paused)
+      metadataReady.current=false
       playerRef.current=null
       player.dispose()
     }
-  },[account,client,episode,failed,mediaId,poster,reference,source,sources,stream,streams])
+  },[account,client,episode,failed,poster,reference,source,stream,streams])
   return <>
     <div data-vjs-player className={`watch-player-frame${menuOpen?' menu-open':''}`}>
       <div className="watch-host" hidden={status!=='ready'} ref={host}/>

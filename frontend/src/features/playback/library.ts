@@ -11,7 +11,7 @@ export const enabled=import.meta.env.VITE_PLAYBACK_ENABLED!=='false'
 export const historyEnabled=import.meta.env.VITE_PLAYBACK_HISTORY_ENABLED!=='false'
 export const watchPath=(ref:string,key:string)=>'/anime/'+encodeURIComponent(ref)+'/watch?episode='+encodeURIComponent(key)
 export function useInventory(ref:string,active=true){
-  return useQuery({queryKey:['public','playback',ref],enabled:enabled&&active&&!!ref,retry:false,
+  return useQuery({queryKey:['public','playback',ref],enabled:enabled&&active&&!!ref,retry:false,staleTime:60000,
     queryFn:({signal})=>api<Listing[]>('/playback/media/'+encodeURIComponent(ref)+'/episodes',{signal})})
 }
 export function useRecent(active=true){

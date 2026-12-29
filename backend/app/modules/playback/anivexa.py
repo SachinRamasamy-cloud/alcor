@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from ipaddress import IPv6Address, ip_address
 from pathlib import Path
+from threading import Lock
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -14,6 +15,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 
 from app.core.errors import AppError
+from app.modules.playback.native_race import NativeRaces
 from app.modules.playback.provider import (
     VIDEO_TYPE,
     Caption,
@@ -366,6 +368,8 @@ class PlaybackLibrary(LocalProvider):
         seen = set()
         self.rules = []
         self.resolved_audio = {}
+        self.races = NativeRaces()
+        self.audio_lock = Lock()
         if manifest.lstrip().startswith(b"{"):
             if json.loads(manifest) == {"providers": "all"}:
                 self.rules = "all"
@@ -415,13 +419,18 @@ class PlaybackLibrary(LocalProvider):
                 listings.append(rows[0].listing.model_copy(update={"modes": modes}))
         return listings
 
-    def resolve(self, ref, key, origin: str | None = None):
+    def resolve(self, ref, key, origin: str | None = None, *, complete: bool = False):
         if self.rules and (ref, key) not in self.entries and re.fullmatch(r"[1-9][0-9]{0,8}", key):
-            self.resolved_audio.pop((ref, key), None)
+            if self.rules != "all":
+                self.resolved_audio.pop((ref, key), None)
             rows = discover(ref, self.rules, key).get(key)
             if rows:
                 pending = False
-                if self.rules == "all":
+                if self.rules == "all" and origin:
+                    sources, pending = self.races.resolve(
+                        rows, origin, complete, streams_for, is_browser_playable, _PROBES
+                    )
+                elif self.rules == "all":
                     with ThreadPoolExecutor() as pool:
                         groups = list(pool.map(streams_for, rows))
                         slow = [
@@ -438,7 +447,13 @@ class PlaybackLibrary(LocalProvider):
                     raise AppError(
                         503, "PROVIDER_UNAVAILABLE", "Episode unavailable.", retryable=True
                     )
-                self.resolved_audio[ref, key] = frozenset(s.audio for s in sources)
+                # An early response and a late refresh can finish in either order.
+                # Keep validated audio IDs for this manifest snapshot, never source URLs.
+                with self.audio_lock:
+                    audio = frozenset(s.audio for s in sources)
+                    if self.rules == "all":
+                        audio |= self.resolved_audio.get((ref, key), frozenset())
+                    self.resolved_audio[ref, key] = audio
                 return Streams(sources=sources, subtitles=[], pending=pending)
         variants = self.remote.get((ref, key))
         if not variants or variants[0].released_at > datetime.now(UTC):

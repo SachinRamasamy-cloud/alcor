@@ -1,4 +1,5 @@
 import socket
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -100,12 +101,16 @@ def test_require_browser_access_even_for_mp4(network, status, allow, mime, ok):
     assert len(calls) == 1
 
 
+def connector(name):
+    return SimpleNamespace(provider=name, mode="sub", watch=f"watch/{name}/1/sub/{name}-1", key="1")
+
+
 def test_late_provider_after_blocked_media(monkeypatch):
     library = anivexa.PlaybackLibrary(None, b'{"providers":"all"}', None, None)
-    monkeypatch.setattr(anivexa, "discover", lambda *a: {"1": ["blocked", "slow"]})
+    monkeypatch.setattr(anivexa, "discover", lambda *a: {"1": [connector("blocked"), connector("slow")]})
     slow = iter([None, [video()]])
     monkeypatch.setattr(
-        anivexa, "streams_for", lambda row: next(slow) if row == "slow" else [video(URL + "bad")]
+        anivexa, "streams_for", lambda row: next(slow) if row.provider == "slow" else [video(URL + "bad")]
     )
     monkeypatch.setattr(anivexa, "is_browser_playable", lambda source, origin: source.url == URL)
     result = library.resolve("anilist-1", "1", ORIGIN)
@@ -136,7 +141,7 @@ def test_probe_only_uses_allowlisted_browser_origin(monkeypatch):
     app = create_app(Settings(_env_file=None, app_env="test", allowed_origins=[ORIGIN]))
     library = anivexa.PlaybackLibrary(None, b'{"providers":"all"}', None, None)
     app.dependency_overrides[provider] = lambda: library
-    monkeypatch.setattr(anivexa, "discover", lambda *args: {"1": ["one"]})
+    monkeypatch.setattr(anivexa, "discover", lambda *args: {"1": [connector("one")]})
     monkeypatch.setattr(anivexa, "streams_for", lambda row: [video()])
     probes = []
     monkeypatch.setattr(
