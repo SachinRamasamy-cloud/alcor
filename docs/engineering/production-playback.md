@@ -83,3 +83,11 @@ Owner confirmed production tracker clearance and approved enabling AniList. Conf
 Verified application settings on the host, Supabase public signing keys (200) and fetch_media(152677) title. Public HTTPX with Pages Origin returned /api/v1/health, /ready and /playback/health 200 and unauthenticated POST /me/media/resolve 401. Loopback 4001/health native true. No live signed-in end-to-end claim.
 
 Chrome guest diagnostic (frontend, node with playwright chromium channel chrome). Loaded Pages /anime/anilist-152677/watch?episode=1. In isolated test sessions intercepted only the playback resolve POST locally and supplied the staged resolver response via SSH or an explicit public control. The staged AniHQ candidate failed browser CORS. MDN CC0 flower.mp4 played and sought to 3s (177 frames observed), Mux test-streams x36xhzz HLS played and sought to 80s (194 frames). No fixtures served to users. The official episode alternative is https://www.crunchyroll.com/watch/GE00389819ENUS/to-see-you-once-more. Account and regional availability unverified.
+
+### IB-29 engineering review | 2026-12-29
+
+The owner confirmed “I reviewed and accept the diff” for the pending IB-29 candidate on `fix/instabox-playback-readiness`. The code and tests span `13770f6..4acd354` (readiness L2, playback checks L4). The branch tip at review, `908c580`, adds only engineering evidence.
+
+Windows verification at `908c580` passed. From the repository root, `git diff --check 13770f6..908c580` and `node --test scripts/anivexa-discovery.test.mjs` (7 passed). From `backend`, `.venv/Scripts/ruff.exe check app/modules/playback app/routing.py tests/test_playback_probe.py tests/test_cold_readiness.py` and `.venv/Scripts/python.exe -m pytest -m "not integration" -q -rs --tb=short --disable-warnings` (247 passed, 1 skipped for Windows symlink privileges, 52 deselected, 1 warning).
+
+Engineering review accepted. The prior browser test for AniList 152677 episode 1 still shows zero decoded frames. Signed-in validation and rollout of the reviewed code remain unverified. This review record changes no release decision.
