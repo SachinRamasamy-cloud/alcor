@@ -429,3 +429,57 @@ def test_only_slow_native_provider_gets_one_more_wait(tmp_path, monkeypatch):
         assert calls == [WATCH, WATCH]
         assert c.post(BASE + "/resolve", json=BODY).status_code == 503
         assert calls == [WATCH] * 4
+
+
+@pytest.mark.parametrize(
+    "failure", [503, "timeout", b"[1]", b"invalid", pytest.param(b" " * 4_000_001, id="oversize")]
+)
+def test_native_inventory_failure_is_retryable_not_absence(tmp_path, monkeypatch, failure):
+    path = tmp_path / "all.json"
+    path.write_text('{"providers":"all"}')
+    reply = failure
+
+    def request(req):
+        assert str(req.url) == "http://127.0.0.1:4001/episodes/6654"
+        if reply == "timeout":
+            raise anivexa.httpx.ReadTimeout("unavailable")
+        if reply == 503:
+            return anivexa.httpx.Response(503)
+        return anivexa.httpx.Response(200, content=reply)
+
+    monkeypatch.setattr(anivexa.httpx.HTTPTransport, "handle_request", lambda _, req: request(req))
+    with client(path) as c:
+        url = f"{BASE}/media/{REF}/episodes"
+        for result in [c.get(url), c.post(BASE + "/resolve", json=BODY)]:
+            assert result.status_code == 503
+            assert result.json()["error"]["code"] == "PROVIDER_UNAVAILABLE"
+            assert result.json()["error"]["retryable"] is True
+        reply = b"{}"
+        assert c.get(url).json() == []
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 404
+        episode = dict(number=1, airDate="2020-01-01", audio="sub", id=WATCH)
+        reply = json.dumps({"commons": {"episodes": {"sub": [episode]}}}).encode()
+        assert c.get(url).json()[0]["key"] == "1"
+
+
+def test_native_outage_keeps_local_episodes(tmp_path, monkeypatch):
+    path = tmp_path / "all.json"
+    path.write_text('{"providers":"all"}')
+    local = tmp_path / "local.json"
+    (tmp_path / "test.mp4").write_bytes(b"local")
+    entry = dict(
+        reference=REF,
+        key="1",
+        label="1",
+        released_at="2001-01-01T00:00:00Z",
+        sources=[dict(file="test.mp4")],
+    )
+    local.write_text(json.dumps([entry]))
+
+    def offline(*args, **kwargs):
+        raise anivexa.httpx.ConnectError("offline")
+
+    monkeypatch.setattr(anivexa.httpx, "stream", offline)
+    with client(path, str(local)) as c:
+        assert c.get(f"{BASE}/media/{REF}/episodes").json()[0]["key"] == "1"
+        assert c.post(BASE + "/resolve", json=BODY).status_code == 200

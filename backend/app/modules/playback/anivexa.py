@@ -80,12 +80,13 @@ class Mapping(EpisodeIdentity):
 
 
 def fetch(path, port=4000):
+    inventory = bool(re.fullmatch(r"episodes/[0-9]+", path))
     try:
         with httpx.stream(
             "GET",
             f"http://127.0.0.1:{port}/" + path,
             trust_env=False,
-            timeout=60 if re.fullmatch(r"episodes/[0-9]+", path) else 12,
+            timeout=60 if inventory else 12,
             follow_redirects=False,
         ) as response:
             response.raise_for_status()
@@ -93,14 +94,19 @@ def fetch(path, port=4000):
             for chunk in response.iter_bytes():
                 content.extend(chunk)
                 if len(content) > 4_000_000:
-                    return {}
+                    raise ValueError("Resolver response too large")
             data = json.loads(content)
-            return data if isinstance(data, dict) else {}
+            if isinstance(data, dict):
+                return data
     except httpx.ReadTimeout:
         # The native worker may still be resolving the exact watch path.
-        return None if port == 4001 and path.startswith("watch/") else {}
+        if port == 4001 and path.startswith("watch/"):
+            return None
     except (httpx.HTTPError, ValueError, RecursionError):
-        return {}
+        pass
+    if port == 4001 and inventory:
+        raise AppError(503, "PROVIDER_UNAVAILABLE", "Inventory unavailable.", retryable=True)
+    return {}
 
 
 def matching(row, responses):
@@ -397,7 +403,13 @@ class PlaybackLibrary(LocalProvider):
                     modes.append(row.mode)
             if modes:
                 listings.append(variants[0].listing.model_copy(update={"modes": modes}))
-        for key, rows in sorted(discover(ref, self.rules).items(), key=lambda pair: int(pair[0])):
+        try:
+            discovered = discover(ref, self.rules)
+        except AppError as exc:
+            if listings and exc.code == "PROVIDER_UNAVAILABLE":
+                return listings
+            raise
+        for key, rows in sorted(discovered.items(), key=lambda pair: int(pair[0])):
             if (ref, key) not in self.entries:
                 modes = list(dict.fromkeys(row.mode for row in rows))
                 listings.append(rows[0].listing.model_copy(update={"modes": modes}))
