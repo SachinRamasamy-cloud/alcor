@@ -45,7 +45,9 @@ def create_api(*, lifespan=None):
             await request.app.state.limiter.redis.ping()
 
         try:
-            await asyncio.wait_for(dependencies(), timeout=3)
+            # Cold TLS + SELECT 1 on Instabox takes about 5.5s. Leave two
+            # seconds of the browser's eight-second budget for transport.
+            await asyncio.wait_for(dependencies(), timeout=6)
         except Exception as exc:
             raise AppError(503, "BACKEND_WAKING", "Personal services are not ready.", retryable=True) from exc
         return {"status": "ready"}
