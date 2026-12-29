@@ -442,3 +442,9 @@ Verification on Windows (exit 0). npm.cmd test -- src/shared/auth src/pages/call
 ### IB-29 | Browser verification
 - Staged server screening accepted one AniHQ URL for 152677/1. Chrome rejected it for missing CORS permission, zero frames. Viewer and server access differ, exact upstream decision unknown. Browser-only controls for MP4 and HLS passed including seeking. No proxy or provider workaround added.
 - Browser extension host unavailable during computer-use session lookup. No signed-in ALCOR window identified from native inventory. Used anonymous HTTP and Chrome tests plus server configuration, JWKS and metadata checks. Signed-in resolution unverified.
+
+### IB-29 | Production rollout, 2026-12-29
+- Historical object `49c8fa3` was unavailable locally. Used the deployed file hashes to establish the baseline at `13770f6^`. SSH shell quoting affected an initial line-ending conversion and a sudo policy filter. Python over stdin verified normalized bytes and policy. Generic sudo validation requested a password, while the actual noninteractive service checks and restart succeeded.
+- GNU tar reported two modification time differences in the Python backup. All three archived files matched byte for byte. Recreated with GNU tar and verified with `tar dzf` before deployment.
+- GitHub Actions run 52492810095 failed all three jobs before step execution due to an account billing lock. Local backend, Node, scoped lint and live smoke checks ran separately. Hosted CI requires billing resolution and a rerun.
+- Live Pages Chrome test for 152677/1 received HTTP 200 and one source. Play produced a CORS error, zero frames and Retry. This reproduces the staged limitation. No provider delivery change or browser bypass was deployed.
