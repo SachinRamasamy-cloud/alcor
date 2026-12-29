@@ -1,10 +1,10 @@
 import {SelectMenu} from '../shared/ui/select-menu'
-import {useQueryClient} from '@tanstack/react-query'
+import {useQuery,useQueryClient} from '@tanstack/react-query'
 import { DiscoveryControls } from '../features/discovery'
 import { SpoilerText } from '../features/preferences'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowRight, ChevronRight, Star, ArrowUpRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, Star, ArrowUpRight } from 'lucide-react'
 import { useCatalogue, useEpisodes, useGenres, useHome, useMedia, SearchField } from '../features/catalogue'
 import { ContinueSections } from '../widgets/continue'
 import {enabled as playbackEnabled,mergeEpisodes,useInventory,watchPath,useRecent,resumeText} from '../features/playback/library'
@@ -25,10 +25,11 @@ import {useBackend} from '../shared/api/backend'
 import {discoveryLink,DiscoveryNotice} from '../features/catalogue/visibility'
 import {useDiscoveryShelves} from '../features/catalogue/shelf-refill'
 import {useDiscoveryMode} from '../features/catalogue/policy'
-import {HomeDiscovery} from '../widgets/discovery-home'
+import {HomeDiscovery,HomeHighlights} from '../widgets/discovery-home'
+import {aniShelfWindow,type ShelfWindow} from '../shared/api/anilist'
 import {popularCandidates} from '../features/catalogue/popular-cache'
 import {HomePersonalShelves,SimilarShelf} from '../features/recommendations/views'
-import {TrailerButton,TrailerPreview} from '../features/trailer'
+import {TrailerPreview} from '../features/trailer'
 import './details.css'
 import {HomeHero} from '../widgets/home-hero'
 import type {DiscoveryMode} from '../features/catalogue/policy'
@@ -59,6 +60,33 @@ export function HomePage() {
   const [params]=useSearchParams(),mode=useDiscoveryMode(params)
   return <div className="shell"><PageTitle title={t('nav.home')}/><HomeShelves mode={mode}/></div>
 }
+function GenreCards({genres,anime,mode,enabled}:{genres:string[];anime:Media[];mode:DiscoveryMode;enabled:boolean}){
+  const queries=useQueryClient()
+  const highlights=useQuery({queryKey:['public','anilist','shelf-window','home-highlights',1],enabled,queryFn:({signal})=>aniShelfWindow('home-highlights',1,signal),staleTime:300000,retry:false})
+  const discovery=queries.getQueryData<ShelfWindow>(['public','anilist','shelf-window','home-discovery',1])
+  const pool=[...new Map([...anime,...Object.values(highlights.data??{}).flatMap(shelf=>shelf.items),...Object.values(discovery??{}).flatMap(shelf=>shelf.items)].filter(item=>item.banner_url||item.image_url).map(item=>[item.id,item])).values()]
+  const used=new Set<string>()
+  const cards=genres.map((genre,index)=>{
+    const matching=pool.filter(item=>item.genres.some(value=>value.toLowerCase()===genre.toLowerCase()))
+    const pick=matching.find(item=>!used.has(item.id)&&item.banner_url)??matching.find(item=>!used.has(item.id))??matching[0]??pool.find(item=>!used.has(item.id)&&item.banner_url)??pool.find(item=>!used.has(item.id))??pool[index%Math.max(1,pool.length)]
+    if(pick)used.add(pick.id)
+    return {genre,number:String(index+1).padStart(2,'0'),image:pick?.banner_url||pick?.image_url||null}
+  })
+  return <section className="home-section genre-section">
+    <div className="section-heading"><h2>{t('home.genres')}</h2></div>
+    <div className="genre-rail" role="region" aria-label={t('home.genres')} tabIndex={0}>
+      {cards.map(({genre,number,image})=><Link key={genre} className="genre-card" to={discoveryLink(`/anime?genre=${encodeURIComponent(genre)}`,mode)}>
+        {image&&<img className="genre-card-bg" src={image} alt="" loading="lazy" onError={event=>{event.currentTarget.hidden=true}}/>}
+        <span className="genre-card-shade" aria-hidden="true"/>
+        <span className="genre-card-content">
+          <span className="genre-number">{number}</span>
+          <span className="genre-name">{genre}</span>
+          <ArrowRight size={16} aria-hidden="true"/>
+        </span>
+      </Link>)}
+    </div>
+  </section>
+}
 function HomeShelves({mode}:{mode:DiscoveryMode}) {
   const home = useHome()
   const queries=useQueryClient()
@@ -73,8 +101,9 @@ function HomeShelves({mode}:{mode:DiscoveryMode}) {
     {visibility.limited.length>0&&<p className="coverage-note">{t('discovery.shelfWindow')} <Link to={discoveryLink('/search',mode)}>{t('home.all')}</Link></p>}
     <HomePersonalShelves mode={mode} enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
     <HomeDiscovery mode={mode} position="before-popular" enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
+    <HomeHighlights mode={mode} enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
     <Section title="home.popularAnime" to={discoveryLink('/search?type=anime&sort=popular',mode)} items={anime} />
-    <section className="home-section genre-section"><div className="section-heading"><h2>{t('home.genres')}</h2></div><div className="genre-grid">{home.data.genres.slice(0, 8).map((genre, i) => <Link key={genre} to={discoveryLink(`/anime?genre=${encodeURIComponent(genre)}`,mode)}><span className="genre-number">{String(i + 1).padStart(2, '0')}</span><span>{genre}</span><ArrowRight size={17} /></Link>)}</div></section>
+    <GenreCards genres={home.data.genres} anime={anime} mode={mode} enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
     <Section title="home.popularManga" to={discoveryLink('/search?type=manga&sort=popular',mode)} items={manga} />
     <HomeDiscovery mode={mode} position="after-manga" enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
   </>
@@ -154,12 +183,12 @@ export function DetailsPage() {
   const status=media.status&&['FINISHED','RELEASING','NOT_YET_RELEASED','HIATUS','CANCELLED'].includes(media.status)?t(releaseKey):media.status??t('media.notAvailable')
   const facts=<dl className="detail-info-panel" aria-label={t('media.relatedInfo')}><div><dt>{t('catalogue.format')}</dt><dd>{media.format??t('media.notAvailable')}</dd></div><div><dt>{t('media.status')}</dt><dd>{status}</dd></div><div><dt>{t('catalogue.year')}</dt><dd>{media.year??t('media.notAvailable')}</dd></div><div><dt>{t(mediaType==='anime'?'media.episodes':'media.chapters')}</dt><dd>{media.total_units??t('media.notAvailable')}</dd></div><div><dt>{t('media.studio')}</dt><dd>{media.studios?.join(', ')||t('media.notAvailable')}</dd></div></dl>
   return <div className="details-page"><PageTitle title={media.title}/>
-    <div className={`detail-banner${media.banner_url?' has-image':''}`} style={media.banner_url?{backgroundImage:`url("${media.banner_url}")`}:undefined}>{mediaType==='anime'&&<TrailerPreview key={id} media={media}/>}<div className="detail-banner-shade"/><div className="shell detail-banner-inner"><Link className="detail-back" to={`/${mediaType}`}>{t('common.back')}</Link>{mediaType==='anime'&&<TrailerButton key={id} media={media}/>}</div></div>
+    <div className={`detail-banner${media.banner_url?' has-image':''}`} style={media.banner_url?{backgroundImage:`url("${media.banner_url}")`}:undefined}>{mediaType==='anime'&&<TrailerPreview key={id} media={media} embedBanner/>}<div className="detail-banner-shade"/><div className="shell detail-banner-inner"><Link className="detail-back" to={`/${mediaType}`} aria-label={t('common.back')} title={t('common.back')}><ArrowLeft size={18} aria-hidden="true"/></Link></div></div>
     <div className="shell detail-body"><div data-media-source="" className="detail-intro" id="overview"><aside className="detail-sidebar"><div className="detail-poster"><Poster media={media} priority/></div><div className="detail-save-actions">
       {mediaType==='anime'&&playbackEnabled&&(inventory.isPending||episodes.isPending?
         <div className="grid gap-1 text-center text-xs text-muted">
-          <Button variant="secondary" disabled><Play size={16}/>{t('playback.play')}</Button>
-          <p role="status">{t('playback.checking')}</p>
+          <Button variant="secondary" disabled className="play-checking-button" aria-busy="true"><Play size={16}/>{t('playback.play')}</Button>
+          <span className="sr-only" role="status">{t('playback.checking')}</span>
         </div>:
         first?
         <Link className="button button-primary" to={watchPath(id,first)}><Play size={16}/>{resume?t('playback.resume',{time:resumeText(resume)}):t('playback.play')}</Link>:
@@ -168,9 +197,10 @@ export function DetailsPage() {
           {inventory.isError&&<button className="text-xs underline" onClick={()=>void inventory.refetch()}>{t('playback.recheck')}</button>}
         </div>:
         <div className="grid gap-1 text-center text-xs text-muted">
-          <Button variant="secondary" disabled aria-describedby="playback-status"><Play size={16}/>{t('playback.play')}</Button>
-          <p role="status" id="playback-status">{episodes.isPending||inventory.isFetching?t('playback.checking'):
-            inventory.isError?t('playback.checkFailed'):t('playback.empty')}</p>
+          <Button variant="secondary" disabled className={episodes.isPending||inventory.isFetching?'play-checking-button':undefined} aria-busy={episodes.isPending||inventory.isFetching||undefined} aria-describedby="playback-status"><Play size={16}/>{t('playback.play')}</Button>
+          {episodes.isPending||inventory.isFetching?
+            <span className="sr-only" role="status" id="playback-status">{t('playback.checking')}</span>:
+            <p role="status" id="playback-status">{inventory.isError?t('playback.checkFailed'):t('playback.empty')}</p>}
           {!episodes.isPending&&!inventory.isFetching&&<button className="underline underline-offset-2 hover:text-ink"
             onClick={()=>void inventory.refetch()}>{t('playback.recheck')}</button>}
         </div>)}

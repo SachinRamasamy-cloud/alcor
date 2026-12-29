@@ -50,6 +50,8 @@
   "media.cardScore": "{source} score: {score}",
   "home.featured": "Featured anime",
   "home.popularAnime": "Popular anime",
+  "home.newMovies": "New movies",
+  "home.topAnime": "Top rated anime",
   "home.popularManga": "Popular manga",
   "home.genres": "Browse by genre",
   "home.details": "View details",

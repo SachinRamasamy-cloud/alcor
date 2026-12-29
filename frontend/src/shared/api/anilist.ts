@@ -156,9 +156,10 @@ export async function aniBrowse(type:'anime'|'manga',signal?:AbortSignal):Promis
   return Object.fromEntries(browseSections(type).map(({key})=>[key,result[key].media.filter(item=>!item.isAdult).map(fromAniList)])) as BrowseData
 }
 
-export type ShelfKind='home'|'anime'|'manga'|'home-discovery'|'airing'
+export type ShelfKind='home'|'anime'|'manga'|'home-discovery'|'home-highlights'|'airing'
 export type ShelfWindow=Record<string,{items:Media[];hasMore:boolean}>
 const shelfSections=(kind:ShelfKind)=>kind==='home'?['anime','manga'].map(key=>({key,params:new URLSearchParams({type:key,sort:'popular'})})):
+  kind==='home-highlights'?[{key:'newMovies',params:new URLSearchParams({type:'anime',format:'Movie',sort:'year',released:'true'})},{key:'topAnime',params:new URLSearchParams({type:'anime',sort:'score'})}]:
   kind==='home-discovery'?[{key:'trending',params:new URLSearchParams({type:'anime',sort:'trending'})},{key:'airing',params:new URLSearchParams({type:'anime',sort:'popular',status:'RELEASING'})},{key:'upcoming',params:new URLSearchParams({type:'anime',sort:'popular',status:'NOT_YET_RELEASED'})}]:
     kind==='airing'?[{key:'airing',params:new URLSearchParams({type:'anime',sort:'popular',status:'RELEASING'})}]:browseSections(kind)
 // Public metadata only. No account identifiers, saved titles or credentials.
@@ -170,8 +171,9 @@ export async function aniShelfWindow(kind:ShelfKind,page:number,signal?:AbortSig
   const usesTomorrow=sections.some(section=>section.params.get('released')==='true')
   const queries=sections.map(({key,params})=>{
     const sort=params.get('sort')==='year'?'START_DATE_DESC':params.get('sort')==='score'?'SCORE_DESC':params.get('sort')==='trending'?'TRENDING_DESC':'POPULARITY_DESC'
+    const format=params.get('format')==='Movie'?', format: MOVIE':''
     const extra=params.get('released')==='true'?', status_not: NOT_YET_RELEASED, startDate_lesser: $tomorrow':params.has('status')?`, status: ${params.get('status')}`:''
-    return `${key}: Page(page: $page, perPage: 24) { pageInfo { hasNextPage } media(type: ${params.get('type')!.toUpperCase()}, isAdult: false, sort: ${sort}${extra}) { ${fields} } }`
+    return `${key}: Page(page: $page, perPage: 24) { pageInfo { hasNextPage } media(type: ${params.get('type')!.toUpperCase()}, isAdult: false, sort: ${sort}${format}${extra}) { ${fields} } }`
   })
   const result=await publicQuery<Record<string,{media:AniMedia[];pageInfo:{hasNextPage:boolean}}>>(
     `query AlcorShelfWindow($page: Int${usesTomorrow?', $tomorrow: FuzzyDateInt':''}) { ${queries.join('\n')} }`,

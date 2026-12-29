@@ -1,8 +1,10 @@
-.details-page .detail-banner{height:clamp(300px,46svh,540px);background-color:#26292c}
-.details-page .detail-banner-shade{background:linear-gradient(#080b1080,transparent 46%,#fff 100%)}
-.details-page .detail-banner-inner{padding-top:100px;display:flex;justify-content:space-between;gap:10px}
+.details-page{--banner-base:clamp(300px,46svh,540px);--banner-tall:clamp(460px,70svh,760px)}
+.details-page .detail-banner{position:relative;overflow:hidden;height:var(--banner-tall);background-color:#26292c}
+.details-page .detail-banner-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#080b1080 0%,transparent 35%,#ffffffd9 72%,#fff 100%)}
+.details-page .detail-banner-inner{position:relative;z-index:2;padding-top:100px;display:flex;justify-content:space-between;gap:10px}
+.details-page .detail-body{position:relative;z-index:2;margin-top:calc(var(--banner-base) - var(--banner-tall))}
 .detail-banner .trailer-trigger,.detail-banner .preview-options button{background:#101214cf}
-.detail-banner .preview-options{top:auto;bottom:24%;right:5%}
+.detail-banner .preview-options{top:auto;bottom:calc(var(--banner-tall) - var(--banner-base) + 28px);right:5%;z-index:3}
 .details-page .detail-main h1{font-size:clamp(32px,4vw,56px);letter-spacing:-.045em;line-height:1.12;overflow-wrap:anywhere}
 .details-page .detail-main{padding-top:0}
 .details-page .detail-poster{border:4px solid white;border-radius:18px;box-shadow:0 16px 42px #121a251c}
@@ -10,8 +12,13 @@
 .details-page .detail-section-nav a{font-weight:600}
 .details-page .airing-date{margin-top:18px;font-size:14px;font-weight:500}
 .details-page .episode-section,.details-page .personal-media-section{scroll-margin-top:96px}
+.details-page .detail-save-actions .play-checking-button{opacity:.82;color:#f5f5f5;border-color:#9a9a9a;background:linear-gradient(110deg,#6e6e6e 0%,#6e6e6e 34%,#9e9e9e 50%,#6e6e6e 66%,#6e6e6e 100%);background-size:260% 100%;animation:play-bw-gradient 1.8s linear infinite}
+.details-page .detail-save-actions .play-checking-button svg{color:#f5f5f5}
+@keyframes play-bw-gradient{0%{background-position:130% 50%}100%{background-position:-130% 50%}}
+@media(prefers-reduced-motion:reduce){.details-page .detail-save-actions .play-checking-button{animation:none;background:#787878}}
 @media(max-width:767px){
-  .details-page .detail-banner{height:270px}
+  .details-page{--banner-base:270px;--banner-tall:clamp(300px,50svh,390px)}
+  .details-page .detail-banner{height:var(--banner-tall)}
   .details-page .detail-banner-inner{padding-top:90px}
   .details-page .detail-main{padding-top:24px}
   .details-page .detail-save-actions .button{white-space:normal;padding-inline:8px;line-height:1.35}

@@ -21,9 +21,65 @@ export function TrailerButton({media}:{media:Media}){
   </>
 }
 
-export function TrailerPreview({media}:{media:Media}){
-  const direct=trailerSource(media)?.direct
-  return direct?<Preview key={direct} url={direct}/>:null
+export function TrailerPreview({media,embedBanner=false}:{media:Media;embedBanner?:boolean}){
+  const source=trailerSource(media)
+  if(source?.direct)return <Preview key={source.direct} url={source.direct}/>
+  if(embedBanner&&source?.embed)return <EmbedBanner key={source.embed} embed={source.embed} title={media.title}/>
+  return null
+}
+
+function EmbedBanner({embed,title}:{embed:string;title:string}){
+  const frame=useRef<HTMLIFrameElement>(null)
+  const [paused,setPaused]=useState(false)
+  const [muted,setMuted]=useState(true)
+  const [loaded,setLoaded]=useState(false)
+  const videoId=embed.split('/').pop()??''
+  const params=new URLSearchParams({
+    autoplay:'1',
+    mute:'1',
+    loop:'1',
+    playlist:videoId,
+    controls:'0',
+    modestbranding:'1',
+    rel:'0',
+    iv_load_policy:'3',
+    playsinline:'1',
+    disablekb:'1',
+    fs:'0',
+    enablejsapi:'1',
+  })
+  function command(func:string){
+    frame.current?.contentWindow?.postMessage(JSON.stringify({event:'command',func,args:[]}),'https://www.youtube-nocookie.com')
+  }
+  function togglePause(){
+    const next=!paused
+    setPaused(next)
+    command(next?'pauseVideo':'playVideo')
+  }
+  function toggleMute(){
+    const next=!muted
+    setMuted(next)
+    command(next?'mute':'unMute')
+  }
+  return <>
+    <div className="trailer-embed-wrap" aria-hidden="true">
+      <iframe
+        ref={frame}
+        className="trailer-embed-frame"
+        style={{opacity:loaded?1:0}}
+        title={title+' trailer'}
+        src={`${embed}?${params}`}
+        allow="autoplay; encrypted-media; picture-in-picture"
+        referrerPolicy="strict-origin-when-cross-origin"
+        tabIndex={-1}
+        onLoad={()=>setLoaded(true)}
+      />
+    </div>
+    {loaded&&<div className="preview-options">
+      <button type="button" aria-label={paused?'Resume trailer':'Pause trailer'} onClick={togglePause}>{paused?<Play/>:<Pause/>}</button>
+      <button type="button" aria-label={muted?'Unmute trailer':'Mute trailer'} onClick={toggleMute}>{muted?<VolumeX/>:<Volume2/>}</button>
+    </div>}
+  </>
 }
 
 function Preview({url}:{url:string}){
