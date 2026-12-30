@@ -24,7 +24,7 @@ import { Button, ErrorState, InfiniteBatch, InfinitePages, Loading } from '../sh
 import {mediaIdentity,type InfiniteControls,type PagePosition} from '../shared/ui/infinite-list'
 import {useAuth} from '../shared/auth'
 import {useBackend} from '../shared/api/backend'
-import {discoveryLink,DiscoveryNotice} from '../features/catalogue/visibility'
+import {discoveryLink,DiscoveryNotice,HomeNotices} from '../features/catalogue/visibility'
 import {useDiscoveryShelves} from '../features/catalogue/shelf-refill'
 import {useDiscoveryMode} from '../features/catalogue/policy'
 import {HomeDiscovery,HomeHighlights} from '../widgets/discovery-home'
@@ -99,7 +99,7 @@ function HomeShelves({mode}:{mode:DiscoveryMode}) {
   if (home.error) return <div className="shell"><ErrorState error={home.error} retry={() => { void home.refetch() }} /></div>
   if(visibility.pending)return <div className="shell"><Loading variant="catalogue"/></div>
   const anime=visibility.shelves.anime??[],manga=visibility.shelves.manga??[]
-  return <>{!visibility.unavailable&&<HomeHero items={anime}/>}<div className="shell"><DiscoveryNotice unavailable={visibility.unavailable} refetch={visibility.refetch}/>
+  return <><HomeHero items={anime}/><div className="shell"><HomeNotices><DiscoveryNotice unavailable={visibility.unavailable} refetch={visibility.refetch}/>
     <ContinueSections />
     {visibility.refillError&&<ErrorState error={visibility.refillError} retry={()=>{void visibility.retryRefill()}}/>}
     {visibility.limited.length>0&&<p className="coverage-note">{t('discovery.shelfWindow')} <Link to={discoveryLink('/search',mode)}>{t('home.all')}</Link></p>}
@@ -110,7 +110,7 @@ function HomeShelves({mode}:{mode:DiscoveryMode}) {
     <GenreCards genres={home.data.genres} anime={anime} mode={mode} enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
     <Section title="home.popularManga" to={discoveryLink('/search?type=manga&sort=popular',mode)} items={manga} />
     <HomeDiscovery mode={mode} position="after-manga" enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
-  </div></>
+  </HomeNotices></div></>
 }
 
 const discoverPresets = [

@@ -4,6 +4,7 @@ import {MemoryRouter} from 'react-router-dom'
 import {MotionConfig} from 'motion/react'
 import {fromAniList} from '../shared/api/anilist'
 import {HomeHero} from './home-hero'
+vi.mock('../features/library',()=>({SaveButton:()=>null}))
 vi.mock('../features/preferences',()=>({SpoilerText:({children}:{children:React.ReactNode})=>children}))
 afterEach(()=>{cleanup();vi.useRealTimers()})
 const items=[1,2,3].map(id=>fromAniList({id,type:'ANIME',title:{english:'Story '+id},description:'Synopsis',status:id===1?'NOT_YET_RELEASED':'FINISHED',coverImage:{large:'https://s4.anilist.co/test.jpg'},bannerImage:'https://s4.anilist.co/banner.jpg'}))

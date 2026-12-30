@@ -12,32 +12,69 @@ export function BackendProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0)
   const queries = useQueryClient()
   useEffect(() => {
-    let active = true, timer: ReturnType<typeof setTimeout>
+    let ready = false, failures = 0, timer: ReturnType<typeof setTimeout>
     const controller = new AbortController()
-    const started = Date.now()
+    const delays = [2000, 4000, 8000]
+    // Retain a hard five-minute cap, including any in-flight request.
+    const deadline = setTimeout(() => {
+      clearTimeout(timer)
+      controller.abort()
+      setPhase('offline')
+    }, 300000)
     setBackendReady(false)
     async function check() {
       try {
+        // A development remount can cancel this probe before dispatch.
+        await Promise.resolve()
+        if (controller.signal.aborted) return
         const response = await fetch(`${import.meta.env.VITE_API_BASE_URL ?? ''}/api/v1/ready`, {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), credentials: 'omit', cache: 'no-store',
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]), credentials: 'omit', cache: 'no-store',
         })
         const body = response.ok ? await response.json() : null
         if (body?.status !== 'ready') throw new Error('not ready')
-        if (!active) return
+        if (controller.signal.aborted) return
+        clearTimeout(deadline)
+        ready = true
         setBackendReady(true); setPhase('ready')
         void queries.invalidateQueries({ queryKey: ['private'] })
       } catch {
-        if (!active) return
-        if (Date.now() - started >= 300000) setPhase('offline')
-        else timer = setTimeout(() => { void check() }, 12000)
+        if (controller.signal.aborted) return
+        timer = setTimeout(() => { void check() }, delays[failures++] ?? 12000)
       }
     }
     void check()
-    const lost = () => { setBackendReady(false); setPhase('waking'); setAttempt(value => value + 1) }
+    const lost = () => {
+      // Several private reads may fail together. Keep one recovery cycle.
+      if (!ready) return
+      ready = false
+      setBackendReady(false); setPhase('waking'); setAttempt(value => value + 1)
+    }
     window.addEventListener('alcor:backend-unavailable', lost)
-    return () => { active = false; controller.abort(); clearTimeout(timer); window.removeEventListener('alcor:backend-unavailable', lost) }
+    return () => { controller.abort(); clearTimeout(deadline); clearTimeout(timer); window.removeEventListener('alcor:backend-unavailable', lost) }
   }, [attempt, queries])
   const retry = useCallback(() => { setPhase('waking'); setAttempt(value => value + 1) }, [])
+  useEffect(() => {
+    if (phase !== 'offline') return
+    // No polling after the deadline. A return to this tab or a restored
+    // connection can start one new bounded cycle without reloading the app.
+    let resumed = false
+    function resume() {
+      if (resumed) return
+      resumed = true
+      retry()
+    }
+    function visible() {
+      if (document.visibilityState === 'visible') resume()
+    }
+    window.addEventListener('online', resume)
+    window.addEventListener('focus', resume)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      window.removeEventListener('online', resume)
+      window.removeEventListener('focus', resume)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [phase, retry])
   return <BackendContext.Provider value={{ ready: phase === 'ready', phase, retry }}>{children}</BackendContext.Provider>
 }
 

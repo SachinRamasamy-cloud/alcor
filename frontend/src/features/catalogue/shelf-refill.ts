@@ -35,7 +35,7 @@ export async function refillShelves(kind:ShelfKind,initial:Record<string,Media[]
 
 export function useDiscoveryShelves(kind:ShelfKind,initial:Record<string,Media[]>,mode:DiscoveryMode,partial=true){
   const {userId}=useAuth(),queries=useQueryClient()
-  const visibility=useDiscoveryVisibility(Object.values(initial).flat(),mode)
+  const visibility=useDiscoveryVisibility(Object.values(initial).flat(),mode,kind.startsWith('home'))
   const base=Object.fromEntries(Object.entries(initial).map(([key,items])=>[key,visibleTitles(items.filter(item=>visibility.items.some(candidate=>sameTitle(candidate,item))),[])]))
   const needsFill=partial&&visibility.personal&&!visibility.pending&&!visibility.unavailable&&Object.keys(base).some(key=>base[key].length<initial[key].length&&base[key].length<target(kind,key))
   const references=Object.values(initial).flat().map(item=>`${item.media_type}:${item.id}`).join(',')

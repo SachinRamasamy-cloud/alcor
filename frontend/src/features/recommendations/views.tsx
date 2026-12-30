@@ -15,7 +15,7 @@ import {useFavorites} from '../library/favorites'
 import {usePreferences,type Preferences} from '../preferences'
 import {tasteParams} from '../discovery/taste'
 import {BrowseShelf} from '../catalogue/shelf'
-import {DiscoveryNotice} from '../catalogue/visibility'
+import {DiscoveryNotice,useHomeNotices} from '../catalogue/visibility'
 import type {DiscoveryMode} from '../catalogue/policy'
 import {useRecommendationFeed} from './hooks'
 import {recommendationLink,type FeedKind} from './feed'
@@ -46,7 +46,9 @@ function FeedShelf({kind,type,mode,filters,seeds=[],knownFavorites=[],version,fa
   kind:FeedKind;type:'anime'|'manga';mode:DiscoveryMode;filters:URLSearchParams;seeds?:Media[];knownFavorites?:Media[];version:number;favoriteVersion?:number;favoriteCursor?:string;title:string;enabled?:boolean;controls?:ReactNode;
 }){
   const query=useRecommendationFeed({kind,type,mode,filters,seeds,knownFavorites,preferenceVersion:version,favoriteVersion,favoriteCursor,enabled})
-  const status=query.personalUnavailable?<DiscoveryNotice unavailable refetch={query.refetch}/>:query.isPending?<Loading variant="shelf"/>:query.error?<ErrorState error={query.error} retry={()=>{void query.refetch()}}/>:undefined
+  const home=useHomeNotices()
+  if(home&&query.personalUnavailable&&!query.data)return null
+  const status=query.personalUnavailable&&!home?<DiscoveryNotice unavailable refetch={query.refetch}/>:query.isPending?<Loading variant="shelf"/>:query.error&&!(home&&query.data&&query.personalUnavailable)?<ErrorState error={query.error} retry={()=>{void query.refetch()}}/>:undefined
   const items=query.data?.items.slice(0,12)??[],to=recommendationLink(kind,type,mode,{filters,seeds:seeds.map(seed=>kind==='similar'?`anilist-${seed.source_ids?.anilist}`:seed.id),version,favoriteCursor})
   const genres=filters.getAll('include_genres')
   const description=kind==='taste'&&genres.length?t('dashboard.basedOnGenres',{genres:genres.join(', ')}):undefined
@@ -67,8 +69,10 @@ function PersonalFeeds({type,mode,showFavorites=true,showTaste=true,enabled=true
     if(preferenceRevision>favoriteRevision)void queries.invalidateQueries({queryKey:['private',userId,'favorites']})
     else if(preferenceRevision<favoriteRevision)void queries.invalidateQueries({queryKey:['private',userId,'preferences']})
   },[preferenceRevision,favoriteRevision,readFailed,queries,userId])
-  if(!ready)return <DiscoveryNotice unavailable refetch={()=>{void preferences.refetch();void favorites.refetch()}}/>
-  if(preferences.error||favorites.error)return <>{[...(showFavorites?['recommendations.favorites' as const]:[]),...(showTaste?['dashboard.youMayLike' as const]:[])].map(title=><section className="home-section" key={title}><h2>{t(title)}</h2><ErrorState error={preferences.error??favorites.error} retry={()=>{void preferences.refetch();void favorites.refetch()}}/>{title==='recommendations.favorites'&&selection.cursor&&<button className="button button-secondary" onClick={()=>setSelection(previous=>({...previous,cursor:'',source:''}))}>{t('recommendations.firstFavorites')}</button>}</section>)}</>
+  const home=useHomeNotices()
+  const retained=home&&!ready&&preferences.data&&favorites.data&&preferenceRevision===favoriteRevision
+  if(!ready&&!retained)return <DiscoveryNotice unavailable refetch={()=>{void preferences.refetch();void favorites.refetch()}}/>
+  if(!retained&&(preferences.error||favorites.error))return <>{[...(showFavorites?['recommendations.favorites' as const]:[]),...(showTaste?['dashboard.youMayLike' as const]:[])].map(title=><section className="home-section" key={title}><h2>{t(title)}</h2><ErrorState error={preferences.error??favorites.error} retry={()=>{void preferences.refetch();void favorites.refetch()}}/>{title==='recommendations.favorites'&&selection.cursor&&<button className="button button-secondary" onClick={()=>setSelection(previous=>({...previous,cursor:'',source:''}))}>{t('recommendations.firstFavorites')}</button>}</section>)}</>
   if(!preferences.data||!favorites.data||preferenceRevision!==favoriteRevision)return <section className="home-section"><h2>{t(showFavorites?'recommendations.favorites':'dashboard.youMayLike')}</h2><Loading variant="shelf"/></section>
   const canonical=preferences.data.data.favorite_media_ids
   const current=favorites.data.data.filter(media=>canonical==null||canonical.includes(media.id))

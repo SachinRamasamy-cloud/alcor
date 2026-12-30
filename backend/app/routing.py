@@ -6,10 +6,10 @@ application remains app.main:app, with its authentication and rate-limit middlew
 
 import asyncio
 
-from fastapi import FastAPI, Request
-from sqlalchemy import text
+from fastapi import FastAPI, Request, Response
 
 from app.core.errors import AppError
+from app.infrastructure.readiness import check_dependencies
 from app.modules.catalogue.routes import router as catalogue_router
 from app.modules.collections.routes import router as collections_router
 from app.modules.discovery.routes import router as discovery_router
@@ -37,19 +37,18 @@ def create_api(*, lifespan=None):
     async def health() -> dict[str, str]:
         return {"status": "ok", "version": "0.1.0"}
 
-    @api.get("/api/v1/ready", tags=["system"])
-    async def ready(request: Request) -> dict[str, str]:
-        async def dependencies():
-            async with request.app.state.database.engine.connect() as connection:
-                await connection.execute(text("SELECT 1"))
-            await request.app.state.limiter.redis.ping()
+    # Overlapping browser tabs share a live check per worker, never a cached verdict.
+    in_flight: asyncio.Task[bool] | None = None
 
-        try:
-            # Cold TLS + SELECT 1 on Instabox takes about 5.5s. Leave two
-            # seconds of the browser's eight-second budget for transport.
-            await asyncio.wait_for(dependencies(), timeout=6)
-        except Exception as exc:
-            raise AppError(503, "BACKEND_WAKING", "Personal services are not ready.", retryable=True) from exc
+    @api.get("/api/v1/ready", tags=["system"])
+    async def ready(request: Request, response: Response) -> dict[str, str]:
+        nonlocal in_flight
+        if in_flight is None or in_flight.done():
+            state = request.app.state
+            in_flight = asyncio.create_task(check_dependencies(state.database, state.limiter))
+        if not await asyncio.shield(in_flight):
+            raise AppError(503, "BACKEND_WAKING", "Personal services are not ready.", retryable=True)
+        response.headers["Cache-Control"] = "no-store"
         return {"status": "ready"}
 
     return api

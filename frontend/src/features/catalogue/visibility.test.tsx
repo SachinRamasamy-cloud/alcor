@@ -18,11 +18,11 @@ vi.mock('../../features/preferences',()=>({SpoilerText:({children}:{children:Rea
 vi.mock('../../widgets/continue',()=>({ContinueSections:()=> <p>Continue Story 2</p>}))
 vi.mock('../../features/library',()=>({SaveButton:()=>null}))
 vi.mock('../../features/library/actions',()=>({CardActions:()=>null,CardStatus:()=>null}))
-vi.mock('.',()=>({useHome:()=>({data:{featured:titles[0],anime:titles,manga:[],genres:['Fantasy']},isPending:false})}))
 beforeEach(()=>{state.userId='a';state.ready=true;setTokenProvider(async()=>({token:'test-only',userId:state.userId!}))})
 afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.clearAllMocks();setTokenProvider(async()=>null)})
 function home(path='/?mode=new_to_me'){
   const queries=new QueryClient({defaultOptions:{queries:{retry:false}}})
+  queries.setQueryData(['public','anilist','home'],{featured:titles[0],anime:titles,manga:[],genres:['Fantasy'],is_partial:false})
   render(<QueryClientProvider client={queries}><MemoryRouter initialEntries={[path]}><HomePage/></MemoryRouter></QueryClientProvider>)
   return queries
 }
@@ -34,18 +34,18 @@ it('filters the Home hero and shelves together, preserves continue, and carries 
   expect(screen.queryByRole('article',{name:'Story 2'})).toBeNull()
   expect(screen.getByRole('article',{name:'Story 3'})).toBeVisible()
   expect(screen.getByText('Continue Story 2')).toBeVisible()
-  for(const link of screen.getAllByRole('link',{name:'View all'}))expect(link.getAttribute('href')).toContain('mode=new_to_me')
+  expect(screen.getByRole('link',{name:'Popular anime'}).getAttribute('href')).toContain('mode=new_to_me')
   expect(fetcher).toHaveBeenCalledOnce()
   expect(JSON.parse(fetcher.mock.calls[0][1]!.body as string).mode).toBe('new_to_me')
 })
-it('never flashes excluded candidates while history is loading or after a failed lookup',async()=>{
+it('waits for initial exclusions and labels the general catalogue when a cold lookup fails',async()=>{
   let complete!:(response:Response)=>void
   vi.stubGlobal('fetch',vi.fn(()=>new Promise<Response>(resolve=>{complete=resolve})))
   home();await waitFor(()=>expect(complete).toBeTypeOf('function'))
   expect(screen.queryByRole('article')).toBeNull()
   await act(async()=>complete(new Response('{"error":{"code":"UPSTREAM_UNAVAILABLE"}}',{status:503})))
   await waitFor(()=>expect(screen.getByRole('status')).toHaveTextContent('Personal filtering is temporarily unavailable'))
-  expect(screen.queryByRole('article')).toBeNull()
+  expect(screen.getByRole('article',{name:'Story 1'})).toBeVisible()
   expect(screen.getByText('Continue Story 2')).toBeVisible()
 })
 it('keeps the general catalogue available with an explicit warning while personal services sleep',async()=>{
