@@ -1,3 +1,4 @@
+import {retryAccountRead} from '../../shared/api/read-retry'
 import {useLayoutEffect,useRef} from 'react'
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query'
 import {Star} from 'lucide-react'
@@ -18,7 +19,7 @@ export function useFavorites(cursor=''){
   const params=new URLSearchParams({limit:'24'});if(cursor)params.set('cursor',cursor)
   return useQuery({queryKey:['private',userId,'favorites',cursor],enabled:Boolean(userId&&ready),
     queryFn:({signal})=>api<FavoritesPageData>(`/me/favorites?${params}`,{accountId:userId!,signal}),
-    staleTime:30000,refetchOnWindowFocus:true,retry:false})
+    staleTime:30000,refetchOnWindowFocus:true,retry:retryAccountRead})
 }
 function useFavoriteMembership(media:Media){
   const {userId}=useAuth(),{ready}=useBackend()

@@ -1,3 +1,4 @@
+import {retryAccountRead} from '../../shared/api/read-retry'
 import { useQuery } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
 import { useEffect,useState,type ReactNode } from 'react'
@@ -13,7 +14,7 @@ export type PreferencesRead=components['schemas']['PreferencesRead']
 export function usePreferences(){
   const {userId}=useAuth()
   const {ready}=useBackend()
-  return useQuery({queryKey:['private',userId,'preferences'],enabled:Boolean(userId&&ready),queryFn:({signal})=>api<PreferencesRead>('/me/preferences',{signal,accountId:userId!}),staleTime:30000})
+  return useQuery({queryKey:['private',userId,'preferences'],enabled:Boolean(userId&&ready),queryFn:({signal})=>api<PreferencesRead>('/me/preferences',{signal,accountId:userId!}),staleTime:30000,retry:retryAccountRead})
 }
 export function PreferenceEffects({children}:{children:ReactNode}){
   const query=usePreferences()

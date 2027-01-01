@@ -92,3 +92,14 @@ it('publishes replacements after eligibility, removes confirmed completion immed
   expect(publicCache.popular.items).toHaveLength(24)
   queries.clear()
 })
+
+it('skips the checked first anime window while still filling manga from page one',async()=>{
+  const source=vi.fn(async(page:number,keys?:string[])=>{
+    const key=page===1?'manga':'anime'
+    expect(keys).toEqual([key])
+    return {[key]:{items:titles(page*24+1,12),hasMore:false}}
+  })
+  const result=await refillShelves('home',{anime:[],manga:[]},'new_to_me','a',signal(),source,async()=>[],true)
+  expect(source).toHaveBeenCalledTimes(2)
+  expect(result.pools.anime[0].id).toBe('anilist-49')
+})

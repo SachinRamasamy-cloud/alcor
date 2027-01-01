@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Play } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -14,15 +14,25 @@ import { ErrorState } from '../shared/ui'
 type ContinueItem = { session_id:string;version:number;media:Media;summary:{next_key:string|null;caught_up:boolean} }
 
 function ContinueVideoCard({ row }: { row: Saved }) {
-  const media = useMedia('anime', row.reference)
-  const episodes = useEpisodes(row.reference, Boolean(media.data))
+  const link=useRef<HTMLAnchorElement>(null)
+  const [near,setNear]=useState(()=>typeof IntersectionObserver==='undefined')
+  useEffect(()=>{
+    if(near||!link.current)return
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting))setNear(true)
+    },{rootMargin:'240px 120px'})
+    observer.observe(link.current)
+    return ()=>observer.disconnect()
+  },[near])
+  const media = useMedia('anime', row.reference, near)
+  const episodes = useEpisodes(row.reference, near&&Boolean(media.data))
   const [failed, setFailed] = useState<string[]>([])
   const episode = episodes.data?.data.find(item => item.key === row.episode_key)
   const candidates = [episode?.image_url, media.data?.banner_url, media.data?.image_url].filter((url): url is string => Boolean(url && !failed.includes(url)))
   const thumbnail = candidates[0]
   const percent = row.duration_seconds > 0 ? Math.min(100, Math.max(0, (row.position_seconds / row.duration_seconds) * 100)) : 0
   const episodeTitle = episode?.title && episode.title !== row.title ? episode.title : null
-  return <Link to={watchPath(row.reference, row.episode_key)} className="continue-card">
+  return <Link ref={link} to={watchPath(row.reference, row.episode_key)} className="continue-card">
     <div className="continue-thumb">
       {thumbnail && <img src={thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(previous => [...previous, thumbnail])} />}
       <span className="continue-play" aria-hidden="true"><Play size={18} fill="currentColor" /></span>

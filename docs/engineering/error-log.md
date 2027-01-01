@@ -514,3 +514,21 @@ Demon Slayer TV and compilation movie records shared a MAL ID. Excluded
 conflicting TV/film formats, added a regression check and reconciled all 100
 routes against the revised index. A nine-second guest check found no video.
 Waiting for attachment and two advancing decoded samples confirmed playback.
+
+### Home recovery and shared cache
+The original delayed refill test lost Trending while Popular awaited replacements.
+The first request only returned 12 candidates. Independent sections and a larger
+candidate pool address both. The initial test failures were reproduced before
+editing the implementation. File lookups for home.tsx, loading.tsx and a styles
+subfolder resolved to pages/public.tsx, shared/ui/skeleton.tsx and widget CSS.
+The Chromium system launcher lacked its executable. Used temporary Chromium 138
+for the two browser widths. Redis was absent and Unix socket creation denied.
+Used a disposable loopback Redis from redislite instead. Its overcommit warning
+does not affect this non-persistent check. The existing Vite watch chunk size
+warning remains. Server latency and the live favourites failure are unverified.
+
+A stricter browser assertion caught a redundant page-one request for an empty
+manga shelf when all anime had been filtered. Limit the scan to depleted shelves.
+Both widths passed with the first replacement request on page two. The initial
+documentation URL was unavailable. The indexed AniList terms page identifies
+the mass-collection restriction and no project cache duration was extended.

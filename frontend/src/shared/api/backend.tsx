@@ -9,6 +9,7 @@ export { useBackend } from './backend-state'
 
 export function BackendProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<BackendState['phase']>('waking')
+  const [checking,setChecking]=useState(true)
   const [attempt, setAttempt] = useState(0)
   const queries = useQueryClient()
   useEffect(() => {
@@ -35,10 +36,11 @@ export function BackendProvider({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return
         clearTimeout(deadline)
         ready = true
-        setBackendReady(true); setPhase('ready')
+        setChecking(false); setBackendReady(true); setPhase('ready')
         void queries.invalidateQueries({ queryKey: ['private'] })
       } catch {
         if (controller.signal.aborted) return
+        setChecking(false)
         timer = setTimeout(() => { void check() }, delays[failures++] ?? 12000)
       }
     }
@@ -75,7 +77,7 @@ export function BackendProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', visible)
     }
   }, [phase, retry])
-  return <BackendContext.Provider value={{ ready: phase === 'ready', phase, retry }}>{children}</BackendContext.Provider>
+  return <BackendContext.Provider value={{ ready: phase === 'ready', phase, checking, retry }}>{children}</BackendContext.Provider>
 }
 
 export function BackendNotice() {

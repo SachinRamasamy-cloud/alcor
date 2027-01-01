@@ -37,3 +37,11 @@ it('keeps browser discovery working on cache outage',async()=>{
   expect(home.anime[0].title).toBe('Naruto')
   expect(send).toHaveBeenCalledTimes(2)
 })
+
+it('includes spare popular anime in the first request for account filtering',async()=>{
+  const send=vi.fn<typeof fetch>(async()=>Response.json({data}))
+  vi.stubGlobal('fetch',send)
+  await loadHomeBatch(new QueryClient(),true,new AbortController().signal)
+  expect(JSON.parse(String(send.mock.calls[0][1]?.body)).query).toContain('anime: Page(perPage: 24)')
+  expect(send).toHaveBeenCalledOnce()
+})

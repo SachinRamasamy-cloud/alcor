@@ -96,20 +96,21 @@ function HomeShelves({mode}:{mode:DiscoveryMode}) {
     queryFn:({signal})=>loadHomeBatch(queries,Boolean(userId),signal)})
   const visibility=useDiscoveryShelves('home',home.data?{anime:popularCandidates(queries,home.data.anime,'anime'),manga:popularCandidates(queries,home.data.manga,'manga')}:{},mode,home.data?.is_partial??false)
   if (home.isPending) return <div className="shell"><Loading variant="catalogue"/></div>
-  if (home.error) return <div className="shell"><ErrorState error={home.error} retry={() => { void home.refetch() }} /></div>
-  if(visibility.pending)return <div className="shell"><Loading variant="catalogue"/></div>
+  if (home.error&&!home.data) return <div className="shell"><ErrorState error={home.error} retry={() => { void home.refetch() }} /></div>
   const anime=visibility.shelves.anime??[],manga=visibility.shelves.manga??[]
-  return <><HomeHero items={anime}/><div className="shell"><HomeNotices><DiscoveryNotice unavailable={visibility.unavailable} refetch={visibility.refetch}/>
+  const replacingAnime=visibility.pending||(visibility.refilling&&!anime.length)
+  return <>{replacingAnime?<div className="feature-stage" role="status" aria-busy="true">{t('hero.loading')}</div>:<HomeHero items={anime}/>}<div className="shell"><HomeNotices><DiscoveryNotice unavailable={visibility.unavailable} refetch={visibility.refetch}/>
     <ContinueSections />
     {visibility.refillError&&<ErrorState error={visibility.refillError} retry={()=>{void visibility.retryRefill()}}/>}
     {visibility.limited.length>0&&<p className="coverage-note">{t('discovery.shelfWindow')} <Link to={discoveryLink('/search',mode)}>{t('home.all')}</Link></p>}
-    <HomePersonalShelves mode={mode} enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
-    <HomeDiscovery mode={mode} position="before-popular" enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
-    <HomeHighlights mode={mode} enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
+    <HomePersonalShelves mode={mode} enabled={Boolean(home.data.is_partial)}/>
+    <HomeDiscovery mode={mode} position="before-popular" enabled={Boolean(home.data.is_partial)}/>
+    <HomeHighlights mode={mode} enabled={Boolean(home.data.is_partial)}/>
+    {replacingAnime&&<section className="home-section"><h2>{t('home.popularAnime')}</h2><Loading variant="shelf"/></section>}
     <Section title="home.popularAnime" to={discoveryLink('/search?type=anime&sort=popular',mode)} items={anime} />
-    <GenreCards genres={home.data.genres} anime={anime} mode={mode} enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
+    <GenreCards genres={home.data.genres} anime={anime} mode={mode} enabled={Boolean(home.data.is_partial)}/>
     <Section title="home.popularManga" to={discoveryLink('/search?type=manga&sort=popular',mode)} items={manga} />
-    <HomeDiscovery mode={mode} position="after-manga" enabled={Boolean(home.data.is_partial)&&!visibility.refilling}/>
+    <HomeDiscovery mode={mode} position="after-manga" enabled={Boolean(home.data.is_partial)}/>
   </HomeNotices></div></>
 }
 

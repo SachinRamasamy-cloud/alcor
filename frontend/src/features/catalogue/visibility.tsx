@@ -1,5 +1,6 @@
 import {createContext,useContext,useLayoutEffect,useState,type ReactNode} from 'react'
-import {useQuery,useQueryClient} from '@tanstack/react-query'
+import {useIsFetching,useQuery,useQueryClient} from '@tanstack/react-query'
+import {retryAccountRead} from '../../shared/api/read-retry'
 import type {Media} from '../../shared/api/client'
 import {providerKey} from '../../core/recommendations/identity'
 import {sameTitle} from '../../shared/api/identity'
@@ -24,13 +25,14 @@ export function useDiscoveryVisibility(items:Media[],mode:DiscoveryMode,home=fal
   const personal=Boolean(userId&&mode!=='all'),enabled=personal&&ready&&items.length>0
   const references=items.map(item=>`${item.media_type}:${item.source_ids?.anilist}:${item.source_ids?.mal??''}`).sort().join(',')
   const query=useQuery({queryKey:['private',userId,'discovery-exclusions',mode,references],enabled,
-    queryFn:({signal})=>exclusions(items,mode,userId!,signal),staleTime:30000,retry:false})
+    queryFn:({signal})=>exclusions(items,mode,userId!,signal),staleTime:30000,retry:false,
+    refetchInterval:q=>home&&q.state.errorUpdateCount===1&&q.state.error&&retryAccountRead(0,q.state.error)?3000:false})
   // Never blank a visible public shelf while its first owned read recovers.
   // A fresh, healthy session still waits for its initial exclusions.
-  const [fallback,setFallback]=useState<string|null>(null)
+  const [fallback,setFallback]=useState<string|null|undefined>(undefined)
   const unavailable=personal&&(!ready||Boolean(query.error))
-  const recovering=home&&enabled&&query.isPending&&fallback===userId
-  const fallbackOwner=home&&(unavailable||recovering)?userId:null
+  const recovering=home&&enabled&&query.isPending&&(fallback===userId||fallback===null)
+  const fallbackOwner=home&&items.length&&(!userId||unavailable||recovering)?userId:undefined
   if(fallbackOwner!==fallback)setFallback(fallbackOwner)
   const pending=enabled&&query.isPending&&!recovering
   // The existing in-memory entry is scoped to the account, mode and exact
@@ -45,6 +47,8 @@ export function useHomeNotices(){return useContext(HomeNoticeContext)!==null}
 export function HomeNotices({children}:{children:ReactNode}){
   const {userId}=useAuth(),backend=useBackend(),queries=useQueryClient()
   const [reports,setReports]=useState(0)
+  const reading=useIsFetching({queryKey:['private',userId,'discovery-exclusions']})
+  const checking=backend.checking||backend.ready&&reading>0
   function retry(){
     if(!backend.ready)return backend.retry()
     void queries.refetchQueries({type:'active',queryKey:['private',userId,'discovery-exclusions'],
@@ -52,7 +56,9 @@ export function HomeNotices({children}:{children:ReactNode}){
   }
   // Layout already supplies the global offline message and retry button.
   return <>
-    <DiscoveryNotice unavailable={!!userId&&backend.phase!=='offline'&&(!backend.ready||reports>0)} refetch={retry}/>
+    {!!userId&&backend.phase!=='offline'&&reports>0&&(checking?
+      <p className="coverage-note" role="status">{t('discovery.checkingHistory')}</p>:
+      <DiscoveryNotice unavailable refetch={retry}/>)}
     <HomeNoticeContext.Provider value={setReports}>{children}</HomeNoticeContext.Provider>
   </>
 }

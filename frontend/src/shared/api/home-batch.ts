@@ -12,7 +12,7 @@ export async function loadHomeBatch(client:QueryClient,member:boolean,signal:Abo
   const kinds=member?['home-highlights','home-discovery'] as const:['home-highlights'] as const
   const fragments=kinds.flatMap(kind=>shelfFragments(shelfSections(kind)))
   const query=`query AlcorHomeBatch($page: Int, $tomorrow: FuzzyDateInt) {
-    anime: Page(perPage: 12) { media(type: ANIME, isAdult: false, sort: POPULARITY_DESC) { ${cardFields} } }
+    anime: Page(perPage: 24) { media(type: ANIME, isAdult: false, sort: POPULARITY_DESC) { ${cardFields} } }
     manga: Page(perPage: 6) { media(type: MANGA, isAdult: false, sort: POPULARITY_DESC) { ${cardFields} } }
     genres: GenreCollection
     ${fragments.join('\n')}

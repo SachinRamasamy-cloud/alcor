@@ -76,3 +76,39 @@ it('shows general titles if the history lookup fails and retries the affected re
   await screen.findByRole('heading',{name:'Title 2'})
   expect(fetcher).toHaveBeenCalledTimes(2)
 })
+
+it('keeps independent shelves mounted while all popular anime await replacement',async()=>{
+  let requested=false
+  vi.stubGlobal('fetch',vi.fn<typeof fetch>(async(url,options)=>{
+    if(String(url).includes('graphql.anilist.co')){
+      requested=true
+      return new Promise<Response>(()=>{})
+    }
+    return candidateResponse(options,[1,2])
+  }))
+  const refresh=mount()
+  expect(screen.getByText('Trending now')).toBeVisible()
+  account.phase='ready';refresh()
+  await waitFor(()=>expect(requested).toBe(true))
+  expect(screen.getByText('Trending now')).toBeVisible()
+  expect(screen.getByText('Popular anime')).toBeVisible()
+  expect(screen.queryByText('Title 1')).toBeNull()
+})
+
+it('keeps public cards during sign-in without reporting a failed initial check',async()=>{
+  vi.stubGlobal('fetch',vi.fn(()=>new Promise<Response>(()=>{})))
+  account.userId=null
+  const refresh=mount(false)
+  account.userId='a';account.phase='ready';refresh()
+  expect(screen.getByRole('heading',{level:1})).toHaveTextContent('Title 1')
+  expect(screen.queryByText(notice)).toBeNull()
+  expect(screen.getByText(/Checking your history/)).toBeVisible()
+})
+
+it('starts independent shelves before the initial popular history read completes',async()=>{
+  account.phase='ready'
+  vi.stubGlobal('fetch',vi.fn(()=>new Promise<Response>(()=>{})))
+  mount()
+  expect(screen.getByText('Trending now')).toBeVisible()
+  expect(screen.queryByText('Title 1')).toBeNull()
+})

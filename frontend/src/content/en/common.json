@@ -392,6 +392,7 @@
   "media.anilistScore": "AniList score",
   "media.sourceScore": "Community score",
   "discovery.backendFilter": "Sign in to use personal filters and saved searches.",
+  "discovery.checkingHistory": "Checking your history. Showing general catalogue results for now.",
   "discovery.filterUnavailable": "Personal filtering is temporarily unavailable. General catalogue results may include titles in your history.",
   "tracking.completionUnavailable": "This title is still releasing or has not released. Keep tracking available episodes or chapters instead of marking the whole title complete.",
   "tracking.completionRequiresSession": "This title has an active tracking session. Open its progress and complete that session using the latest state.",

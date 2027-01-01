@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from pydantic import BaseModel, Field
 
 from app.core.auth import current_user
@@ -106,7 +106,7 @@ async def episodes(request: Request, media_id: UUID):
 
 # Optional cache transport. The normal browser catalogue remains independent.
 @router.get("/public/home-batch", include_in_schema=False)
-async def shared_home(request: Request, expanded: bool = False):
+async def shared_home(request: Request, background: BackgroundTasks, expanded: bool = False):
     import httpx
     from redis.exceptions import RedisError
 
@@ -115,6 +115,6 @@ async def shared_home(request: Request, expanded: bool = False):
     if not request.app.state.settings.anilist_use_approved:
         raise AppError(503, "PROVIDER_NOT_CONFIGURED", "Provider clearance is required.")
     try:
-        return await public_home(request.app.state.limiter.redis, expanded)
+        return await public_home(request.app.state.limiter.redis, expanded, background)
     except (RedisError, httpx.HTTPError, ValueError, TimeoutError) as exc:
         raise AppError(503, "UPSTREAM_UNAVAILABLE", "Shared catalogue unavailable.") from exc

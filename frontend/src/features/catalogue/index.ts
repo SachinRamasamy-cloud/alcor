@@ -31,7 +31,8 @@ export function useCatalogue(path: string, params: URLSearchParams, enabled=true
   }, staleTime: 120000, retry: false })
   return {...query,personalUnavailable:Boolean(userId&&!ready&&['hide_watched','new_to_me'].includes(mode??''))}
 }
-export const useMedia = (mediaType: string, id: string) => useQuery({
+export const useMedia = (mediaType: string, id: string, enabled=true) => useQuery({
+  enabled,
   queryKey: ['public', 'anilist', mediaType, id], queryFn: ({ signal }) => /^(anilist|mal)-/.test(id) ? aniDetails(mediaType, id, signal) : api<Media>(`/${mediaType}/${id}`, { signal }), staleTime: 900000, retry: false,
 })
 export const useEpisodes = (id: string, enabled: boolean) => useQuery({
