@@ -1504,6 +1504,16 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Embedded */
+        Embedded: {
+            /**
+             * Embed
+             * @constant
+             */
+            embed: "megaplay";
+            /** Mal Id */
+            mal_id: number | null;
+        };
         /** Episode */
         Episode: {
             /** Air Date */
@@ -5142,7 +5152,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Streams"];
+                    "application/json": components["schemas"]["Streams"] | components["schemas"]["Embedded"];
                 };
             };
             /** @description Validation Error */

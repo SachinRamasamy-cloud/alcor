@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     database_url: SecretStr = SecretStr(
         "postgresql+asyncpg://alcor_app:alcor_local@127.0.0.1:55432/alcor"
     )
+    playback_provider: Literal["megaplay", "anivexa"] | None = None
     playback_manifest: str | None = None
     playback_anivexa_manifest: str | None = None
     playback_anivexa_checkout: str | None = None
@@ -54,8 +55,12 @@ class Settings(BaseSettings):
             # Never publish the operator's local media or custom development manifests.
             root = Path(__file__).resolve().parents[3]
             self.playback_manifest = None
-            self.playback_anivexa_manifest = str(root / "scripts" / "anivexa-all.json")
-            self.playback_anivexa_checkout = str(root / "Anivexa-API")
+            self.playback_provider = self.playback_provider or "megaplay"
+            if self.playback_provider == "anivexa":
+                self.playback_anivexa_manifest = str(root / "scripts" / "anivexa-all.json")
+                self.playback_anivexa_checkout = str(root / "Anivexa-API")
+        if self.playback_provider == "megaplay":
+            self.playback_manifest = self.playback_anivexa_manifest = self.playback_anivexa_checkout = None
         if self.adaptive_rank_mode != "off" and not self.adaptive_learning_enabled:
             raise ValueError("Adaptive ranking requires the learning/storage capability")
         if self.adaptive_rank_mode != "off" and (

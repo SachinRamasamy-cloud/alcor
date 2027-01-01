@@ -4,6 +4,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, FiniteFloat
 from sqlalchemy import text
@@ -11,12 +12,17 @@ from sqlalchemy import text
 from app.core.auth import current_user
 from app.core.errors import AppError
 from app.infrastructure.rate_policy import private_rate_policy
+from app.modules.playback.megaplay import Embedded, MegaPlay
 from app.modules.playback.provider import Listing, LocalProvider, Streams
 
 
 def provider(request: Request):
     cfg = request.app.state.settings
-    if not (cfg.playback_manifest or cfg.playback_anivexa_manifest) or cfg.app_env not in {
+    if not (
+        cfg.playback_provider == "megaplay"
+        or cfg.playback_manifest
+        or cfg.playback_anivexa_manifest
+    ) or cfg.app_env not in {
         "development",
         "test",
         "production",
@@ -35,7 +41,7 @@ def provider(request: Request):
 
 
 router = APIRouter(prefix="/api/v1", tags=["playback"], dependencies=[Depends(provider)])
-Library = Annotated[LocalProvider, Depends(provider)]
+Library = Annotated[LocalProvider | MegaPlay, Depends(provider)]
 
 
 def history_user(request: Request, user: Annotated[UUID, Depends(current_user)]) -> UUID:
@@ -80,7 +86,9 @@ async def limit_discovery(request: Request):
 
 
 @router.get("/playback/media/{reference}/episodes", dependencies=[Depends(limit_discovery)])
-def inventory(reference: str, library: Library, request: Request, response: Response) -> list[Listing]:
+def inventory(
+    reference: str, library: Library, request: Request, response: Response
+) -> list[Listing]:
     if getattr(library, "rules", None) != "all":
         return library.inventory(reference)
     rows, pending = library.inventory_status(
@@ -92,9 +100,13 @@ def inventory(reference: str, library: Library, request: Request, response: Resp
     return rows
 
 
-@router.get("/playback/mapping/{aid}", dependencies=[Depends(limit_discovery)], include_in_schema=False)
+@router.get(
+    "/playback/mapping/{aid}", dependencies=[Depends(limit_discovery)], include_in_schema=False
+)
 async def mapping(aid: str, library: Library):
-    """Read only the fixed public mapping already used for Anivexa episode discovery."""
+    """Share validated mapping data with the browser catalogue."""
+    if isinstance(library, MegaPlay):
+        return await run_in_threadpool(library.mapping, aid)
     if getattr(library, "rules", None) != "all" or not re.fullmatch(r"[1-9][0-9]{0,9}", aid):
         raise AppError(404, "NOT_FOUND", "Mapping unavailable.")
     try:
@@ -113,7 +125,9 @@ async def mapping(aid: str, library: Library):
 
 
 @router.post("/playback/resolve", dependencies=[Depends(limit_discovery)])
-def resolve(body: Selection, request: Request, library: Library, response: Response) -> Streams:
+def resolve(
+    body: Selection, request: Request, library: Library, response: Response
+) -> Streams | Embedded:
     response.headers["Cache-Control"] = "no-store"
     origin = request.headers.get("origin")
     if (
@@ -121,7 +135,9 @@ def resolve(body: Selection, request: Request, library: Library, response: Respo
         and getattr(library, "rules", None) == "all"
     ):
         return library.resolve(
-            body.reference, body.episode_key, origin=origin,
+            body.reference,
+            body.episode_key,
+            origin=origin,
             complete=request.query_params.get("complete") == "true",
         )
     return library.resolve(body.reference, body.episode_key)
@@ -185,7 +201,7 @@ async def history(request: Request, user: User, media_id: UUID) -> list[Saved]:
 async def save(
     request: Request, user: User, media_id: UUID, body: Position, library: Library
 ) -> dict[str, int]:
-    audio, subtitles = library.languages(body.reference, body.episode_key)
+    audio, subtitles = await run_in_threadpool(library.languages, body.reference, body.episode_key)
     if (
         body.position_seconds > body.duration_seconds
         or body.audio_language not in audio

@@ -12,6 +12,8 @@ import {useAuth} from '../../shared/auth'
 import {t} from '../../shared/content'
 import {Button,ErrorState,Loading,Pagination} from '../../shared/ui'
 import {SelectMenu} from '../../shared/ui/select-menu'
+import type {components} from '../../shared/api/schema'
+import {MegaPlayer} from './megaplay'
 import {ProviderOptions} from './provider-options'
 import {historyEnabled,mergeEpisodes,playbackReference,useInventory,watchPath,type Saved,type Streams} from './library'
 
@@ -156,7 +158,7 @@ function EpisodeCards({reference,rows,index,artwork}:{
 
 type SessionProps={clock:Clock;retry:()=>void;reference:string;episode:string;account:string|null;poster?:string;children:ReactNode;providers:ReactNode}
 function resolveSources(reference:string,episode:string,signal:AbortSignal,complete=false){
-  return api<Streams>(complete?'/playback/resolve?complete=true':'/playback/resolve',{signal,method:'POST',body:JSON.stringify({reference,episode_key:episode})})
+  return api<Streams|components['schemas']['Embedded']>(complete?'/playback/resolve?complete=true':'/playback/resolve',{signal,method:'POST',body:JSON.stringify({reference,episode_key:episode})})
 }
 function Session({reference,episode,account,poster,children,providers,clock,retry}:SessionProps){
   const sessionId=useId()
@@ -171,10 +173,23 @@ function Session({reference,episode,account,poster,children,providers,clock,retr
       return {id,rows}
     }})
   // The backend inventory verifies release and identity. AniZip only enriches it.
-  const unavailable=!!source.error||source.data?.sources.length===0
+  const embedded=source.data&&'embed' in source.data
+  const unavailable=!!source.error||!!embedded||(source.data&&'sources' in source.data&&source.data.sources.length===0)
   useEffect(()=>{if(unavailable)clock.pause()},[unavailable,clock])
   if(source.error)return <>{children}<ErrorState error={source.error} retry={retry}/>{providers}</>
   if(source.isPending)return <Loading variant="video"/>
+  if('embed' in source.data){
+    if(history.isLoading)return <Loading variant="video"/>
+    const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
+    return <>
+      <MegaPlayer reference={reference} episode={episode} account={account}
+        mediaId={history.data?.id} saved={saved} mal={source.data.mal_id}/>
+      <div className="watch-info">{children}</div>
+      {account&&!historyEnabled&&<p role="status">{t('playback.historyDisabled')}</p>}
+      {history.error&&<p role="status">{t('playback.unsaved')}</p>}
+      {providers}
+    </>
+  }
   if(!source.data.sources.length)return <>{children}<p role="alert">{t('playback.unavailable')} <Button variant="secondary" onClick={retry}>{t('common.retry')}</Button></p>{providers}</>
   const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
   return <>
@@ -287,7 +302,7 @@ function Player({reference,episode,account,streams,saved,mediaId,poster:artwork,
     let request:Promise<void>|undefined
     function complete(){
       request??=resolveSources(reference,episode,controller.signal,true).then(result=>{
-        if(controller.signal.aborted)return
+        if(controller.signal.aborted||!('sources' in result))return
         const extra=result.sources.filter(item=>!available.current.some(old=>
           old.url===item.url&&old.type===item.type&&old.mode===item.mode&&old.audio===item.audio))
         if(extra.length){

@@ -4,7 +4,7 @@ import json
 import re
 import socket
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import Decimal
 from ipaddress import IPv6Address, ip_address
 from pathlib import Path
@@ -27,6 +27,7 @@ from app.modules.playback.provider import (
     Streams,
     Video,
 )
+from app.modules.playback.release import release_evidence, released
 
 
 class Destination(BaseModel):
@@ -182,20 +183,6 @@ class Discovered(ProviderMode):
         return self.listing.key
 
 
-def released(value):
-    if not isinstance(value, str):
-        return None
-    try:
-        # A calendar date alone cannot establish a release time within that day.
-        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
-            date = datetime.fromisoformat(value).replace(tzinfo=UTC) + timedelta(days=1)
-        else:
-            date = datetime.fromisoformat(value)
-        return date if date.tzinfo and date <= datetime.now(UTC) else None
-    except (ValueError, OverflowError):
-        return None
-
-
 def episode_key(number):
     """Canonicalize numeric padding without guessing at provider-specific names."""
     value = str(number)
@@ -210,24 +197,6 @@ def episode_key(number):
 def episode_order(pair):
     key = pair[0]
     return (0, Decimal(key)) if key[0].isdigit() else (1, key)
-
-
-def release_evidence(item):
-    calendar = item.get("airDate")
-    instant = item.get("airDateUtc")
-    if not instant:
-        return released(calendar)
-    # A timezone-qualified timestamp can establish a same-day release. Never
-    # override a conflicting date or accept a date-only value as an instant.
-    if not isinstance(instant, str) or "T" not in instant:
-        return None
-    precise = released(instant)
-    if not precise or not calendar:
-        return precise
-    if calendar == precise.date().isoformat():
-        return precise
-    other = released(calendar)
-    return max(other, precise) if other else None
 
 
 def discover(ref, rules, selected=None, *, complete=False):

@@ -1064,6 +1064,32 @@
         "title": "CollectionUpdate",
         "type": "object"
       },
+      "Embedded": {
+        "properties": {
+          "embed": {
+            "const": "megaplay",
+            "title": "Embed",
+            "type": "string"
+          },
+          "mal_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mal Id"
+          }
+        },
+        "required": [
+          "embed",
+          "mal_id"
+        ],
+        "title": "Embedded",
+        "type": "object"
+      },
       "Episode": {
         "properties": {
           "air_date": {
@@ -9524,7 +9550,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Streams"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Streams"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Embedded"
+                    }
+                  ],
+                  "title": "Response Resolve Api V1 Playback Resolve Post"
                 }
               }
             },

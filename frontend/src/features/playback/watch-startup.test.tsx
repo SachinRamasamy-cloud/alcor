@@ -225,3 +225,56 @@ it('waits for a gesture when the browser refuses auto-resume on a mirror',async(
   expect(document.querySelector('[role=alert]')).toBeNull()
   expect(state.video).toHaveBeenCalledTimes(2)
 })
+
+it('waits for consent and accepts progress only from the active player',async()=>{
+  state.signedIn=true
+  state.api.mockImplementation(async(path:string,opts:{method?:string})=>path.endsWith('/episodes')?inventory:
+    path==='/playback/resolve'?{embed:'megaplay',mal_id:1}:opts.method==='PUT'?{version:1}:[])
+  start()
+  await waitFor(()=>expect(document.body.textContent).toContain('Load MegaPlay'))
+  expect(document.querySelector('iframe')).toBeNull()
+  fireEvent.click([...document.querySelectorAll('button')].find(b=>b.textContent==='Load MegaPlay')!)
+  await waitFor(()=>expect(document.querySelector('iframe')).toBeTruthy())
+  const frame=document.querySelector('iframe')!
+  expect(frame.src).toBe('https://megaplay.buzz/stream/ani/1/1/sub')
+  expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin')
+  expect(state.video).not.toHaveBeenCalled()
+  const send=(origin:string,source:Window|null,data:unknown)=>fireEvent(window,new MessageEvent('message',{origin,source,data}))
+  const origin='https://megaplay.buzz'
+  const tick={event:'time',time:30,duration:120}
+  const writes=()=>state.api.mock.calls.filter(([,opts])=>opts.method==='PUT')
+  send(origin+'.example',frame.contentWindow,tick)
+  send(origin,window,tick)
+  send(origin,frame.contentWindow,{...tick,time:150})
+  expect(writes()).toHaveLength(0)
+  send(origin,frame.contentWindow,JSON.stringify(tick))
+  await waitFor(()=>expect(writes()).toHaveLength(1))
+  expect(JSON.parse(writes()[0][1].body)).toMatchObject({position_seconds:30,version:0,episode_key:'1'})
+  const previous=frame.contentWindow
+  fireEvent.click([...document.querySelectorAll('button')].find(b=>b.textContent==='DUB')!)
+  expect(document.querySelector('iframe')!.src).toMatch(/\/1\/dub$/)
+  send(origin,previous,{event:'error'})
+  expect(document.querySelector('[role="alert"]')).toBeNull()
+  send(origin,document.querySelector('iframe')!.contentWindow,{event:'error'})
+  expect(document.querySelector('[role="alert"]')).toBeTruthy()
+})
+
+it('serializes watching logs and completion against the existing private version',async()=>{
+  state.signedIn=true
+  state.api.mockImplementation(async(path:string,opts:{method?:string;body?:string})=>path.endsWith('/episodes')?inventory:
+    path==='/playback/resolve'?{embed:'megaplay',mal_id:null}:opts.method==='PUT'?{version:JSON.parse(opts.body!).version+1}:
+      [{reference:'anilist-1',episode_key:'1',position_seconds:20,duration_seconds:100,version:3,audio_language:'en'}])
+  start()
+  await waitFor(()=>expect(document.body.textContent).toContain('Load MegaPlay'))
+  fireEvent.click([...document.querySelectorAll('button')].find(b=>b.textContent==='Load MegaPlay')!)
+  const frame=document.querySelector('iframe')!
+  expect(frame.src).toMatch(/\/dub$/)
+  const send=(data:unknown)=>fireEvent(window,new MessageEvent('message',{origin:'https://megaplay.buzz',source:frame.contentWindow,data}))
+  const writes=()=>state.api.mock.calls.filter(([,opts])=>opts.method==='PUT').map(([,opts])=>JSON.parse(opts.body))
+  send({type:'watching-log',currentTime:2,duration:100})
+  send({type:'watching-log',currentTime:31,duration:100})
+  send({event:'complete',channel:'megacloud'})
+  send({event:'complete',channel:'megacloud'})
+  await waitFor(()=>expect(writes()).toHaveLength(2))
+  expect(writes()).toMatchObject([{version:3,position_seconds:31,audio_language:'en'},{version:4,position_seconds:100}])
+})

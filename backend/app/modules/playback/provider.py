@@ -259,6 +259,10 @@ class ManifestLibrary:
 
 
 def load_provider(settings):
+    if settings.playback_provider == "megaplay" and settings.app_env != "staging":
+        from app.modules.playback.megaplay import MegaPlay
+
+        return MegaPlay()
     if settings.app_env in {"development", "test", "production"} and (
         settings.playback_manifest or settings.playback_anivexa_manifest
     ):

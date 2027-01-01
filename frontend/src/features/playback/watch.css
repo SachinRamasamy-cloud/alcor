@@ -31,7 +31,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.alcor-watch [data-vjs-player] {
+.megaplay-stage, .alcor-watch [data-vjs-player] {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: clip;
@@ -384,3 +384,10 @@
   .alcor-video .vjs-menu-button-popup .vjs-menu .vjs-menu-content { max-height: 110px; }
   .alcor-video .vjs-menu li.vjs-menu-item { padding-block: 7px; }
 }
+
+.megaplay-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
+.megaplay-controls { margin-top: 12px; align-items: center; font-size: 13px; }
+.megaplay-controls button { color: var(--color-ink); border-color: var(--color-line); }
+.megaplay-controls button[aria-pressed=true] { background: var(--color-ink); color: var(--color-background); }
+
+.megaplay-prompt { display: grid; place-content: center; justify-items: center; gap: 12px; padding: 12px; color: white; text-align: center; font-size: 14px; min-height: 156px; }

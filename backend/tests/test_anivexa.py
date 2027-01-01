@@ -318,6 +318,7 @@ def test_native_providers(tmp_path, monkeypatch):
 
 def test_production_native_only(monkeypatch):
     settings = Settings(
+        playback_provider="anivexa",
         _env_file=None,
         app_env="production",
         metadata_provider="disabled",
