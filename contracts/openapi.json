@@ -1066,6 +1066,19 @@
       },
       "Embedded": {
         "properties": {
+          "anikoto": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "sub",
+                "dub"
+              ]
+            },
+            "title": "Anikoto",
+            "type": "object"
+          },
           "embed": {
             "const": "megaplay",
             "title": "Embed",
@@ -9424,6 +9437,31 @@
         "summary": "Set Wishlist",
         "tags": [
           "library"
+        ]
+      }
+    },
+    "/api/v1/playback/availability": {
+      "get": {
+        "operationId": "availability_api_v1_playback_availability_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "title": "Response Availability Api V1 Playback Availability Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Availability",
+        "tags": [
+          "playback"
         ]
       }
     },

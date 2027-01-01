@@ -491,3 +491,26 @@ Verification on Windows (exit 0). npm.cmd test -- src/shared/auth src/pages/call
 - New tests reproduced missing backend provider and a frontend assumption that every response contains sources. Added the typed selection and regenerated contracts. AniZip returned lowercase airdate on 113415, now covered. Ruff imports corrected. The existing Starlette deprecation and Vite chunk warnings remain.
 - Blocking third-party scripts broke the player's jQuery dependency. A subsequent live run explicitly refused sandboxing. Use the documented external frame after informed user action, restrict the referrer and verify window and origin. Guest playback then advanced. The local readiness endpoint returned 503 without PostgreSQL and Redis. Broken local recovery fixtures intentionally logged Video.js error 4. The long inventory preview was truncated by head, closing curl's output early. The app received the complete response.
 - The sandbox disallowed a PostgreSQL Unix socket. A disposable loopback-only cluster migrated to head and passed the isolation check. No remote database touched.
+
+### AniKoto integration
+Initial catalogue test matched zero IDs due to string-valued ani_id. Normalizing
+decimal IDs matched the known series on repeat. Retained valid cached pages.
+
+The first catalogue audit assumed every record had ani_id and raised KeyError.
+Ignore incomplete identities and check matching series IDs before playback.
+A local inspection requested a nonexistent playback-client.ts and an uncaptured
+first-page header. Used the actual client.ts and saved JSON. Resource counters
+were unavailable in the container. Used bounded test workers.
+The first concurrent UI run failed four checks. Recommendation shelves lacked
+the View all action and Similar rationale, now restored. Guest Similar avoids
+an additional fetch. The feedback timing failure did not recur at two workers.
+The focused rerun passed 52 tests. Local browser fixtures log unavailable
+PostgreSQL/Redis readiness and simulated video failures during recovery tests.
+All eleven browser scenarios passed. Vite warns about the existing watch bundle
+size. Live iframe starts sometimes timed out. Recorded each route independently
+and tried the documented alternate IDs. No production availability guarantee.
+
+Demon Slayer TV and compilation movie records shared a MAL ID. Excluded
+conflicting TV/film formats, added a regression check and reconciled all 100
+routes against the revised index. A nine-second guest check found no video.
+Waiting for attachment and two advancing decoded samples confirmed playback.

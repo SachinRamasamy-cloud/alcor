@@ -1,3 +1,4 @@
+import {listedFirst,useListings} from './availability'
 import {useLayoutEffect,useRef,useState} from 'react'
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query'
 import {MediaGrid} from '../../entities/media'
@@ -13,6 +14,7 @@ import {adaptiveEnabled,readAdaptivePage,readAdaptiveStatus,rebuildAdaptive,writ
 
 function OwnedAdaptiveShelf({owner,type,mode}:{owner:string;type:AdaptiveMediaType;mode:DiscoveryMode}){
   const {userId}=useAuth(),{ready}=useBackend(),queries=useQueryClient(),preferences=usePreferences()
+  const ids=useListings(type)
   const account=useRef(userId)
   const [cursor,setCursor]=useState<string|null>(null)
   useLayoutEffect(()=>{account.current=userId;return()=>{account.current=null}},[userId])
@@ -53,7 +55,7 @@ function OwnedAdaptiveShelf({owner,type,mode}:{owner:string;type:AdaptiveMediaTy
       </div>
       {learning.status==='ready'&&(page.isFetching?<Loading variant="shelf"/>:page.error?<ErrorState error={page.error} retry={reset}/>:page.data?.status==='ready'?<>
         {page.data.items?.length?<div className="browse-rail" role="region" aria-label={t('adaptive.title')} tabIndex={0}>
-          <MediaGrid items={page.data.items.map(item=>item.media)} actions={media=><CardActions media={media}/>} context={media=><CardStatus media={media}/>}/>
+          <MediaGrid items={listedFirst(page.data.items,ids).map(item=>item.media)} actions={media=><CardActions media={media}/>} context={media=><CardStatus media={media}/>}/>
         </div>:<p className="browse-description">{t('adaptive.empty')}</p>}
         {page.data.partial&&<p className="browse-description">{t('adaptive.partial')}</p>}
         {page.data.next_cursor&&<Button variant="secondary" onClick={()=>setCursor(page.data!.next_cursor!)}>{t('adaptive.next')}</Button>}

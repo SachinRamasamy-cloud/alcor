@@ -12,6 +12,7 @@ from sqlalchemy import text
 from app.core.auth import current_user
 from app.core.errors import AppError
 from app.infrastructure.rate_policy import private_rate_policy
+from app.modules.playback.anikoto import listed
 from app.modules.playback.megaplay import Embedded, MegaPlay
 from app.modules.playback.provider import Listing, LocalProvider, Streams
 
@@ -83,6 +84,12 @@ async def limit_discovery(request: Request):
     peer = request.client.host if request.client else "unknown"
     if await request.app.state.limiter.check(f"playback:{peer}:{scope}", budget):
         raise AppError(429, "RATE_LIMITED", "Try again later.", retryable=True)
+
+
+@router.get("/playback/availability", dependencies=[Depends(limit_discovery)])
+def availability(library: Library, response: Response) -> list[int]:
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return listed() if isinstance(library, MegaPlay) else []
 
 
 @router.get("/playback/media/{reference}/episodes", dependencies=[Depends(limit_discovery)])

@@ -183,7 +183,7 @@ function Session({reference,episode,account,poster,children,providers,clock,retr
     const saved=history.data?.rows.find(row=>row.episode_key===episode&&row.reference===reference)
     return <>
       <MegaPlayer reference={reference} episode={episode} account={account}
-        mediaId={history.data?.id} saved={saved} mal={source.data.mal_id}/>
+        mediaId={history.data?.id} saved={saved} mal={source.data.mal_id} anikoto={source.data.anikoto}/>
       <div className="watch-info">{children}</div>
       {account&&!historyEnabled&&<p role="status">{t('playback.historyDisabled')}</p>}
       {history.error&&<p role="status">{t('playback.unsaved')}</p>}

@@ -104,3 +104,11 @@ it('shows guest Similar from public title edges without owned filtering or a per
   expect(within(rail).getAllByText(/Suggested by AniList for/)).toHaveLength(2)
   expect(vi.mocked(fetch).mock.calls).toHaveLength(0)
 })
+it('prefers titles listed with episodes and retains suggestions of unknown availability',async()=>{
+  const {queries}=mount()
+  const rail=await screen.findByRole('region',{name:'Based on your favourites'})
+  await waitFor(()=>expect(within(rail).getAllByRole('article')).toHaveLength(2))
+  act(()=>{queries.setQueryData(['public','playback','availability'],new Set([12]))})
+  await waitFor(()=>expect(within(rail).getAllByRole('article')[0]).toHaveAccessibleName('Story 12'))
+  expect(within(rail).getByRole('article',{name:'Story 11'})).toBeVisible()
+})

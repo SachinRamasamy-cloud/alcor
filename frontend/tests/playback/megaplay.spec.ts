@@ -37,3 +37,27 @@ for(const width of [390,1280]){
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   })
 }
+
+test('AniKoto first, error recovery and per-language alternate paths',async({page})=>{
+  await page.route('https://**/*',route=>route.abort())
+  await page.route('https://graphql.anilist.co/**',route=>route.fulfill({json:{data:{Media:{
+    id:113415,idMal:40748,title:{english:'JUJUTSU KAISEN'},type:'ANIME',episodes:24,status:'FINISHED'
+  }}}}))
+  await page.route('**/playback/mapping/*',route=>route.fulfill({status:204}))
+  await page.route('**/playback/media/*/episodes',route=>route.fulfill({json:[{
+    key:'1',label:'1',kind:'regular',released_at:'2020-11-01T00:00:00Z',modes:['sub']
+  }]}))
+  await page.route('**/playback/resolve',route=>route.fulfill({json:{embed:'megaplay',mal_id:40748,anikoto:{sub:10789}}}))
+  await page.route(origin+'/**',route=>route.fulfill({contentType:'text/html',body:
+    '<button onclick="parent.postMessage({event: &quot;error&quot;}, &quot;*&quot;)">Fail</button>'}))
+  await page.goto('/anime/anilist-113415/watch?episode=1')
+  await page.getByRole('button',{name:'Load MegaPlay'}).click()
+  const iframe=page.locator('.megaplay-stage iframe')
+  await expect(iframe).toHaveAttribute('src',origin+'/stream/s-2/10789/sub')
+  await page.frameLocator('.megaplay-stage iframe').getByRole('button').click()
+  await expect(iframe).toHaveAttribute('src',origin+'/stream/ani/113415/1/sub')
+  await page.frameLocator('.megaplay-stage iframe').getByRole('button').click()
+  await expect(iframe).toHaveAttribute('src',origin+'/stream/mal/40748/1/sub')
+  await page.getByRole('button',{name:'DUB',exact:true}).click()
+  await expect(iframe).toHaveAttribute('src',origin+'/stream/ani/113415/1/dub')
+})

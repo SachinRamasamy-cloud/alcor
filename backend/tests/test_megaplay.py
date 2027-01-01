@@ -9,6 +9,7 @@ REF = "anilist-113415"
 
 
 def test_megaplay_default(monkeypatch):
+    monkeypatch.setattr(megaplay.AniKoto, "episodes", lambda *_: {})
     settings = Settings(
         _env_file=None,
         app_env="production",
@@ -46,6 +47,9 @@ def test_megaplay_default(monkeypatch):
 
         assert [r["key"] for r in c.get(BASE + f"/media/{REF}/episodes").json()] == ["1"]
         assert resolve("1").json() == {"embed": "megaplay", "mal_id": 40748}
+        monkeypatch.setattr(megaplay.AniKoto, "episodes", lambda *_: {"1": {"sub": 10789}})
+        assert resolve("1").json()["anikoto"] == {"sub": 10789}
+        assert 113415 in c.get(BASE + "/availability").json()
         for key in ["2", "3", "SP1", "01", "1/2"]:
             assert resolve(key).status_code == 404
         assert c.get(BASE + "/mapping/113415").json()["mappings"]["mal_id"] == 40748
@@ -57,6 +61,7 @@ def test_megaplay_default(monkeypatch):
 
 
 def test_lowercase_release_and_no_unverified_alternate(monkeypatch):
+    monkeypatch.setattr(megaplay.AniKoto, "episodes", lambda *_: {})
     library = megaplay.MegaPlay()
     monkeypatch.setattr(
         megaplay,

@@ -1,3 +1,4 @@
+import {listedFirst,useListings} from '../features/recommendations/availability'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {SlidersHorizontal} from 'lucide-react'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
@@ -31,7 +32,8 @@ function FeedList({kind,type,mode,filters,seeds,knownFavorites,version,favoriteV
   const query=useInfiniteRecommendationFeed({kind,type,mode,filters,seeds,knownFavorites,preferenceVersion:version,favoriteVersion,favoriteCursor,token})
   const root=useRef<HTMLDivElement>(null),focusFrom=useRef<number|null>(null)
   const seen=new Set<string>(),pages=query.data?.pages??[]
-  const visible=pages.map(page=>page.items.filter(item=>{const key=mediaIdentity(item.media);if(seen.has(key))return false;seen.add(key);return true}))
+  const ids=useListings(type)
+  const visible=pages.map(page=>listedFirst(page.items,ids).filter(item=>{const key=mediaIdentity(item.media);if(seen.has(key))return false;seen.add(key);return true}))
   const items=visible.flat(),last=pages.at(-1)
   useLayoutEffect(()=>{
     if(focusFrom.current===null||query.isFetchingNextPage)return

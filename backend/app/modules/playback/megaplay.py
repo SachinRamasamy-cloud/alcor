@@ -8,9 +8,10 @@ from time import monotonic
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.errors import AppError
+from app.modules.playback.anikoto import AniKoto
 from app.modules.playback.provider import Listing
 from app.modules.playback.release import release_evidence
 
@@ -18,6 +19,9 @@ from app.modules.playback.release import release_evidence
 class Embedded(BaseModel):
     embed: Literal["megaplay"]
     mal_id: int | None
+    anikoto: dict[Literal["sub", "dub"], int] = Field(
+        default_factory=dict, exclude_if=lambda links: not links
+    )
 
 
 def fetch(aid: str) -> dict:
@@ -43,6 +47,7 @@ def missing():
 
 class MegaPlay:
     def __init__(self):
+        self.primary = AniKoto()
         self.cache = OrderedDict()
         self.lock = Lock()
         self.lanes = [Lock() for _ in range(32)]
@@ -101,9 +106,15 @@ class MegaPlay:
         return None
 
     def inventory(self, ref):
-        episodes = self.catalogue(ref)["episodes"]
+        body = self.catalogue(ref)
+        episodes = body["episodes"]
+        primary = self.primary.episodes(ref[8:], body["mappings"].get("mal_id"))
         return sorted(
-            [row for k, v in episodes.items() if (row := self.listing(k, v))],
+            [
+                row.model_copy(update={"modes": list(primary[k])}) if k in primary else row
+                for k, v in episodes.items()
+                if (row := self.listing(k, v))
+            ],
             key=lambda row: int(row.key),
         )
 
@@ -113,7 +124,9 @@ class MegaPlay:
             raise missing()
         mal = str(body["mappings"].get("mal_id"))
         return Embedded(
-            embed="megaplay", mal_id=int(mal) if re.fullmatch("[1-9][0-9]{0,8}", mal) else None
+            embed="megaplay",
+            anikoto=self.primary.episodes(ref[8:], body["mappings"].get("mal_id")).get(key, {}),
+            mal_id=int(mal) if re.fullmatch("[1-9][0-9]{0,8}", mal) else None,
         )
 
     def languages(self, ref, key):

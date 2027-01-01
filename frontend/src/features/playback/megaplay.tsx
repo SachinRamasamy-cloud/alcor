@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {useQueryClient} from '@tanstack/react-query'
 import {api} from '../../shared/api/client'
 import {t} from '../../shared/content'
@@ -6,7 +6,7 @@ import {resumeText,type Saved} from './library'
 
 const origin='https://megaplay.buzz'
 type Tick={time:number;duration:number}
-type Props={reference:string;episode:string;mal:number|null;account:string|null;mediaId?:string;saved?:Saved}
+type Props={anikoto?:Record<string,number>;reference:string;episode:string;mal:number|null;account:string|null;mediaId?:string;saved?:Saved}
 
 function parseMessage(input:unknown):Tick|'error'|'complete'|null{
   if(typeof input==='string'){
@@ -23,11 +23,11 @@ function parseMessage(input:unknown):Tick|'error'|'complete'|null{
     Number.isFinite(duration)&&duration>0&&time<=duration?{time,duration}:null
 }
 
-export function MegaPlayer({reference,episode,mal,account,mediaId,saved}:Props){
+export function MegaPlayer({anikoto,reference,episode,mal,account,mediaId,saved}:Props){
   const client=useQueryClient()
   const frame=useRef<HTMLIFrameElement>(null)
   const [mode,setMode]=useState<'sub'|'dub'>(saved?.audio_language==='en'?'dub':'sub')
-  const [alternate,setAlternate]=useState(false)
+  const [route,setRoute]=useState(0)
   const [consent,setConsent]=useState(false)
   const [attempt,setAttempt]=useState(0)
   const [status,setStatus]=useState<'loading'|'ready'|'playing'|'failed'>('loading')
@@ -37,8 +37,20 @@ export function MegaPlayer({reference,episode,mal,account,mediaId,saved}:Props){
   const blocked=useRef(false)
   const floor=useRef(saved&&saved.position_seconds<saved.duration_seconds?saved.position_seconds:0)
   const match=/^anilist-([1-9]\d{0,9})$/.exec(reference)
-  const path=alternate?'mal/'+mal:'ani/'+match?.[1]
-  const url=origin+'/stream/'+path+'/'+episode+'/'+mode
+  const id=anikoto?.[mode]
+  const primary=Number.isSafeInteger(id)&&Number(id)>0&&Number(id)<1e10
+  const paths=[
+    ...(primary?[{name:'AniKoto',path:'s-2/'+id}]:[]),
+    {name:'AniList',path:'ani/'+match?.[1]+'/'+episode},
+    ...(mal&&Number.isSafeInteger(mal)&&mal>0?[{name:'MAL',path:'mal/'+mal+'/'+episode}]:[])
+  ]
+  const selected=paths[route]??paths[0]
+  const url=origin+'/stream/'+selected.path+'/'+mode
+  const recover=primary&&route+1<paths.length
+  const failed=useCallback(()=>{
+    if(recover){setRoute(route+1);restart()}
+    else setStatus('failed')
+  },[recover,route])
   function restart(){
     setStatus('loading')
     setAttempt(n=>n+1)
@@ -74,7 +86,7 @@ export function MegaPlayer({reference,episode,mal,account,mediaId,saved}:Props){
       if(tick==='error'){
         finished=true
         save()
-        setStatus('failed')
+        failed()
       }else if(tick==='complete'){
         if(!latest)return
         finished=true
@@ -96,7 +108,7 @@ export function MegaPlayer({reference,episode,mal,account,mediaId,saved}:Props){
       window.removeEventListener('pagehide',save)
       save()
     }
-  },[account,attempt,client,consent,episode,mediaId,mode,reference,url])
+  },[account,attempt,client,consent,episode,failed,mediaId,mode,reference,url])
 
   if(!match||!/^([1-9]\d{0,8})$/.test(episode))return <p role="alert">{t('playback.unavailable')}</p>
   if(!consent)return <div className="megaplay-stage megaplay-prompt">
@@ -109,14 +121,15 @@ export function MegaPlayer({reference,episode,mal,account,mediaId,saved}:Props){
         <iframe key={attempt} ref={frame} title={'MegaPlay · Episode '+episode+' · '+mode.toUpperCase()}
           src={url} referrerPolicy="strict-origin"
           allow="fullscreen; picture-in-picture; autoplay" allowFullScreen
-          onLoad={()=>setStatus(s=>s==='loading'?'ready':s)} onError={()=>setStatus('failed')}/>}
+          onLoad={()=>setStatus(s=>s==='loading'?'ready':s)} onError={failed}/>}
     </div>
     <div className="watch-mode-tabs megaplay-controls">
       {(['sub','dub'] as const).map(value=><button key={value} type="button" aria-pressed={mode===value}
-        onClick={()=>{if(value!==mode){setMode(value);restart()}}}>{value.toUpperCase()}</button>)}
+        onClick={()=>{if(value!==mode){setMode(value);setRoute(0);restart()}}}>{value.toUpperCase()}</button>)}
       <button type="button" onClick={restart}>{t('common.retry')}</button>
-      {mal&&<button type="button" onClick={()=>{setAlternate(!alternate);restart()}}>
-        {alternate?'Use original link':'Try alternate link'}
+      <span role="status">{selected.name}</span>
+      {paths.length>1&&<button type="button" onClick={()=>{setRoute((route+1)%paths.length);restart()}}>
+        {route===paths.length-1?'Use original link':'Try alternate link'}
       </button>}
       {saved&&saved.position_seconds>0&&saved.position_seconds<saved.duration_seconds&&
         <span>Saved at {resumeText(saved)}</span>}

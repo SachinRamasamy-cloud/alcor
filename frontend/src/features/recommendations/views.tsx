@@ -1,3 +1,4 @@
+import {listedFirst,useListings} from './availability'
 import {AdaptiveShelf} from './adaptive-view'
 import {RecommendationExposure} from './exposures'
 import {useEffect,useState,type ReactNode} from 'react'
@@ -40,16 +41,17 @@ export function recommendationReason(item:RecommendationItem,kind:FeedKind,filte
 }
 export function RecommendationContext({item,kind,filters,exposureContext=''}:{item:RecommendationItem;kind:FeedKind;filters:URLSearchParams;exposureContext?:string}){
   const reason=recommendationReason(item,kind,filters)
-  return <><RecommendationExposure media={item.media} kind={kind} context={exposureContext}/><CardStatus media={item.media}/>{kind!=='similar'&&<div className="card-context"><p className="card-meta" title={reason}>{reason}</p></div>}</>
+  return <><RecommendationExposure media={item.media} kind={kind} context={exposureContext}/><CardStatus media={item.media}/><div className="card-context"><p className="card-meta" title={reason}>{reason}</p></div></>
 }
 function FeedShelf({kind,type,mode,filters,seeds=[],knownFavorites=[],version,favoriteVersion,favoriteCursor='',title,enabled=true,controls}:{
   kind:FeedKind;type:'anime'|'manga';mode:DiscoveryMode;filters:URLSearchParams;seeds?:Media[];knownFavorites?:Media[];version:number;favoriteVersion?:number;favoriteCursor?:string;title:string;enabled?:boolean;controls?:ReactNode;
 }){
   const query=useRecommendationFeed({kind,type,mode,filters,seeds,knownFavorites,preferenceVersion:version,favoriteVersion,favoriteCursor,enabled})
+  const ids=useListings(type)
   const home=useHomeNotices()
   if(home&&query.personalUnavailable&&!query.data)return null
   const status=query.personalUnavailable&&!home?<DiscoveryNotice unavailable refetch={query.refetch}/>:query.isPending?<Loading variant="shelf"/>:query.error&&!(home&&query.data&&query.personalUnavailable)?<ErrorState error={query.error} retry={()=>{void query.refetch()}}/>:undefined
-  const items=query.data?.items.slice(0,12)??[],to=recommendationLink(kind,type,mode,{filters,seeds:seeds.map(seed=>kind==='similar'?`anilist-${seed.source_ids?.anilist}`:seed.id),version,favoriteCursor})
+  const items=listedFirst(query.data?.items??[],ids).slice(0,12),to=recommendationLink(kind,type,mode,{filters,seeds:seeds.map(seed=>kind==='similar'?`anilist-${seed.source_ids?.anilist}`:seed.id),version,favoriteCursor})
   const genres=filters.getAll('include_genres')
   const description=kind==='taste'&&genres.length?t('dashboard.basedOnGenres',{genres:genres.join(', ')}):undefined
   return <><BrowseShelf description={description} title={title} items={items.map(item=>item.media)} to={to} emptyMessage={t('recommendations.empty')} recommendationContext={kind}
@@ -112,11 +114,13 @@ export function HomePersonalShelves({mode,enabled}:{mode:DiscoveryMode;enabled:b
   return userId&&enabled?<HomePersonal key={userId} mode={mode}/>:null
 }
 function SimilarCarousel({media,mode,filters,knownFavorites,version,favoriteVersion,title}:{media:Media;mode:DiscoveryMode;filters:URLSearchParams;knownFavorites:Media[];version:number;favoriteVersion:number;title:string}){
+  const {userId}=useAuth()
+  const ids=useListings(media.media_type,Boolean(userId))
   const query=useRecommendationFeed({kind:'similar',type:media.media_type,mode,filters,seeds:[media],knownFavorites,preferenceVersion:version,favoriteVersion})
   if(query.personalUnavailable)return <section className="home-section details-similar"><h2>{title}</h2><DiscoveryNotice unavailable refetch={query.refetch}/></section>
   if(query.error)return <section className="home-section details-similar"><h2>{title}</h2><ErrorState error={query.error} retry={()=>{void query.refetch()}}/></section>
   if(query.isPending)return <section className="home-section details-similar"><h2>{title}</h2><Loading variant="shelf"/></section>
-  const items=query.data.items
+  const items=listedFirst(query.data.items,ids)
   const to=recommendationLink('similar',media.media_type,mode,{filters,seeds:[`anilist-${media.source_ids?.anilist}`],version})
   return <div className="details-similar"><BrowseShelf title={title} items={items.map(item=>item.media)} to={to} recommendationContext="similar" emptyMessage={t('recommendations.empty')}
     context={candidate=><RecommendationContext item={items.find(item=>sameTitle(item.media,candidate))!} kind="similar" filters={filters} exposureContext={query.exposureContext}/>}/>
